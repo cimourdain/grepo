@@ -7,22 +7,21 @@
 
 ## Commands
 
-| Make target         | Script              | Purpose                                                                                                                                                     |
-| ------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `make install`      | `pnpm install`      | Install the dependencies and the Electron binary.                                                                                                           |
-| `make run-dev`      | `pnpm dev`          | Development, hot-reloading renderer.                                                                                                                        |
-| `make run`          | `pnpm start`        | Launch the built app.                                                                                                                                       |
-| `make test`         | `pnpm test`         | Vitest: main, shared (node) and renderer (`happy-dom`) tests.                                                                                               |
-| `make docs`         | `pnpm docs:dev`     | Serve the documentation site locally (VitePress, hot reload, `http://localhost:5173`).                                                                      |
-| `make docs-build`   | `pnpm docs:build`   | Build the documentation site into `docs/.vitepress/dist`; a dead link fails it.                                                                             |
-| `make docs-preview` | `pnpm docs:preview` | Build the site, then serve the built one.                                                                                                                   |
-| `make lint`         | `pnpm lint`         | ESLint (`--fix`) then the Markdown lint.                                                                                                                    |
-| `make typecheck`    | `pnpm typecheck`    | `tsc` on main/preload/shared, `vue-tsc` on the renderer.                                                                                                    |
-| `make build`        | `pnpm build`        | Typecheck, bundle, package an unpacked Linux app (`dist/`).                                                                                                 |
-| `make build-linux`  | `pnpm build:linux`  | Typecheck, bundle, package the Linux x64 AppImage (`dist/Grepo-<version>.AppImage`).                                                                        |
-| `make build-win`    | `pnpm build:win`    | Typecheck, bundle, package the Windows x64 NSIS installer (`dist/Grepo-Setup-<version>.exe`) and portable executable (`dist/Grepo-<version>-portable.exe`). |
-| `make run-build`    | `pnpm build:linux`  | `make build-linux`, then run the AppImage detached from the terminal.                                                                                       |
-| `make shell`        |                     | Interactive shell with the right Node version.                                                                                                              |
+| Make target | Script | Purpose |
+| --- | --- | --- |
+| `make install` | `pnpm install` | Install the dependencies and the Electron binary. |
+| `make tests` | `pnpm test` | Vitest: main, shared (node) and renderer (`happy-dom`) tests. |
+| `make lint` | `pnpm lint` | ESLint (`--fix`) then the Markdown lint. |
+| `make typecheck` | `pnpm typecheck` | `tsc` on main/preload/shared, `vue-tsc` on the renderer. |
+| `make run-dev` | `pnpm dev` | Development, hot-reloading renderer. |
+| `make docs-dev` | `pnpm docs:dev` | Serve the documentation site locally (VitePress, hot reload, `http://localhost:5173`). |
+| `make build-system-unpacked` | `pnpm build` | Typecheck, bundle, package an unpacked app for the system running it (`dist/linux-unpacked/` on Linux, `dist/win-unpacked/` on Windows). |
+| `make build-linux` | `pnpm build:linux` | Typecheck, bundle, package the Linux x64 AppImage (`dist/Grepo-<version>.AppImage`). |
+| `make run-build-linux` | `pnpm build:linux` | `make build-linux`, then run the AppImage detached from the terminal. |
+| `make build-win` | `pnpm build:win` | Typecheck, bundle, package the Windows x64 NSIS installer (`dist/Grepo-Setup-<version>.exe`) and portable executable (`dist/Grepo-<version>-portable.exe`). |
+| `make run-build-win` | `pnpm build:win` | `make build-win`, then start the portable executable. Only works on Windows. |
+| `make build-docs` | `pnpm docs:build` | Build the documentation site into `docs/.vitepress/dist`; a dead link fails it. |
+| `make run-build-docs` | `pnpm docs:preview` | Build the documentation site, then serve the built one. |
 
 ## Notes
 

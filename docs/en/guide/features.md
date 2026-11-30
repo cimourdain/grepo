@@ -4,22 +4,30 @@ What Grepo does, page by page. To install it and set it up, see the [user guide]
 
 ## Repos
 
-Each card shows the **displayed name** as its title (dashes and underscores become spaces: `shop-checkout_payment` → _Shop Checkout Payment_, and the [naming rules](#repos-rules) can replace parts of it), its **tags**, then two lines, the **org** and the **name** (both from the GitHub remote; without one, the org shows `—` and the name is the folder name), and the **local path**.
+Each card shows the **displayed name** as its title (dashes and underscores become spaces: `shop-checkout_payment` → _Shop Checkout Payment_, and the [naming rules](#settings-repos-rules) can replace parts of it), its **tags**, then two lines, the **org** and the **name** (both from the GitHub remote; without one, the org shows `—` and the name is the folder name), and the **local path**.
+
+![The Repos page: one card per repository, with its tags](./images/repos-grid.png)
 
 ### Filter
 
 The search field filters on the displayed name, the real name and the folder name, case-insensitively, as a **regular expression**: `^shop-.*-(web|bff)$`, `pay|pricing`. An invalid expression is flagged and filters nothing.
 
+![The search field filtering on the regular expression pay|pricing](./images/repos-search.png)
+
 ### Org and tags filters
 
 The funnel icon (placed with the eye icon right before the preset buttons) opens the **Filter** popover, with two sections, **Org** (every org some repository belongs to) and **Tags** (every tag some repository has). Each entry is a tri-state checkbox: click once to show only repositories with that tag (green tick), twice to hide them (red cross), a third time to unset it. With several entries shown in a section, a repository passes when it matches at least one of them; the two sections both have to pass. The icon turns red while a filter is set.
+
+![The Filter popover: orgs and tags, with the example org and the backend tag shown, the mobile tag hidden](./images/repos-filter.png)
 
 ### View menu
 
 The eye icon next to the filter opens the **View** menu:
 
-- **View configuration**: switch to another view defined in [Settings → View](#repositories-view-styling-configuration) (font size and grid item minimum width). The page opens on the default view.
+- **View configuration**: switch to another view defined in [Settings → View](#settings-repositories-view-styling-configuration) (font size and grid item minimum width). The page opens on the default view.
 - **Attributes**: show or hide the **Org**, **Name**, **Tags** and **Buttons** of every card (the title and the path always show).
+
+![The View menu: view configuration and card attributes](./images/repos-view.png)
 
 ### Actions
 
@@ -38,27 +46,30 @@ While you are logged in to GitHub (Settings → Github), each card whose reposit
 
 A repository an action can't apply to (no GitHub remote, no `.circleci/`) is skipped and listed under the toolbar, as is any failure. VSCode needs the `code` command in the `PATH`.
 
+![Three repositories selected, with the Open in VSCode action ready to run](./images/repos-actions.png)
+
 ### Presets
 
 The Repos page keeps **its own** search, filters, view and shown attributes: opening a preset's page (from the sidebar) shows the preset's, never touches the Repos page's, and coming back to Repos gives yours back (as long as the window stays open). Changes made while visiting a preset aren't saved, unless you update the preset.
 
 The preset buttons are icons next to the Filter and View menus: the floppy disk (**Save preset**) names the current search, org filter, tag filter, view configuration and shown attributes as a preset, which then appears under Repos in the sidebar. A preset's page opens with all of those; the floppy disk again (**Update preset**) replaces them with the current ones and the bin (**Delete preset**) removes it, after a confirmation.
 
-## About
+![Naming a preset with the floppy disk icon](./images/repos-save-preset.png)
 
-The **About** entry, after Settings in the sidebar, shows the application's name and version.
+![A preset's page, opened from the sidebar with its own filters and view](./images/repos-preset.png)
 
 ## Settings
 
-- **General**: two sections. **Local repositories**: the paths inspected recursively (up to three folders deep) to identify the git repositories of this computer, and the **Refresh** button. **Configuration**: the local configuration path.
-- **Github**: paste a [personal access token](https://github.com/settings/tokens) (`repo` scope for private repositories). Grepo checks it against `GET /user`, saves it encrypted with your system keyring (Electron `safeStorage`), and only shows the account name. Without a keyring the token is saved in `github-auth.json` with `0600` permissions and a warning is shown. **Log out** forgets it.
-- **Github**, once logged in, also has two sections, see [GitHub organizations, teams and repositories](#github-organizations-teams-and-repositories).
-- **Rules**: the [rules](#repos-rules) (naming rules, tags rules, tag colors).
-- **Import/Export** (last tab): see [Import and export](#import-and-export).
-- **View**: the [view styling configurations](#repositories-view-styling-configuration), then the presets, in the sidebar's order: show or hide each in the sidebar, give it a sidebar name, move it up or down, delete it.
-- **Theme**: the included themes (Light, Catppuccin, Gruvbox, Nord and Tokyo Night families), applied at once.
+### Settings: General
 
-## GitHub organizations, teams and repositories
+**Settings → General** tells Grepo where your repositories are and where it keeps its own files. It has two sections:
+
+- **Local repositories**: the folders inspected recursively (up to three folders deep) to identify the git repositories of this computer. Add several with **Add a path**; the **Refresh** button inspects them again, to run whenever you clone or remove a repository. Narrowing the paths to the folder holding your repositories makes the inspection faster.
+- **Configuration**: the local configuration path, the folder where Grepo saves its settings, rules, views and presets. Choosing another folder copies the existing files there.
+
+![Settings → General](./images/settings-general.png)
+
+### Settings: GitHub organizations, teams and repositories
 
 Once logged in (Settings → Github), Grepo inspects the account and shows:
 
@@ -69,23 +80,17 @@ Once logged in (Settings → Github), Grepo inspects the account and shows:
 
 The result of the last inspection is **saved locally** (`github-repositories.json`) and shown again when you open the tab, brought up to date with the local repositories; click **Inspect repositories** to ask GitHub again. Logging out forgets it.
 
-## Import and export
+![Settings → Github: the organizations and teams, then the repositories found, cloned or missing](./images/settings-github.png)
 
-**Settings → Import/Export** moves your configuration between computers or keeps a backup.
+![The repositories inspection: cloned and missing repositories, with their folder field and Clone button](./images/settings-github-repositories.png)
 
-- **Export settings…** asks where to save, then writes a JSON file (named `grepo-settings-<date>-<time>.json` by default, for example `grepo-settings-20260131-090507.json`: the local date and time of the export, so successive exports don't overwrite each other) holding the **local repositories paths**, the **rules** (naming rules, tags rules and tag colors) and the **settings of the View tab** (the view styling configurations, with the default view, and the presets). It holds no secret: the GitHub token is never exported.
-  The option **Include the settings based on local paths** (ticked by default) can be unticked to leave out what depends on the computer's own folders: the **local repositories paths** and the **tag rules tested on the local path**. Use it to share your rules and views with another computer. **Importing** such a file keeps that computer's own local repositories paths and its tag rules on the local path (they stay after the imported tag rules); the imported file's other settings replace the current ones.
-- **Choose a file…** reads such a file and checks it, saying what it holds. Nothing changes until you click **Import and replace my settings**, because an import **replaces** the current paths, rules, views and presets. A file with an invalid part (a bad regular expression, a relative path, a duplicated view name…) or that isn't a Grepo file is refused whole, with the reason. The other tabs show the imported values right away.
-
-## Repositories view styling configuration
-
-**Settings → View → Repositories view styling configuration** defines the view configurations of the Repos page. Each has a **name**, a **font size** (8–32 px) and a **grid item min width** (160–800 px: the grid fits as many columns as it can). Before you define any, the only view is **Default**, made from the page's original style (16 px, 300 px). Exactly one view is the **default** (radio button): the page opens with it, and it can't be deleted while it is the default. A preset keeps the id of the view it uses; if that view is deleted later, the preset falls back to the default view. They are saved by themselves, once valid (every view named, the names different).
-
-## Repos rules
+### Settings: Repos rules
 
 **Settings → Rules** has two sections, naming rules and tags rules, saved by themselves once valid. Search queries are regular expressions, case-insensitive; an invalid one is outlined in red and refused on save.
 
-### Naming rules
+![Settings → Rules: naming rules, tags rules and the naming test field](./images/settings-rules.png)
+
+#### Naming rules
 
 They define the repository name displayed in the Repos page (the card's title). A naming rule is always applied to the repository's name (the folder name, never the org) and has no target selector. Each rule has a search query and a replacement, a **text** (`$1`… are the query's groups) or an **image** (a file chosen with Browse, or its path; png, jpg, gif, webp or svg, up to 1 MB). Rules apply in order, each on the result of the previous one, then dashes and underscores separate the words and each starts with a capital letter. The "Try a repository name" field shows the result.
 
@@ -100,7 +105,7 @@ For the repository `shop-checkout-payment-pay-landingpage`:
 
 An image that can't be read shows as a `?` in the title. Filtering matches the displayed name without its images.
 
-### Tags rules
+#### Tags rules
 
 Each rule has a search query, a **target** selector (what the query is tested on) and the tags, separated by commas, a match gives. The target is one of:
 
@@ -113,8 +118,48 @@ Each rule has a search query, a **target** selector (what the query is tested on
 
 A repository without a GitHub remote has no org: `Org` is empty for it, and `Org / repo name` is its name alone. Every matching rule applies, so a repository can have tags from several rules. Tags show on the cards and feed the Tags filter.
 
-### Tag colors
+##### Tag colors
 
 Below the tag rules, **Tag colors** lists every tag the rules give. By default a tag's color is worked out from its name (the same name always gives the same color). Choose another with the color field; **Auto** goes back to the automatic one. Rules saved with the former "org/" checkbox keep their meaning (checked is `Org / repo name`).
 
 Rules apply when the repositories are read: no need to inspect the repositories again after changing them.
+
+### Settings: Repositories view styling configuration
+
+**Settings → View → Repositories view styling configuration** defines the view configurations of the Repos page. Each has a **name**, a **font size** (8–32 px) and a **grid item min width** (160–800 px: the grid fits as many columns as it can). Before you define any, the only view is **Default**, made from the page's original style (16 px, 300 px). Exactly one view is the **default** (radio button): the page opens with it, and it can't be deleted while it is the default. A preset keeps the id of the view it uses; if that view is deleted later, the preset falls back to the default view. They are saved by themselves, once valid (every view named, the names different).
+
+![Settings → View: the view configurations and the presets](./images/settings-view.png)
+
+### Settings: Themes
+
+**Settings → Theme** changes the look of the application. Pick one of the included themes (Light, Catppuccin, Gruvbox, Nord and Tokyo Night families, each with its variants) from the gallery of previews: it is applied at once and remembered for the next start.
+
+![Settings → Theme: the gallery of included themes](./images/settings-theme.png)
+
+The application with the **Catppuccin Mocha** theme:
+
+![The app in Catppuccin Mocha](./images/theme-catppuccin.png)
+
+The application with the **Gruvbox Dark** theme:
+
+![The app in Gruvbox Dark](./images/theme-gruvbox.png)
+
+The application with the **Nord Polar Night** theme:
+
+![The app in Nord Polar Night](./images/theme-nord.png)
+
+### Settings: Import and export
+
+**Settings → Import/Export** moves your configuration between computers or keeps a backup.
+
+- **Export settings…** asks where to save, then writes a JSON file (named `grepo-settings-<date>-<time>.json` by default, for example `grepo-settings-20260131-090507.json`: the local date and time of the export, so successive exports don't overwrite each other) holding the **local repositories paths**, the **rules** (naming rules, tags rules and tag colors) and the **settings of the View tab** (the view styling configurations, with the default view, and the presets). It holds no secret: the GitHub token is never exported.
+  The option **Include the settings based on local paths** (ticked by default) can be unticked to leave out what depends on the computer's own folders: the **local repositories paths** and the **tag rules tested on the local path**. Use it to share your rules and views with another computer. **Importing** such a file keeps that computer's own local repositories paths and its tag rules on the local path (they stay after the imported tag rules); the imported file's other settings replace the current ones.
+- **Choose a file…** reads such a file and checks it, saying what it holds. Nothing changes until you click **Import and replace my settings**, because an import **replaces** the current paths, rules, views and presets. A file with an invalid part (a bad regular expression, a relative path, a duplicated view name…) or that isn't a Grepo file is refused whole, with the reason. The other tabs show the imported values right away.
+
+![Settings → Import/Export](./images/settings-import-export.png)
+
+## About
+
+The **About** entry, after Settings in the sidebar, shows the application's name and version.
+
+![The About page](./images/about.png)

@@ -1,0 +1,70 @@
+/* The features listed in the home page's hero, before the action links. */
+.hero-features {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  color: var(--vp-c-text-2);
+  line-height: 1.6;
+}
+
+.hero-features li + li {
+  margin-top: 8px;
+}
+
+/* The screenshot takes the hero's second column, instead of the default square logo area. */
+.VPHome .VPHero .image-bg {
+  display: none;
+}
+
+.VPHome .VPHero .image-container {
+  width: 100%;
+  height: auto;
+  transform: none;
+}
+
+.hero-screenshot {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  box-shadow: var(--vp-shadow-4);
+}
+
+.VPHome .VPHero .image {
+  order: 2;
+  margin: 32px 0 0;
+}
+
+@media (min-width: 960px) {
+  .VPHero.has-image .container {
+    align-items: center;
+    gap: 32px;
+  }
+
+  /* The text and the features take 45% of the hero, the screenshot the rest. */
+  .VPHero.has-image .main {
+    width: 45%;
+    max-width: none;
+  }
+
+  .VPHome .VPHero .image {
+    flex-grow: 1;
+    margin: 0;
+    min-height: 0;
+  }
+}
+
+/* A smaller title and tagline, so that the features and the action links fit the first screen. */
+@media (min-width: 960px) {
+  .VPHome .VPHero.has-image .name,
+  .VPHome .VPHero.has-image .text {
+    font-size: 44px;
+    line-height: 52px;
+  }
+
+  .VPHome .VPHero.has-image .tagline {
+    font-size: 18px;
+    line-height: 28px;
+  }
+}

@@ -2,7 +2,12 @@
 
 Desktop app (Electron, Vue 3, TypeScript) to manage the local repositories of a workspace: browse them as a grid, filter them with regular expressions, and open them on GitHub, CircleCI and VS Code, one at a time or many at once.
 
-- **Repos**: the repositories found in the local repositories path, as a grid, with a regular expression filter, tags with org and tag filters, custom views (font size, item width) and attribute toggles, multi-selection, an action menu (Github, Circleci, VSCode, All) and presets of the search.
-- **Settings**: General (paths and the repositories inspection), Repos (naming rules for clean names, tags rules), Github (login for the GitHub API, your organizations and teams, and the repositories your teams own, with a clone button for the missing ones), Theme, and View (the presets listed in the sidebar).
+![The Repos page, with mock data](docs/en/guide/images/repos-grid.png)
 
-[Read the complete Documentation](https://cimourdain.github.io/grepo/) (a site built with VitePress: `make docs` serves it, GitHub Pages hosts it): [user guide](docs/en/guide/index.md) · [features](docs/en/guide/features.md) · [contributing](docs/en/contributing/index.md) · [agent rules](AGENTS.md).
+- 🔎 **Your whole workspace at a glance**: Grepo finds every local git repository, shows them as a grid and lets you search them with regular expressions in an instant.
+- 🏷️ **Repositories that organize themselves**: rename and tag them automatically from their names, orgs and paths: no more cryptic folder names.
+- 🚀 **One click, anywhere**: jump to a repository on GitHub, CircleCI or VS Code, or open a whole selection at once.
+- ☁️ **Your GitHub account, in sync**: see the repositories your teams own and clone the missing ones without leaving the app.
+- 🤝 **Share your setup**: export your rules, views and presets and import them on a colleague's computer in seconds.
+
+🌈 [Read the complete Documentation here](https://cimourdain.github.io/grepo/)
