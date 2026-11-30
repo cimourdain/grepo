@@ -8,20 +8,23 @@
 # (`nvm install <version>`).
 #
 # Usage:
-#   make install   # pnpm install
-#   make test      # pnpm test
-#   make build     # pnpm build
-#   make build-linux # build the Linux AppImage (pnpm build:linux)
-#   make build-win # build the Windows installer and portable exe (pnpm build:win)
-#   make run       # pnpm start
-#   make run-dev   # pnpm dev
-#   make run-build # build the AppImage (pnpm build:linux), then run it detached from the terminal
-#   make docs      # serve the documentation site locally (VitePress, with hot reload)
-#   make docs-build # build the documentation site (fails on a dead link)
-#   make docs-preview # build it, then serve the built site
-#   make lint      # ESLint + Markdown lint
-#   make typecheck # type check main/preload and renderer
-#   make shell     # interactive shell with the right Node version active
+#   make install          # pnpm install
+#
+#   Dev workflow
+#   make tests            # pnpm test
+#   make lint             # ESLint + Markdown lint
+#   make typecheck        # type check main/preload and renderer
+#   make run-dev          # pnpm dev
+#   make docs-dev         # serve the documentation site locally (VitePress, with hot reload)
+#
+#   Build and run the builds
+#   make build-system-unpacked # package an unpacked app for this system (pnpm build)
+#   make build-linux      # build the Linux AppImage (pnpm build:linux)
+#   make run-build-linux  # build the AppImage, then run it detached from the terminal
+#   make build-win        # build the Windows installer and portable exe (pnpm build:win)
+#   make run-build-win    # build them, then run the portable exe (on Windows only)
+#   make build-docs       # build the documentation site (fails on a dead link)
+#   make run-build-docs   # build the documentation site, then serve the built site
 
 SHELL := /bin/bash
 
@@ -34,6 +37,8 @@ PNPM_VERSION := $(shell sed -nE 's/.*"packageManager":[[:space:]]*"pnpm@([^"]+)"
 # The AppImage `pnpm build:linux` makes, named after package.json's "version".
 APP_VERSION := $(shell sed -nE 's/^[[:space:]]*"version":[[:space:]]*"([^"]+)".*/\1/p' package.json)
 APPIMAGE_PATH := dist/Grepo-$(APP_VERSION).AppImage
+# The portable executable `pnpm build:win` makes.
+PORTABLE_EXE_PATH := dist/Grepo-$(APP_VERSION)-portable.exe
 
 # Where nvm is installed; respects an already-exported $NVM_DIR (e.g. a
 # non-default install location) and falls back to the conventional path.
@@ -53,43 +58,20 @@ NVM_USE := . $(NVM_DIR)/nvm.sh && nvm use $(NODE_VERSION) >/dev/null && PATH="$$
 # line per occurrence. This is a harmless, well-known Electron/Chromium
 # packaging quirk (affects VSCode, Discord, Slack, ... the same way on
 # such hosts) with no effect on this app (which never uses those CSS4
-# generic family keywords) — filtered out of run/run-dev's stderr below
+# generic family keywords) — filtered out of run-dev's stderr below
 # since Chromium hardcodes the system fontconfig paths for this specific
 # parser, ignoring the usual FONTCONFIG_FILE/FONTCONFIG_PATH overrides.
 FILTER_FONTCONFIG_WARNINGS := 2> >(grep -v '^Fontconfig warning:' >&2)
 
-.PHONY: install test lint typecheck docs docs-build docs-preview build build-linux build-win run run-dev run-build shell
+.PHONY: install tests lint typecheck run-dev docs-dev build-system-unpacked build-linux run-build-linux build-win run-build-win build-docs run-build-docs
 
 install:
 	$(NVM_USE) && pnpm install
 
-test:
+## Dev workflow targets
+
+tests:
 	$(NVM_USE) && pnpm test
-
-build:
-	$(NVM_USE) && pnpm build
-
-# The Linux AppImage, `dist/Grepo-<version>.AppImage` (run-build also launches it).
-build-linux:
-	$(NVM_USE) && pnpm build:linux
-
-# The Windows x64 NSIS installer and portable executable, `dist/Grepo-Setup-<version>.exe` and
-# `dist/Grepo-<version>-portable.exe`. Built on Windows as is; from Linux, electron-builder's NSIS
-# target needs Wine installed (without it: "wine is required"). The CI builds it on a Windows runner.
-build-win:
-	$(NVM_USE) && pnpm build:win
-
-# The documentation site (docs/en/, built by VitePress): `docs` serves it with hot reload at
-# http://localhost:5173, `docs-build` builds it into docs/.vitepress/dist (a dead link fails the
-# build), `docs-preview` builds it then serves the built site.
-docs:
-	$(NVM_USE) && pnpm docs:dev
-
-docs-build:
-	$(NVM_USE) && pnpm docs:build
-
-docs-preview:
-	$(NVM_USE) && pnpm docs:build && pnpm docs:preview
 
 lint:
 	$(NVM_USE) && pnpm lint
@@ -99,24 +81,54 @@ typecheck:
 
 # Electron 45+ no longer downloads its binary from a postinstall script of its own: its
 # `install-electron` bin does (a no-op once the binary is there). package.json's postinstall
-# runs it on install; run/run-dev run it too, for a node_modules installed without it.
+# runs it on install; run-dev runs it too, for a node_modules installed without it.
 INSTALL_ELECTRON := pnpm exec install-electron
 
 # ELECTRON_RUN_AS_NODE, set in some editors' terminals, would make the app start as plain Node.
-run:
-	@$(NVM_USE) && $(INSTALL_ELECTRON) && env -u ELECTRON_RUN_AS_NODE pnpm start $(FILTER_FONTCONFIG_WARNINGS)
-
 run-dev:
 	@$(NVM_USE) && $(INSTALL_ELECTRON) && env -u ELECTRON_RUN_AS_NODE pnpm dev $(FILTER_FONTCONFIG_WARNINGS)
+
+# The documentation site (docs/en/, built by VitePress), served with hot reload at
+# http://localhost:5173.
+docs-dev:
+	$(NVM_USE) && pnpm docs:dev
+
+## Build and run the builds targets
+
+# An unpacked app for the system running make (`dist/linux-unpacked/` on Linux,
+# `dist/win-unpacked/` on Windows), not an installable package.
+build-system-unpacked:
+	$(NVM_USE) && pnpm build
+
+# The Linux AppImage, `dist/Grepo-<version>.AppImage` (run-build-linux also launches it).
+build-linux:
+	$(NVM_USE) && pnpm build:linux
 
 # Runs in its own session (setsid), with no terminal to outlive: closing the terminal leaves
 # the app running, whose logs are in its log file. ELECTRON_RUN_AS_NODE, set in some editors'
 # terminals, would make the app start as plain Node.
-run-build:
-	$(NVM_USE) && pnpm build:linux
+run-build-linux: build-linux
 	@setsid env -u ELECTRON_RUN_AS_NODE ./$(APPIMAGE_PATH) </dev/null >/dev/null 2>&1 &
 	@echo "Grepo started from $(APPIMAGE_PATH): this terminal can be closed."
 
-shell:
-	$(NVM_USE) && exec bash -i
+# The Windows x64 NSIS installer and portable executable, `dist/Grepo-Setup-<version>.exe` and
+# `dist/Grepo-<version>-portable.exe`. Built on Windows as is; from Linux, electron-builder's NSIS
+# target needs Wine installed (without it: "wine is required"). The CI builds it on a Windows runner.
+build-win:
+	$(NVM_USE) && pnpm build:win
 
+# Builds the Windows packages, then starts the portable executable. Only works on Windows (from a
+# shell such as Git Bash), where `start` opens it detached from the terminal.
+run-build-win:
+	@if [ "$$OS" != "Windows_NT" ]; then echo "run-build-win only works on Windows."; exit 1; fi
+	@$(MAKE) --no-print-directory build-win
+	@cmd.exe //c start "" "$(subst /,\,$(PORTABLE_EXE_PATH))"
+	@echo "Grepo started from $(PORTABLE_EXE_PATH): this terminal can be closed."
+
+# The documentation site, built into docs/.vitepress/dist (a dead link fails the build).
+build-docs:
+	$(NVM_USE) && pnpm docs:build
+
+# Builds the documentation site, then serves the built one.
+run-build-docs:
+	$(NVM_USE) && pnpm docs:build && pnpm docs:preview

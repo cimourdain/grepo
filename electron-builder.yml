@@ -1,6 +1,6 @@
 # electron-builder packaging config.
 #
-# - `pnpm build` packages an unpacked app shell for the host (`dist/<platform>-unpacked/`).
+# - `pnpm build` (`make build-system-unpacked`) packages an unpacked app shell for the host (`dist/<platform>-unpacked/`).
 # - `pnpm build:linux` (`make build-linux`) packages the Linux x64 AppImage, `dist/Grepo-<version>.AppImage`.
 # - `pnpm build:win` (`make build-win`) packages the Windows x64 installer (NSIS),
 #   `dist/Grepo-Setup-<version>.exe`, and a portable `dist/Grepo-<version>-portable.exe`.

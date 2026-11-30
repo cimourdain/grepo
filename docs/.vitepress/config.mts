@@ -4,7 +4,7 @@
  * headings work on both. Published on GitHub Pages under `/<repository>/`: the workflow
  * (`.github/workflows/docs.yml`) sets `DOCS_BASE` to that; locally the site is served from `/`.
  *
- * Used by the `docs:dev`, `docs:build` and `docs:preview` scripts (`make docs`, `make docs-build`).
+ * Used by the `docs:dev`, `docs:build` and `docs:preview` scripts (`make docs-dev`, `make build-docs`, `make run-build-docs`).
  */
 import { defineConfig } from 'vitepress'
 
@@ -61,11 +61,13 @@ export default defineConfig({
             { text: 'Code patterns', link: 'code-patterns' },
             { text: 'Development workflow', link: 'dev-workflow' },
             { text: 'Architecture', link: 'architecture' },
-            { text: 'Themes', link: 'theme' }
+            { text: 'Themes', link: 'theme' },
+            { text: 'Roadmap', link: 'roadmap' }
           ]
         }
       ]
     },
+    outline: { level: [2, 3] },
     search: { provider: 'local' }
   }
 })

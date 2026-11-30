@@ -31,4 +31,4 @@ Never edit the version or `CHANGELOG.md` by hand. The packages are unsigned.
 
 ## Documentation
 
-The site is built by VitePress from `docs/en/` (`make docs` serves it locally, `make docs-build` builds it, failing on a dead link). `.github/workflows/docs.yml` builds it on every pull request that touches `docs/` and, on every push to `main`, deploys it to **GitHub Pages**. Once, in the repository's **Settings → Pages**, set the source to **GitHub Actions**. The site is served under `/<repository>/`: the workflow sets `DOCS_BASE` to that path.
+The site is built by VitePress from `docs/en/` (`make docs-dev` serves it locally, `make build-docs` builds it, failing on a dead link). `.github/workflows/docs.yml` builds it on every pull request that touches `docs/` and, on every push to `main`, deploys it to **GitHub Pages**. Once, in the repository's **Settings → Pages**, set the source to **GitHub Actions**. The site is served under `/<repository>/`: the workflow sets `DOCS_BASE` to that path.
