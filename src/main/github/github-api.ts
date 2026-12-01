@@ -35,14 +35,6 @@ export interface ApiRepository {
   archived: boolean
 }
 
-/** A pull request, as far as Grepo reads it. */
-export interface ApiPullRequest {
-  number: number
-  title: string
-  url: string
-  draft: boolean
-}
-
 const API_URL = 'https://api.github.com'
 const PER_PAGE = 100
 /** A safety limit on the pages of one list. */
@@ -186,30 +178,6 @@ export class GithubApi {
       name: repository.name,
       htmlUrl: repository.html_url,
       archived: repository.archived
-    }))
-  }
-
-  /**
-   * The open pull requests a user created in a repository, most recently updated first.
-   *
-   * @param org - the repository's organization.
-   * @param name - the repository's name.
-   * @param login - the author's login.
-   */
-  async myPullRequests(org: string, name: string, login: string): Promise<ApiPullRequest[]> {
-    const query = encodeURIComponent(`repo:${org}/${name} is:pr is:open author:${login}`)
-    const response = await this.request(
-      `/search/issues?q=${query}&sort=updated&order=desc&per_page=50`
-    )
-    if (response.status === 404) throw new GithubApiError('GitHub could not find it (404).', 404)
-    const body = (await response.json()) as {
-      items?: Array<{ number: number; title: string; html_url: string; draft?: boolean }>
-    }
-    return (body.items ?? []).map((item) => ({
-      number: item.number,
-      title: item.title,
-      url: item.html_url,
-      draft: item.draft === true
     }))
   }
 

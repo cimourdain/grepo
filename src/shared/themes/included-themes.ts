@@ -62,6 +62,8 @@ export const includedThemes: Readonly<Record<ColorTheme, ThemeDefinition>> = {
       '--color-hero-overlay-start': 'rgba(244, 245, 249, 0.72)',
       '--color-hero-overlay-end': 'rgba(244, 245, 249, 0.95)',
       '--color-shadow': 'rgba(20, 24, 40, 0.18)',
+      '--color-pull-request-surface': '#fff3b0',
+      '--color-on-pull-request-surface': '#000000',
       '--color-nav-active': '#cfe2f7',
       '--color-on-nav-active': '#10355e',
       '--color-scrollbar-thumb': '#a9aec4',

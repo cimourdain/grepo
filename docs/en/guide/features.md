@@ -4,7 +4,7 @@ What Grepo does, page by page. To install it and set it up, see the [user guide]
 
 ## Repos
 
-Each card shows the **displayed name** as its title (dashes and underscores become spaces: `shop-checkout_payment` → _Shop Checkout Payment_, and the [naming rules](#settings-repos-rules) can replace parts of it), its **tags**, then two lines, the **org** and the **name** (both from the GitHub remote; without one, the org shows `—` and the name is the folder name), and the **local path**.
+Each card shows the **displayed name** as its title (dashes and underscores become spaces: `shop-checkout_payment` → _Shop Checkout Payment_, and the [naming rules](#settings-repos-rules) can replace parts of it), its **tags**, optionally two lines, the **org** and the **name** (both from the GitHub remote; without one, the org shows `—` and the name is the folder name; hidden by default, see the View menu), and the **local path**, shown without the local repositories path of the settings (`/home/me/code/team/api` under `/home/me/code` shows as `team/api`; with several paths, the one containing the repository is stripped; hover for the full path).
 
 ![The Repos page: one card per repository, with its tags](./images/repos-grid.png)
 
@@ -16,24 +16,28 @@ The search field filters on the displayed name, the real name and the folder nam
 
 ### Org and tags filters
 
-The funnel icon (placed with the eye icon right before the preset buttons) opens the **Filter** popover, with two sections, **Org** (every org some repository belongs to) and **Tags** (every tag some repository has). Each entry is a tri-state checkbox: click once to show only repositories with that tag (green tick), twice to hide them (red cross), a third time to unset it. With several entries shown in a section, a repository passes when it matches at least one of them; the two sections both have to pass. The icon turns red while a filter is set.
+The funnel icon (placed with the sort and eye icons right before the preset buttons) opens the **Filter** popover, with three sections, **Org** (every org some repository belongs to), **Tags** (every tag some repository has) and **Pull requests** (a **Min** and a **Max** count of pull requests from the last background fetch, both optional and inclusive: `Min` 1 keeps the repositories with pull requests). Each entry is a tri-state checkbox: click once to show only repositories with that tag (green tick), twice to hide them (red cross), a third time to unset it. With several entries shown in a section, a repository passes when it matches at least one of them; the sections all have to pass. The icon turns red while a filter is set.
 
 ![The Filter popover: orgs and tags, with the example org and the backend tag shown, the mobile tag hidden](./images/repos-filter.png)
+
+### Sort menu
+
+The up and down arrows icon, between the filter and the eye, opens the **Sort** menu. Repositories are sorted by **Name** (the displayed name) in ascending order by default. Each attribute, **Name** and **Pull request count**, has a checkbox to use it, a direction button (A → Z / Z → A, Fewest first / Most first) and ↑ / ↓ buttons to move it earlier or later: the first checked attribute decides, the next ones break its ties. A preset keeps the sort order, a preset saved before the sort existed sorts by name.
 
 ### View menu
 
 The eye icon next to the filter opens the **View** menu:
 
 - **View configuration**: switch to another view defined in [Settings → View](#settings-repositories-view-styling-configuration) (font size and grid item minimum width). The page opens on the default view.
-- **Attributes**: show or hide the **Org**, **Name**, **Branch**, **Tags** and **Buttons** of every card (the title and the path always show). **Branch**, the repository's current branch, is hidden by default; it is read from the repository itself (its `.git/HEAD`) each time the page loads, `—` when HEAD is detached.
+- **Attributes**: show or hide the **Org**, **Name**, **Branch**, **Tags** and **Buttons** of every card (the title and the path always show). **Org**, **Name** and **Branch** (the repository's current branch) are hidden by default; it is read from the repository itself (its `.git/HEAD`) each time the page loads, `—` when HEAD is detached.
 
 ![The View menu: view configuration and card attributes](./images/repos-view.png)
 
 ### Actions
 
-The toolbar above the cards is in two columns. On the left, aligned to the left, a fixed 65% of the page width: the search, the select-all checkbox, the **action menu** ("Open in Github", "Open in Circleci", "Open in VSCode", "Open in All") and the **Run** button. On the right, aligned to the right: the **Filter** and **View** menus, then the preset buttons.
+The toolbar above the cards is in two columns. On the left, aligned to the left, a fixed 65% of the page width: the search, the **Select All** link, then, only while at least one repository is selected, the selected count, the **action menu** ("Open in Github", "Open in Circleci", "Open in VSCode", "Open in All") and the **Run** button. On the right, aligned to the right: the **Filter**, **Sort** and **View** menus, then the preset buttons.
 
-Each card has the buttons **Github**, **Circleci**, **VSCode** and **All** for that repository only. To act on several, tick their checkboxes (the checkbox next to the count selects every displayed repository), choose the action in the menu and click **Run**.
+Each card has the buttons **Github**, **Circleci**, **VSCode** and **All** for that repository only. To act on several, tick their checkboxes (the **Select All** link selects every displayed repository, and reads **Unselect all** as soon as any is selected: one click unselects them all), choose the action in the menu and click **Run**.
 
 | Action   | What it does                                                                                                                                                                     |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,7 +46,7 @@ Each card has the buttons **Github**, **Circleci**, **VSCode** and **All** for t
 | VSCode   | Writes a temporary `.code-workspace` file listing the repositories (one window for all) with a random `workbench.colorCustomizations` title bar color, and opens it with `code`. |
 | All      | The three above.                                                                                                                                                                 |
 
-While you are logged in to GitHub (Settings → Github), each card whose repository has a GitHub remote has one more button after **All**, with a git merge icon: it reads the **open pull requests you created** in that repository (a GitHub search on `author:<you>`) and lists them under the buttons as links (`#number title`, with a _draft_ mark), opening in your browser. Click it again to hide the list.
+While you are logged in to GitHub (Settings → Github), each card whose repository has a GitHub remote has one more button after **All**, with a git merge icon: it lists the pull requests that the **last background fetch** (see [Pull Request settings](#pull-request)) found in that repository (nothing is asked to GitHub: it reads the saved result) under the buttons, as links (`#number title`, with a _draft_ mark) opening in your browser. The card also shows their count as a tag (`2 PRs`, light yellow with black text), before the other tags, while the **Tags** attribute is shown; it isn't part of the Tags filter. Click it again to hide the list.
 
 A repository an action can't apply to (no GitHub remote, no `.circleci/`) is skipped and listed under the toolbar, as is any failure. VSCode needs the `code` command in the `PATH`.
 
@@ -52,7 +56,7 @@ A repository an action can't apply to (no GitHub remote, no `.circleci/`) is ski
 
 The Repos page keeps **its own** search, filters, view and shown attributes: opening a preset's page (from the sidebar) shows the preset's, never touches the Repos page's, and coming back to Repos gives yours back (as long as the window stays open). Changes made while visiting a preset aren't saved, unless you update the preset.
 
-The preset buttons are icons next to the Filter and View menus: the floppy disk (**Save preset**) names the current search, org filter, tag filter, view configuration and shown attributes as a preset, which then appears under Repos in the sidebar. A preset's page opens with all of those; the floppy disk again (**Update preset**) replaces them with the current ones and the bin (**Delete preset**) removes it, after a confirmation.
+On the Repos page itself (not a preset's page), a **broom** icon after the floppy disk (**Reset**) clears the search and every filter, restores the default sort order (by name), the default view configuration and the default attributes. The preset buttons are icons next to the Filter and View menus: the floppy disk (**Save preset**) names the current search, org filter, tag filter, pull request count filter, sort order, view configuration and shown attributes as a preset, which then appears under Repos in the sidebar. A preset's page opens with all of those; the floppy disk again (**Update preset**) replaces them with the current ones and the bin (**Delete preset**) removes it, after a confirmation.
 
 ![Naming a preset with the floppy disk icon](./images/repos-save-preset.png)
 
@@ -66,15 +70,17 @@ While you are logged in to GitHub (Settings → Github), the sidebar shows a **G
 is:pr (review-requested:@me OR author:@me) state:open archived:false sort:updated-desc -draft:true status:success -review:approved
 ```
 
+The page **opens on the saved result of the background fetch** (see [Pull Request settings](#pull-request)), with its query in the field; nothing is asked to GitHub until you click **Search**, which runs the query typed and shows its result without saving it.
+
 **Search** runs the query typed, **Default query** goes back to the one above. The first 50 results are listed, each with:
 
 - the pull request's **title**, a link to it, with a _draft_ mark when it is one;
 - its **status**, the state of the last commit's checks (Success, Failure, Pending, Error, or No checks);
-- its **author**;
-- its **repository** (`org/name #number`), a link to the repository's home page;
+- its **number** (`#123`), right after the title, then its **author**;
+- its **repository**, a link to the repository's home page, named by the naming rules of Settings → Rules (as on the Repos page), followed by the tags the tag rules give it (for a repository that isn't in the local library the rules see its name and org, but no path or branch);
 - when the repository is in the local repositories library, a **Circleci** button (if it has a `.circleci/` folder) and a **VSCode** button, which do what the Repos page's buttons do.
 
-A failed search shows GitHub's reason (for example a token without the `repo` scope). The query isn't saved: the page starts on the default one each time.
+A search of this page is not saved: the pull requests the Repos page uses come from the background fetch of the Github settings. A failed search shows GitHub's reason (for example a token without the `repo` scope). The query isn't saved: the page starts on the default one each time.
 
 ## Settings
 
@@ -87,14 +93,32 @@ A failed search shows GitHub's reason (for example a token without the `repo` sc
 
 ![Settings → General](./images/settings-general.png)
 
-### Settings: GitHub organizations, teams and repositories
+### Settings: GitHub
 
-Once logged in (Settings → Github), Grepo inspects the account and shows:
+**Settings → Github** logs in with a personal access token (the `repo` scope gives access to private repositories). Once logged in, it shows, in this order, the sections below. Logging out forgets the token and what was saved from GitHub.
 
-- **Organizations and teams**: the organizations you belong to, each with your teams in it, as nested checkboxes. Everything starts enabled; a disabled organization (and so its teams) or team is left out below. The account is inspected on its own the first time, and **Refresh organizations and teams** inspects it again. Listing teams needs the `read:org` scope on the token. For an organization that uses SAML single sign-on, the token must also be authorized for it (github.com/settings/tokens → the token → **Configure SSO**): otherwise GitHub silently leaves that organization's teams out, and Grepo shows a warning naming the organization.
-- **Repositories**: **Inspect repositories** lists the repositories of which an enabled team is a **code owner**, that is, named (`@org/team`) in its CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS`, in GitHub's order). To keep the number of requests low, only the repositories an enabled team has access to are checked (a team can only own code in a repository it has access to), and archived repositories are left out. Each repository is marked:
-  - **cloned**: a repository of the Local repositories path has its GitHub remote (the local folders are read again at each inspection); its local path shows;
-  - **missing**: not found locally, with its own **folder field** (it suggests your local repositories paths) and a **Clone** button. It runs `git clone` over SSH (`git@github.com:org/name.git`, with your own SSH keys: the token isn't used) into `<folder>/<name>`. The folder is optional: empty, the first Local repositories path is used. A repository cloned into a folder outside the local repositories paths stays "cloned" as long as that folder is a git clone. The folder must not exist yet, and the repository then shows as cloned.
+#### Organizations and teams
+
+The organizations you belong to, each with your teams in it, as nested checkboxes. Everything starts enabled; a disabled organization (and so its teams) or team is left out below. The account is inspected on its own the first time, and **Refresh organizations and teams** inspects it again. Listing teams needs the `read:org` scope on the token. For an organization that uses SAML single sign-on, the token must also be authorized for it (github.com/settings/tokens → the token → **Configure SSO**): otherwise GitHub silently leaves that organization's teams out, and Grepo shows a warning naming the organization.
+
+#### Pull request
+
+**Settings → Github → Pull Request** sets the **background fetch** of the pull requests the Repos page shows (their count tag and their links):
+
+- **Background fetch query**: the GitHub search the fetch runs, `AND`, `OR` and parentheses included. It starts as the default query of the Pull Requests page. Saved by itself once valid.
+- **Auto Refresh frequency** (minutes, 1 to 1440): how often the fetch runs by itself. Empty (the default): never; the pull requests are then only fetched with the button below. When set, the fetch also runs when Grepo starts and when you log in.
+- **Force refresh**: fetches now, with the saved query. The line next to it says when the last fetch was and how many pull requests it found, and a failure says why. The failed fetch keeps the previous result.
+
+When a fetch finds pull requests that the previous one didn't have, Grepo shows a **system notification** ("3 new pull requests in example/api, …"). Clicking it brings the window forward and opens the Repos page showing only the repositories of the new pull requests, with the other filters cleared and a **Show all** button above the grid to go back. The first fetch ever sends no notification (everything would be new), and neither does a system without notifications.
+
+Each fetch replaces the previous result, saved locally (`github-pull-requests.json`; logging out clears it). The fetch keeps the first 50 results. The Pull Requests page runs its own searches and saves nothing.
+
+#### Repositories
+
+**Inspect repositories** lists the repositories of which an enabled team is a **code owner**, that is, named (`@org/team`) in its CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS`, in GitHub's order). To keep the number of requests low, only the repositories an enabled team has access to are checked (a team can only own code in a repository it has access to), and archived repositories are left out. Each repository is marked:
+
+- **cloned**: a repository of the Local repositories path has its GitHub remote (the local folders are read again at each inspection); its local path shows;
+- **missing**: not found locally, with its own **folder field** (it suggests your local repositories paths) and a **Clone** button. It runs `git clone` over SSH (`git@github.com:org/name.git`, with your own SSH keys: the token isn't used) into `<folder>/<name>`. The folder is optional: empty, the first Local repositories path is used. A repository cloned into a folder outside the local repositories paths stays "cloned" as long as that folder is a git clone. The folder must not exist yet, and the repository then shows as cloned.
 
 The result of the last inspection is **saved locally** (`github-repositories.json`) and shown again when you open the tab, brought up to date with the local repositories; click **Inspect repositories** to ask GitHub again. Logging out forgets it.
 

@@ -14,6 +14,8 @@ import {
   PRESET_SIDEBAR_NAME_MAX_LENGTH,
   type RepositoryPreset
 } from '../../shared/repository-presets'
+import { parsePullRequestRange } from '../../shared/repo-pull-request-filter'
+import { parseSort } from '../../shared/repo-sorting'
 import { parseViewAttributes } from '../../shared/repo-views'
 import type { Outcome, PresetConfiguration } from '../../shared/ipc-contract'
 import type { ConfigLocation } from '../config/config-location'
@@ -30,7 +32,9 @@ function filterFields(filter: PresetFilter): PresetFilter {
     tagFilter: parseTagFilter(filter?.tagFilter),
     orgFilter: parseTagFilter(filter?.orgFilter),
     viewId: typeof filter?.viewId === 'string' ? filter.viewId : '',
-    attributes: parseViewAttributes(filter?.attributes)
+    attributes: parseViewAttributes(filter?.attributes),
+    sort: parseSort(filter?.sort),
+    pullRequestRange: parsePullRequestRange(filter?.pullRequestRange)
   }
 }
 

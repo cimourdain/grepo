@@ -115,6 +115,13 @@ export const themeTokenGroups: readonly ThemeTokenGroup[] = [
     }
   },
   {
+    label: 'Pull requests',
+    tokens: {
+      '--color-pull-request-surface': 'Background of the pull request count tag of a card.',
+      '--color-on-pull-request-surface': 'Text of the pull request count tag of a card.'
+    }
+  },
+  {
     label: 'Navigation',
     tokens: {
       '--color-nav-active': 'Background of the current page’s sidebar entry.',

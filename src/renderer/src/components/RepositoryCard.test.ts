@@ -1,5 +1,5 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
 
 import type { Repository } from '../../../shared/repository'
 import RepositoryCard from './RepositoryCard.vue'
@@ -10,6 +10,7 @@ const repository: Repository = {
   cleanParts: [{ type: 'text', text: 'Api' }],
   branch: null,
   branchParts: [],
+  pullRequests: [],
   tags: [],
   realName: 'example/api',
   path: '/w/api',
@@ -17,13 +18,6 @@ const repository: Repository = {
   github: { host: 'github.com', org: 'example', name: 'api' },
   hasCircleci: false
 }
-
-const api = { listMyPullRequests: vi.fn() }
-
-beforeEach(() => {
-  vi.clearAllMocks()
-  ;(window as unknown as { api: unknown }).api = api
-})
 
 /** Mounts the card. */
 function card(props: Record<string, unknown> = {}): ReturnType<typeof mount> {
@@ -48,21 +42,21 @@ describe('RepositoryCard pull requests', () => {
     ).toBe(false)
   })
 
-  it('reads my pull requests and links to them, then hides them on a second click', async () => {
-    api.listMyPullRequests.mockResolvedValue({
-      success: true,
-      pullRequests: [
-        { number: 7, title: 'Fix it', url: 'https://github.com/example/api/pull/7', draft: true },
-        { number: 3, title: 'Add it', url: 'https://github.com/example/api/pull/3', draft: false }
-      ]
+  it('lists the saved pull requests as links, then hides them on a second click', async () => {
+    const wrapper = card({
+      githubLoggedIn: true,
+      repository: {
+        ...repository,
+        pullRequests: [
+          { number: 7, title: 'Fix it', url: 'https://github.com/example/api/pull/7', draft: true },
+          { number: 3, title: 'Add it', url: 'https://github.com/example/api/pull/3', draft: false }
+        ]
+      }
     })
-    const wrapper = card({ githubLoggedIn: true })
     const button = wrapper.find('.repository-card-action--pull-requests')
-    expect(button.attributes('aria-label')).toBe('My pull requests')
+    expect(button.attributes('aria-label')).toBe('Pull requests')
     expect(button.find('svg').exists()).toBe(true)
     await button.trigger('click')
-    await flushPromises()
-    expect(api.listMyPullRequests).toHaveBeenCalledWith('example', 'api')
     const links = wrapper.findAll('.repository-card-pr-list a')
     expect(links.map((link) => link.attributes('href'))).toEqual([
       'https://github.com/example/api/pull/7',
@@ -76,20 +70,35 @@ describe('RepositoryCard pull requests', () => {
     expect(wrapper.find('.repository-card-pull-requests').exists()).toBe(false)
   })
 
-  it('says when there is none, and why a lookup failed', async () => {
-    api.listMyPullRequests.mockResolvedValueOnce({ success: true, pullRequests: [] })
+  it('shows the path without the local repositories path', () => {
+    const wrapper = card({
+      repository: { ...repository, path: '/w/team/api' },
+      basePaths: ['/w']
+    })
+    expect(wrapper.find('.repository-card-path').text()).toBe('team/api')
+    expect(wrapper.find('.repository-card-path').attributes('title')).toBe('/w/team/api')
+    expect(card().find('.repository-card-path').text()).toBe('/w/api')
+  })
+
+  it('shows the pull request count as a tag, and says when there is none', async () => {
+    const withTwo = card({
+      repository: {
+        ...repository,
+        tags: ['backend'],
+        pullRequests: [
+          { number: 1, title: 'a', url: 'https://github.com/x/y/pull/1', draft: false },
+          { number: 2, title: 'b', url: 'https://github.com/x/y/pull/2', draft: false }
+        ]
+      }
+    })
+    expect(withTwo.findAll('.repository-card-tag').map((tag) => tag.text())).toEqual([
+      '2 PRs',
+      'backend'
+    ])
+    expect(card().find('.repository-card-tags').exists()).toBe(false)
+
     const wrapper = card({ githubLoggedIn: true })
     await wrapper.find('.repository-card-action--pull-requests').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('.repository-card-pr-message').text()).toBe('No open pull request by you.')
-
-    await wrapper.find('.repository-card-action--pull-requests').trigger('click')
-    api.listMyPullRequests.mockResolvedValueOnce({
-      success: false,
-      message: 'GitHub refused the token.'
-    })
-    await wrapper.find('.repository-card-action--pull-requests').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('[role="alert"]').text()).toBe('GitHub refused the token.')
+    expect(wrapper.find('.repository-card-pr-message').text()).toContain('No pull request')
   })
 })

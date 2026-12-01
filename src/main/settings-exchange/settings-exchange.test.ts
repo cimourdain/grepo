@@ -59,7 +59,9 @@ describe('SettingsExchange', () => {
       tagFilter: { t: 'only' },
       orgFilter: {},
       viewId: 'c',
-      attributes: { org: true, name: false, branch: false, tags: true, buttons: true }
+      attributes: { org: true, name: false, branch: false, tags: true, buttons: true },
+      sort: [],
+      pullRequestRange: { min: null, max: null }
     })
 
     const file = JSON.parse(JSON.stringify(source.export(new Date())))
@@ -80,7 +82,9 @@ describe('SettingsExchange', () => {
       tagFilter: {},
       orgFilter: {},
       viewId: '',
-      attributes: { org: true, name: true, branch: false, tags: true, buttons: true }
+      attributes: { org: true, name: true, branch: false, tags: true, buttons: true },
+      sort: [],
+      pullRequestRange: { min: null, max: null }
     })
     const parsed = parseExportFile(JSON.parse(JSON.stringify(source.export(new Date()))))
     if (parsed.success) target.apply(parsed.data)

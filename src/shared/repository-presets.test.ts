@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { parsePreset, presetRoute, presetSidebarLabel } from './repository-presets'
-import { allAttributes } from './repo-views'
+import { defaultAttributes } from './repo-views'
 
-const ALL = allAttributes()
+const ALL = defaultAttributes()
 
 describe('repository presets', () => {
   it('parses a preset, defaulting the sidebar settings', () => {
@@ -14,9 +14,15 @@ describe('repository presets', () => {
       orgFilter: {},
       viewId: '',
       attributes: ALL,
+      sort: [{ key: 'name', direction: 'asc' }],
+      pullRequestRange: { min: null, max: null },
       sidebarEnabled: true,
       sidebarName: ''
     })
+    expect(
+      parsePreset({ name: 'a', search: '', sort: [{ key: 'pullRequests', direction: 'desc' }] })
+        ?.sort
+    ).toEqual([{ key: 'pullRequests', direction: 'desc' }])
   })
 
   it('refuses what cannot be a preset', () => {
@@ -33,6 +39,8 @@ describe('repository presets', () => {
       orgFilter: {},
       viewId: '',
       attributes: ALL,
+      sort: [],
+      pullRequestRange: { min: null, max: null },
       sidebarEnabled: true,
       sidebarName: ''
     }

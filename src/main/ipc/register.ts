@@ -13,7 +13,7 @@ import { BrowserWindow, dialog, ipcMain } from 'electron'
 
 import { expandPath, isAbsolutePath, parseColorTheme } from '../../shared/app-settings'
 import { enabledTeams } from '../../shared/github-orgs'
-import { parseQuery } from '../../shared/github-pull-requests'
+import { parseQuery, type FoundPullRequest } from '../../shared/github-pull-requests'
 import { IpcChannel, type GeneralSettingsRequest } from '../../shared/ipc-contract'
 import { parseRepositoryAction } from '../../shared/repository-actions'
 import type { PresetConfiguration } from '../../shared/ipc-contract'
@@ -37,7 +37,10 @@ import { inspectAccount, inspectRepositories, markLocal } from '../github/inspec
 import { cloneRepository, type GitRunner } from '../repositories/clone-repository'
 import type { GithubAuthStore } from '../github/github-auth-store'
 import type { PresetStore } from '../presets/preset-store'
-import { decorateInventory } from '../repositories/decorate-repositories'
+import { PullRequestsStore } from '../github/pull-requests-store'
+import { PullRequestsRefresher } from '../github/pull-requests-refresher'
+import type { PullRequestSettingsStore } from '../github/pull-request-settings-store'
+import { decorateInventory, decoratePullRequests } from '../repositories/decorate-repositories'
 import type { ImageLoader } from '../repositories/image-loader'
 import type { RepositoryStore } from '../repositories/repository-store'
 import type { RulesStore } from '../repositories/rules-store'
@@ -58,6 +61,10 @@ export interface Services {
   githubOrgs: GithubOrgsStore
   exchange: SettingsExchange
   githubRepositories: GithubRepositoriesStore
+  pullRequests: PullRequestsStore
+  pullRequestSettings: PullRequestSettingsStore
+  /** Told of the pull requests a background fetch found that the previous one didn't have. */
+  onNewPullRequests: (pullRequests: FoundPullRequest[]) => void
   githubFetch: typeof fetch
   runGit: GitRunner
   actionEnvironment: ActionEnvironment
@@ -72,7 +79,13 @@ export function registerIpcHandlers(services: Services): void {
   const { settings, repositories, presets, github, location, home, rules, images } = services
   /** The saved repositories with the clean names and tags the rules give. */
   const decorated = (): ReturnType<RepositoryStore['read']> =>
-    decorateInventory(repositories.read(), rules.read(), images)
+    decorateInventory(
+      repositories.read(),
+      rules.read(),
+      images,
+      undefined,
+      services.pullRequests.read().pullRequests
+    )
 
   ipcMain.handle(IpcChannel.GetWindowChrome, (event) =>
     windowChromeOf(
@@ -178,11 +191,19 @@ export function registerIpcHandlers(services: Services): void {
   )
 
   ipcMain.handle(IpcChannel.GetGithubLogin, () => github.state())
-  ipcMain.handle(IpcChannel.LoginToGithub, (_event, token: string) => github.login(token))
+  ipcMain.handle(IpcChannel.LoginToGithub, async (_event, token: string) => {
+    const result = await github.login(token)
+    // With an automatic refresh set, the saved pull requests are brought up to date at once.
+    if (result.success && services.pullRequestSettings.read().refreshMinutes !== null) {
+      void refresher.refresh()
+    }
+    return result
+  })
   ipcMain.handle(IpcChannel.LogoutFromGithub, () => {
     github.logout()
     services.githubOrgs.clear()
     services.githubRepositories.clear()
+    services.pullRequests.clear()
   })
 
   const githubApi = (): GithubApi => new GithubApi(() => github.token(), services.githubFetch)
@@ -197,17 +218,16 @@ export function registerIpcHandlers(services: Services): void {
       error instanceof GithubApiError || error instanceof Error ? error.message : String(error)
   })
 
-  ipcMain.handle(IpcChannel.ListMyPullRequests, async (_event, org: unknown, name: unknown) => {
-    // The names go into a search query: only what GitHub allows in them.
-    const valid = (part: unknown): part is string =>
-      typeof part === 'string' && /^[A-Za-z0-9_.-]+$/.test(part)
-    if (!valid(org) || !valid(name)) return failure(new Error('This repository name is not valid.'))
-    const { loggedIn, login } = github.state()
-    if (!loggedIn) return failure(new Error('You are not logged in to GitHub.'))
-    try {
-      return { success: true, pullRequests: await githubApi().myPullRequests(org, name, login) }
-    } catch (error) {
-      return failure(error)
+  ipcMain.handle(IpcChannel.GetSavedPullRequests, () => {
+    const saved = services.pullRequests.read()
+    return {
+      ...saved,
+      pullRequests: decoratePullRequests(
+        saved.pullRequests,
+        decorated().repositories,
+        rules.read(),
+        images
+      )
     }
   })
 
@@ -216,11 +236,42 @@ export function registerIpcHandlers(services: Services): void {
     if (parsed === null) return failure(new Error('Type a search query (500 characters at most).'))
     if (!github.state().loggedIn) return failure(new Error('You are not logged in to GitHub.'))
     try {
-      return { success: true, ...(await githubApi().searchPullRequests(parsed)) }
+      const { pullRequests, total } = await githubApi().searchPullRequests(parsed)
+      return {
+        success: true,
+        total,
+        pullRequests: decoratePullRequests(
+          pullRequests,
+          decorated().repositories,
+          rules.read(),
+          images
+        )
+      }
     } catch (error) {
       return failure(error)
     }
   })
+
+  // The saved pull requests the Repos page reads come from this background fetch, not from the
+  // searches of the Pull Requests page.
+  const refresher = new PullRequestsRefresher({
+    settings: services.pullRequestSettings,
+    store: services.pullRequests,
+    search: (query) => githubApi().searchPullRequests(query),
+    isLoggedIn: () => github.state().loggedIn,
+    onNewPullRequests: services.onNewPullRequests
+  })
+  refresher.reschedule()
+  ipcMain.handle(IpcChannel.GetPullRequestSettings, () => ({
+    settings: services.pullRequestSettings.read(),
+    status: refresher.status()
+  }))
+  ipcMain.handle(IpcChannel.SavePullRequestSettings, (_event, value: unknown) => {
+    const outcome = services.pullRequestSettings.write(value)
+    if (outcome.success) refresher.reschedule()
+    return outcome
+  })
+  ipcMain.handle(IpcChannel.RefreshPullRequests, () => refresher.refresh())
 
   /** The checked import file waiting for `ApplyImport`. */
   let pendingImport: { path: string; data: ExchangeData } | null = null

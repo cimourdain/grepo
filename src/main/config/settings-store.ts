@@ -63,7 +63,8 @@ export class SettingsStore {
       ...this.read(),
       configPath: this.location.current(),
       defaultConfigPath: this.location.defaultDir,
-      defaultLocalReposPath: this.defaultLocalReposPath
+      defaultLocalReposPath: this.defaultLocalReposPath,
+      expandedLocalReposPaths: this.expandedLocalReposPaths()
     }
   }
 

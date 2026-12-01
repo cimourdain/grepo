@@ -7,6 +7,8 @@ import PullRequestsPage from './PullRequestsPage.vue'
 const api = {
   getGithubLogin: vi.fn(),
   getRepositories: vi.fn(),
+  getRepoRules: vi.fn(),
+  getSavedPullRequests: vi.fn(),
   searchPullRequests: vi.fn(),
   runRepositoryAction: vi.fn()
 }
@@ -16,6 +18,8 @@ const pullRequest = (name: string, number: number): Record<string, unknown> => (
   title: `Title ${number}`,
   url: `https://github.com/example/${name}/pull/${number}`,
   author: 'alice',
+  nameParts: [{ type: 'text', text: name === 'api' ? 'Shop Api' : name }],
+  tags: name === 'api' ? ['backend'] : [],
   status: 'success',
   draft: false,
   org: 'example',
@@ -32,6 +36,13 @@ beforeEach(() => {
       { path: '/w/web', github: { org: 'example', name: 'web' }, hasCircleci: false }
     ]
   })
+  api.getRepoRules.mockResolvedValue({ tagColors: { backend: '#336699' } })
+  api.getSavedPullRequests.mockResolvedValue({
+    query: 'is:pr saved',
+    searchedAt: '2026-01-01T10:00:00Z',
+    total: 3,
+    pullRequests: [pullRequest('api', 1), pullRequest('web', 2), pullRequest('other', 3)]
+  })
   api.searchPullRequests.mockResolvedValue({
     success: true,
     total: 3,
@@ -44,17 +55,46 @@ beforeEach(() => {
 })
 
 describe('PullRequestsPage', () => {
-  it('searches with the default query and lists the pull requests with their links', async () => {
+  it('opens on the saved pull requests without searching, then searches on demand', async () => {
     const wrapper = mount(PullRequestsPage)
     await flushPromises()
-    expect(api.searchPullRequests).toHaveBeenCalledWith(DEFAULT_PULL_REQUESTS_QUERY)
+    expect(api.searchPullRequests).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Saved result of')
+    expect(wrapper.findAll('.pull-request')).toHaveLength(3)
+    expect(
+      (wrapper.find('input[aria-label="Search query"]').element as HTMLInputElement).value
+    ).toBe('is:pr saved')
+
+    api.searchPullRequests.mockResolvedValueOnce({
+      success: true,
+      total: 1,
+      pullRequests: [pullRequest('api', 9)]
+    })
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(api.searchPullRequests).toHaveBeenCalledWith('is:pr saved')
+    expect(wrapper.findAll('.pull-request')).toHaveLength(1)
+    expect(wrapper.text()).toContain('1 pull request found')
+
+    await wrapper.findAll('.pull-requests-search button')[1]!.trigger('click')
+    await flushPromises()
+    expect(api.searchPullRequests).toHaveBeenLastCalledWith(DEFAULT_PULL_REQUESTS_QUERY)
+  })
+
+  it('lists the saved pull requests with their links', async () => {
+    const wrapper = mount(PullRequestsPage)
+    await flushPromises()
     const items = wrapper.findAll('.pull-request')
     expect(items).toHaveLength(3)
     const title = items[0]!.find('a.pull-request-title')
     expect(title.text()).toBe('Title 1')
     expect(title.attributes('href')).toBe('https://github.com/example/api/pull/1')
-    expect(items[0]!.text()).toContain('alice')
+    expect(items[0]!.find('.pull-request-number + .pull-request-author').text()).toBe('alice')
     expect(items[0]!.text()).toContain('Success')
+    expect(items[0]!.find('.pull-request-title + .pull-request-number').text()).toBe('#1')
+    expect(items[0]!.find('a.pull-request-repository').text()).toBe('Shop Api')
+    expect(items[0]!.find('.pull-request-tag').text()).toBe('backend')
+    expect(items[0]!.find('.pull-request-tag').attributes('style')).toContain('#336699')
     expect(items[0]!.find('a.pull-request-repository').attributes('href')).toBe(
       'https://github.com/example/api'
     )

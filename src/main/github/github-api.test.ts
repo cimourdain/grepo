@@ -61,33 +61,6 @@ describe('GithubApi', () => {
     ])
   })
 
-  it('searches the open pull requests the user created in a repository', async () => {
-    const fetchFn = vi.fn().mockResolvedValue(
-      json({
-        items: [
-          {
-            number: 7,
-            title: 'Fix it',
-            html_url: 'https://github.com/example/api/pull/7',
-            draft: true
-          },
-          { number: 3, title: 'Add it', html_url: 'https://github.com/example/api/pull/3' }
-        ]
-      })
-    )
-    const pullRequests = await new GithubApi(() => 't', fetchFn).myPullRequests(
-      'example',
-      'api',
-      'me'
-    )
-    const url = decodeURIComponent(String(fetchFn.mock.calls[0]![0]))
-    expect(url).toContain('/search/issues?q=repo:example/api is:pr is:open author:me')
-    expect(pullRequests).toEqual([
-      { number: 7, title: 'Fix it', url: 'https://github.com/example/api/pull/7', draft: true },
-      { number: 3, title: 'Add it', url: 'https://github.com/example/api/pull/3', draft: false }
-    ])
-  })
-
   it('searches pull requests through GraphQL, with author, repository and checks', async () => {
     const fetchFn = vi.fn().mockResolvedValue(
       json({

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { expandPath, isAbsolutePath, parseColorTheme } from './app-settings'
+import { expandPath, isAbsolutePath, parseColorTheme, stripBasePath } from './app-settings'
 
 describe('expandPath', () => {
   it.each([
@@ -14,6 +14,24 @@ describe('expandPath', () => {
     ['/a/~b', '/a/~b']
   ])('expands %s', (input, expected) => {
     expect(expandPath(input, '/home/me')).toBe(expected)
+  })
+})
+
+describe('stripBasePath', () => {
+  it('strips the local repositories path a path is under', () => {
+    expect(stripBasePath('/home/me/code/team/api', ['/home/me/code'])).toBe('team/api')
+    expect(stripBasePath('/home/me/code/api', ['/home/me/code/'])).toBe('api')
+    expect(stripBasePath('C:\\code\\team\\api', ['C:\\code'])).toBe('team\\api')
+  })
+
+  it('strips the longest base, and keeps a path under none or a base itself', () => {
+    const bases = ['/home/me', '/home/me/code']
+    expect(stripBasePath('/home/me/code/api', bases)).toBe('api')
+    expect(stripBasePath('/home/me/other/api', bases)).toBe('other/api')
+    expect(stripBasePath('/srv/api', bases)).toBe('/srv/api')
+    expect(stripBasePath('/home/me/code', ['/home/me/code'])).toBe('/home/me/code')
+    // A sibling that merely starts with the base's text isn't under it.
+    expect(stripBasePath('/home/me/codex/api', ['/home/me/code'])).toBe('/home/me/codex/api')
   })
 })
 

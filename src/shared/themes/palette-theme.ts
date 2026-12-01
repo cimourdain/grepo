@@ -57,6 +57,8 @@ export type PaletteRole =
   | { kind: 'tint'; color: ThemePaletteColor; over: ThemePaletteColor; amount: number }
   | { kind: 'alpha'; color: ThemePaletteColor; opacity: number }
   | { kind: 'shadow' }
+  /** The same color in every palette. */
+  | { kind: 'fixed'; value: string }
   | {
       kind: 'legible'
       color: ThemePaletteColor
@@ -136,6 +138,8 @@ export const paletteRoles: Readonly<Record<string, PaletteRole>> = {
   '--color-hero-overlay-start': { kind: 'alpha', color: 'base', opacity: 0.72 },
   '--color-hero-overlay-end': { kind: 'alpha', color: 'base', opacity: 0.95 },
   '--color-shadow': { kind: 'shadow' },
+  '--color-pull-request-surface': { kind: 'fixed', value: '#fff3b0' },
+  '--color-on-pull-request-surface': { kind: 'fixed', value: '#000000' },
   '--color-nav-active': tint('blue', 0.25),
   '--color-on-nav-active': color('text'),
   '--color-scrollbar-thumb': color('surface2'),
@@ -251,6 +255,8 @@ function roleValue(
       return legibleColor(role, palette, colorScheme)
     case 'alpha':
       return `rgba(${channelsOf(palette[role.color]).join(', ')}, ${role.opacity})`
+    case 'fixed':
+      return role.value
     case 'shadow':
       return colorScheme === 'light'
         ? `rgba(${channelsOf(palette.text).join(', ')}, 0.18)`
@@ -274,6 +280,8 @@ export function describePaletteRole(role: PaletteRole): string {
       return `${role.color}*`
     case 'alpha':
       return `${role.color} at ${Math.round(role.opacity * 100)}%`
+    case 'fixed':
+      return role.value
     case 'shadow':
       return 'crust at 50%, text at 18% in a light theme'
   }

@@ -1,8 +1,10 @@
 <!--
   One repository of the Repos grid: a checkbox selecting it for the action menu, its clean name
-  as the title, its tags, its org and its name (two lines), its current branch (hidden by default), its local path, and the buttons (the attributes the page's
+  as the title, its tags, its org and its name (two lines), its current branch (hidden by default), its local path (without the local repositories path of the settings), and the buttons (the attributes the page's
   View menu hides are left out: org, name, branch, tags, buttons) running an action on this
-  repository only (Github, Circleci, VSCode, All).
+  repository only (Github, Circleci, VSCode, All). A repository the last Github → Pull Requests
+  search found pull requests in shows their count as the first tag (light yellow), and its pull requests button lists them
+  as links.
 
   Usage:
     <RepositoryCard :repository="repository" :selected="false" @toggle="…" @run="…" />
@@ -74,10 +76,18 @@
       <template v-else>—</template>
     </p>
     <ul
-      v-if="attributes.tags && repository.tags.length > 0"
+      v-if="attributes.tags && (repository.tags.length > 0 || repository.pullRequests.length > 0)"
       class="repository-card-tags"
       aria-label="Tags"
     >
+      <li
+        v-if="repository.pullRequests.length > 0"
+        class="repository-card-tag repository-card-tag--pull-requests"
+        :title="`${repository.pullRequests.length} open pull request(s) in the last Github → Pull Requests search`"
+      >
+        {{ repository.pullRequests.length }}
+        {{ repository.pullRequests.length === 1 ? 'PR' : 'PRs' }}
+      </li>
       <li
         v-for="tag in repository.tags"
         :key="tag"
@@ -90,7 +100,9 @@
         {{ tag }}
       </li>
     </ul>
-    <p class="repository-card-path" :title="repository.path">{{ repository.path }}</p>
+    <p class="repository-card-path" :title="repository.path">
+      {{ stripBasePath(repository.path, basePaths) }}
+    </p>
     <div v-if="attributes.buttons" class="repository-card-actions">
       <button
         v-for="action in repositoryActions"
@@ -106,10 +118,10 @@
         type="button"
         class="repository-card-action repository-card-action--pull-requests"
         :class="{ 'repository-card-action--on': pullRequestsOpen }"
-        aria-label="My pull requests"
-        title="My open pull requests on this repository"
+        aria-label="Pull requests"
+        title="Pull requests of the last Github → Pull Requests search"
         :aria-expanded="pullRequestsOpen"
-        @click="togglePullRequests"
+        @click="pullRequestsOpen = !pullRequestsOpen"
       >
         <GitMergeIcon />
       </button>
@@ -118,21 +130,13 @@
       v-if="pullRequestsOpen"
       class="repository-card-pull-requests"
       role="region"
-      aria-label="My pull requests"
+      aria-label="Pull requests"
     >
-      <p v-if="pullRequestsLoading" class="repository-card-pr-message">Loading pull requests…</p>
-      <p
-        v-else-if="pullRequestsError"
-        class="repository-card-pr-message repository-card-pr-error"
-        role="alert"
-      >
-        {{ pullRequestsError }}
-      </p>
-      <p v-else-if="pullRequests.length === 0" class="repository-card-pr-message">
-        No open pull request by you.
+      <p v-if="repository.pullRequests.length === 0" class="repository-card-pr-message">
+        No pull request in the last Github → Pull Requests search.
       </p>
       <ul v-else class="repository-card-pr-list">
-        <li v-for="pullRequest in pullRequests" :key="pullRequest.number">
+        <li v-for="pullRequest in repository.pullRequests" :key="pullRequest.number">
           <a
             :href="pullRequest.url"
             target="_blank"
@@ -149,11 +153,10 @@
 </template>
 
 <script setup lang="ts">
-import { allAttributes, type ViewAttributes } from '../../../shared/repo-views'
+import { stripBasePath } from '../../../shared/app-settings'
+import { defaultAttributes, type ViewAttributes } from '../../../shared/repo-views'
 import { ref } from 'vue'
 
-import type { PullRequest } from '../../../shared/github-orgs'
-import type { IpcApi } from '../../../shared/ipc-contract'
 import GitMergeIcon from './icons/GitMergeIcon.vue'
 import { tagColors } from '../../../shared/tag-colors'
 import type { Repository } from '../../../shared/repository'
@@ -163,7 +166,7 @@ import {
   type RepositoryActionChoice
 } from '../../../shared/repository-actions'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     repository: Repository
     /** Whether it is selected for the action menu. */
@@ -172,39 +175,20 @@ const props = withDefaults(
     attributes?: ViewAttributes
     /** The colors chosen for tags in Settings, by tag; the others get an automatic color. */
     tagColorOverrides?: Record<string, string>
+    /** The local repositories paths (settings): stripped from the path the card shows. */
+    basePaths?: string[]
     /** Whether the user is logged in to GitHub: the pull requests button needs it. */
     githubLoggedIn?: boolean
   }>(),
-  { attributes: () => allAttributes(), tagColorOverrides: () => ({}), githubLoggedIn: false }
+  {
+    attributes: () => defaultAttributes(),
+    tagColorOverrides: () => ({}),
+    basePaths: () => [],
+    githubLoggedIn: false
+  }
 )
 
 const pullRequestsOpen = ref(false)
-const pullRequestsLoading = ref(false)
-const pullRequestsError = ref('')
-const pullRequests = ref<PullRequest[]>([])
-
-/** Shows or hides the user's open pull requests on this repository, reading them when shown. */
-async function togglePullRequests(): Promise<void> {
-  if (pullRequestsOpen.value) {
-    pullRequestsOpen.value = false
-    return
-  }
-  const github = props.repository.github
-  const api = (window as { api?: IpcApi }).api
-  if (!github || !api) return
-  pullRequestsOpen.value = true
-  pullRequestsLoading.value = true
-  pullRequestsError.value = ''
-  try {
-    const result = await api.listMyPullRequests(github.org, github.name)
-    if (result.success) pullRequests.value = result.pullRequests
-    else pullRequestsError.value = result.message
-  } catch {
-    pullRequestsError.value = 'The pull requests couldn’t be read.'
-  } finally {
-    pullRequestsLoading.value = false
-  }
-}
 
 const emit = defineEmits<{
   toggle: []
@@ -352,8 +336,9 @@ const emit = defineEmits<{
   color: var(--color-text-muted);
 }
 
-.repository-card-pr-error {
-  color: var(--color-danger);
+.repository-card-tag--pull-requests {
+  background: var(--color-pull-request-surface);
+  color: var(--color-on-pull-request-surface);
 }
 
 .repository-card-pr-list {

@@ -8,9 +8,9 @@ import { createRouter, createMemoryHistory, type Router } from 'vue-router'
 import type { Repository } from '../../../shared/repository'
 import { clearMainPageState } from '../repos/main-page-state'
 import ReposPage from './ReposPage.vue'
-import { allAttributes } from '../../../shared/repo-views'
+import { defaultAttributes } from '../../../shared/repo-views'
 
-const ALL = allAttributes()
+const ALL = defaultAttributes()
 
 /** Builds a repository. */
 function repo(folderName: string, cleanName: string): Repository {
@@ -21,6 +21,7 @@ function repo(folderName: string, cleanName: string): Repository {
     cleanParts: [{ type: 'text', text: cleanName }],
     branch: null,
     branchParts: [],
+    pullRequests: [],
     tags: folderName.startsWith('shop')
       ? ['shop', folderName.endsWith('web') ? 'frontend' : 'backend']
       : [],
@@ -33,6 +34,7 @@ function repo(folderName: string, cleanName: string): Repository {
 }
 
 const api = {
+  getSettings: vi.fn(),
   getRepositories: vi.fn(),
   getRepoViews: vi.fn(),
   getRepoRules: vi.fn(),
@@ -63,6 +65,7 @@ async function mountPage(path = '/repos'): Promise<{ wrapper: VueWrapper; router
 beforeEach(() => {
   clearMainPageState()
   api.getGithubLogin.mockResolvedValue({ loggedIn: false })
+  api.getSettings.mockResolvedValue({ expandedLocalReposPaths: ['/w'] })
   api.getRepoRules.mockResolvedValue({
     namingRules: [],
     branchRules: [],
@@ -78,8 +81,8 @@ beforeEach(() => {
   })
   api.getRepositories.mockResolvedValue({
     repositories: [
-      repo('shop-web', 'Shop Web'),
       repo('shop-api', 'Shop Api'),
+      repo('shop-web', 'Shop Web'),
       repo('tools', 'Tools')
     ],
     scannedPaths: ['/w'],
@@ -93,6 +96,8 @@ beforeEach(() => {
       orgFilter: {},
       viewId: 'default',
       attributes: ALL,
+      sort: [{ key: 'name', direction: 'asc' }],
+      pullRequestRange: { min: null, max: null },
       sidebarEnabled: true,
       sidebarName: ''
     }
@@ -108,12 +113,18 @@ afterEach(() => vi.clearAllMocks())
 describe('ReposPage', () => {
   it('lists the repositories as cards with the clean name, org and name on two lines, and path', async () => {
     const { wrapper } = await mountPage()
+    // The org and the name are hidden until the View menu asks for them.
+    expect(wrapper.find('.repository-card-identity').exists()).toBe(false)
+    await wrapper.findAll('.popover-menu-trigger')[2]!.trigger('click')
+    await wrapper.findAll('.filter-group-toggle')[1]!.trigger('click')
+    await wrapper.find('input[aria-label="Show org"]').setValue(true)
+    await wrapper.find('input[aria-label="Show name"]').setValue(true)
     const cards = wrapper.findAll('.repository-card')
     expect(cards).toHaveLength(3)
-    expect(cards[0]!.find('.repository-card-title').text()).toBe('Shop Web')
-    expect(cards[0]!.find('.repository-card-org').text()).toBe('example')
-    expect(cards[0]!.find('.repository-card-name').text()).toBe('shop-web')
-    expect(cards[0]!.text()).toContain('/w/shop-web')
+    expect(cards[1]!.find('.repository-card-title').text()).toBe('Shop Web')
+    expect(cards[1]!.find('.repository-card-org').text()).toBe('example')
+    expect(cards[1]!.find('.repository-card-name').text()).toBe('shop-web')
+    expect(cards[1]!.find('.repository-card-path').text()).toBe('shop-web')
     expect(cards[0]!.findAll('.repository-card-actions button').map((b) => b.text())).toEqual([
       'Github',
       'Circleci',
@@ -134,7 +145,7 @@ describe('ReposPage', () => {
   it('runs a card action on that repository only', async () => {
     const { wrapper } = await mountPage()
     await wrapper
-      .findAll('.repository-card')[0]!
+      .findAll('.repository-card')[1]!
       .find('.repository-card-action--github')
       .trigger('click')
     expect(api.runRepositoryAction).toHaveBeenCalledWith('github', ['/w/shop-web'])
@@ -142,20 +153,38 @@ describe('ReposPage', () => {
 
   it('runs the menu action on the selected repositories', async () => {
     const { wrapper } = await mountPage()
-    const run = wrapper.find('.repos-run')
-    expect(run.attributes('disabled')).toBeDefined()
-    await wrapper.findAll('.repository-card-select')[1]!.setValue(true)
+    // Nothing selected: neither the count, nor the action menu, nor Run.
+    expect(wrapper.find('.repos-action-menu').exists()).toBe(false)
+    expect(wrapper.find('.repos-run').exists()).toBe(false)
+    expect(wrapper.find('.repos-select-all').text()).toBe('Select All')
+    await wrapper.findAll('.repository-card-select')[0]!.setValue(true)
     await wrapper.findAll('.repository-card-select')[2]!.setValue(true)
+    expect(wrapper.find('.repos-select-all').text()).toContain('2 selected')
     await wrapper.find('.repos-action-select').setValue('vscode')
-    await run.trigger('click')
+    await wrapper.find('.repos-run').trigger('click')
     expect(api.runRepositoryAction).toHaveBeenCalledWith('vscode', ['/w/shop-api', '/w/tools'])
   })
 
   it('selects every displayed repository', async () => {
     const { wrapper } = await mountPage()
     await wrapper.find('.repos-search-input').setValue('shop')
-    await wrapper.find('.repos-select-all input').setValue(true)
+    const toggle = wrapper.find('.repos-select-toggle')
+    expect(toggle.text()).toBe('Select All')
+    await toggle.trigger('click')
     expect(wrapper.find('.repos-select-all').text()).toContain('2 selected')
+    expect(toggle.text()).toBe('Unselect all')
+    expect(wrapper.find('.repos-action-menu').exists()).toBe(true)
+
+    await toggle.trigger('click')
+    expect(wrapper.findAll('.repository-card-select:checked')).toHaveLength(0)
+    expect(toggle.text()).toBe('Select All')
+    expect(wrapper.find('.repos-action-menu').exists()).toBe(false)
+
+    // With only some selected, it still says "Unselect all", and unselects them.
+    await wrapper.findAll('.repository-card-select')[0]!.setValue(true)
+    expect(toggle.text()).toBe('Unselect all')
+    await toggle.trigger('click')
+    expect(wrapper.find('.repos-select-all').text()).toBe('Select All')
   })
 
   it('saves the search text as a preset', async () => {
@@ -172,6 +201,8 @@ describe('ReposPage', () => {
         orgFilter: {},
         viewId: 'default',
         attributes: ALL,
+        sort: [{ key: 'name', direction: 'asc' }],
+        pullRequestRange: { min: null, max: null },
         sidebarEnabled: true,
         sidebarName: ''
       }
@@ -183,7 +214,9 @@ describe('ReposPage', () => {
       tagFilter: {},
       orgFilter: {},
       viewId: 'default',
-      attributes: ALL
+      attributes: ALL,
+      sort: [{ key: 'name', direction: 'asc' }],
+      pullRequestRange: { min: null, max: null }
     })
     expect(router.currentRoute.value.fullPath).toBe('/repos/preset/Web%20apps')
   })
@@ -200,13 +233,15 @@ describe('ReposPage', () => {
       tagFilter: {},
       orgFilter: {},
       viewId: 'default',
-      attributes: ALL
+      attributes: ALL,
+      sort: [{ key: 'name', direction: 'asc' }],
+      pullRequestRange: { min: null, max: null }
     })
   })
 
   it('shows each repository tags', async () => {
     const { wrapper } = await mountPage()
-    const tags = wrapper.findAll('.repository-card')[0]!.findAll('.repository-card-tag')
+    const tags = wrapper.findAll('.repository-card')[1]!.findAll('.repository-card-tag')
     expect(tags.map((tag) => tag.text())).toEqual(['shop', 'frontend'])
     expect(wrapper.findAll('.repository-card')[2]!.find('.repository-card-tags').exists()).toBe(
       false
@@ -248,6 +283,8 @@ describe('ReposPage', () => {
         orgFilter: {},
         viewId: 'default',
         attributes: ALL,
+        sort: [{ key: 'name', direction: 'asc' }],
+        pullRequestRange: { min: null, max: null },
         sidebarEnabled: true,
         sidebarName: ''
       }
@@ -259,7 +296,9 @@ describe('ReposPage', () => {
       tagFilter: { backend: 'only' },
       orgFilter: {},
       viewId: 'default',
-      attributes: ALL
+      attributes: ALL,
+      sort: [{ key: 'name', direction: 'asc' }],
+      pullRequestRange: { min: null, max: null }
     })
   })
 
@@ -307,6 +346,8 @@ describe('ReposPage', () => {
         orgFilter: { acme: 'exclude' },
         viewId: 'default',
         attributes: ALL,
+        sort: [{ key: 'name', direction: 'asc' }],
+        pullRequestRange: { min: null, max: null },
         sidebarEnabled: true,
         sidebarName: ''
       }
@@ -318,7 +359,9 @@ describe('ReposPage', () => {
       tagFilter: {},
       orgFilter: { acme: 'exclude' },
       viewId: 'default',
-      attributes: ALL
+      attributes: ALL,
+      sort: [{ key: 'name', direction: 'asc' }],
+      pullRequestRange: { min: null, max: null }
     })
   })
 
@@ -327,7 +370,7 @@ describe('ReposPage', () => {
     const grid = wrapper.find('.repos-grid')
     expect(grid.attributes('style')).toContain('font-size: 16px')
     expect(grid.attributes('style')).toContain('minmax(300px, 1fr)')
-    await wrapper.findAll('.popover-menu-trigger')[1]!.trigger('click')
+    await wrapper.findAll('.popover-menu-trigger')[2]!.trigger('click')
     await wrapper.findAll('.filter-group-toggle')[0]!.trigger('click')
     expect(wrapper.findAll('.repos-view-choice').map((c) => c.text())).toEqual([
       'Default (default)',
@@ -340,11 +383,17 @@ describe('ReposPage', () => {
 
   it('toggles the attributes of the cards', async () => {
     const { wrapper } = await mountPage()
-    await wrapper.findAll('.popover-menu-trigger')[1]!.trigger('click')
+    await wrapper.findAll('.popover-menu-trigger')[2]!.trigger('click')
     await wrapper.findAll('.filter-group-toggle')[1]!.trigger('click')
     const toggle = async (label: string): Promise<void> => {
       await wrapper.find(`input[aria-label="Show ${label}"]`).setValue(false)
     }
+    const show = async (label: string): Promise<void> => {
+      await wrapper.find(`input[aria-label="Show ${label}"]`).setValue(true)
+    }
+    await show('org')
+    await show('name')
+    expect(wrapper.find('.repository-card-org').exists()).toBe(true)
     await toggle('org')
     expect(wrapper.find('.repository-card-org').exists()).toBe(false)
     expect(wrapper.find('.repository-card-name').exists()).toBe(true)
@@ -358,7 +407,7 @@ describe('ReposPage', () => {
 
   it('saves the view and the attributes in a preset, and restores them', async () => {
     const { wrapper } = await mountPage()
-    await wrapper.findAll('.popover-menu-trigger')[1]!.trigger('click')
+    await wrapper.findAll('.popover-menu-trigger')[2]!.trigger('click')
     await wrapper.findAll('.filter-group-toggle')[0]!.trigger('click')
     await wrapper.findAll('.repos-view-choice input')[1]!.setValue(true)
     await wrapper.findAll('.filter-group-toggle')[1]!.trigger('click')
@@ -374,6 +423,8 @@ describe('ReposPage', () => {
         orgFilter: {},
         viewId: 'compact',
         attributes,
+        sort: [{ key: 'name', direction: 'asc' }],
+        pullRequestRange: { min: null, max: null },
         sidebarEnabled: true,
         sidebarName: ''
       }
@@ -385,16 +436,150 @@ describe('ReposPage', () => {
       tagFilter: {},
       orgFilter: {},
       viewId: 'compact',
-      attributes
+      attributes,
+      sort: [{ key: 'name', direction: 'asc' }],
+      pullRequestRange: { min: null, max: null }
     })
     // Opening the preset applies them.
     expect(wrapper.find('.repos-grid').attributes('style')).toContain('font-size: 12px')
     expect(wrapper.find('.repository-card-tags').exists()).toBe(false)
   })
 
+  it('sorts by name by default, and by pull request count from the Sort menu, kept in a preset', async () => {
+    const withPrs = (count: number): Record<string, unknown>[] =>
+      Array.from({ length: count }, (_, number) => ({
+        number,
+        title: 't',
+        url: `https://github.com/example/x/pull/${number}`,
+        draft: false
+      }))
+    api.getRepositories.mockResolvedValue({
+      repositories: [
+        { ...repo('shop-api', 'Shop Api'), pullRequests: withPrs(1) },
+        { ...repo('shop-web', 'Shop Web'), pullRequests: withPrs(3) },
+        { ...repo('tools', 'Tools'), pullRequests: withPrs(0) }
+      ],
+      scannedPaths: ['/w'],
+      scannedAt: ''
+    })
+    const { wrapper } = await mountPage()
+    const titles = (): string[] => wrapper.findAll('.repository-card-title').map((t) => t.text())
+    expect(titles()).toEqual(['Shop Api', 'Shop Web', 'Tools'])
+
+    await wrapper.findAll('.popover-menu-trigger')[1]!.trigger('click')
+    await wrapper.find('input[aria-label="Sort by Pull request count"]').setValue(true)
+    await wrapper.find('button[aria-label="Sort by Pull request count earlier"]').trigger('click')
+    expect(titles()).toEqual(['Shop Web', 'Shop Api', 'Tools'])
+
+    await wrapper.find('button[aria-label^="Pull request count direction"]').trigger('click')
+    expect(titles()).toEqual(['Tools', 'Shop Api', 'Shop Web'])
+
+    await wrapper.findAll('.repos-preset-button')[0]!.trigger('click')
+    await wrapper.find('.repos-preset-form input').setValue('By PRs')
+    await wrapper.find('.repos-preset-form').trigger('submit')
+    await flushPromises()
+    expect(api.savePreset.mock.calls.at(-1)![1].sort).toEqual([
+      { key: 'pullRequests', direction: 'asc' },
+      { key: 'name', direction: 'asc' }
+    ])
+  })
+
+  it('filters on the pull request count, and keeps the range in a preset', async () => {
+    const withPrs = (count: number): Record<string, unknown>[] =>
+      Array.from({ length: count }, (_, number) => ({
+        number,
+        title: 't',
+        url: `https://github.com/example/x/pull/${number}`,
+        draft: false
+      }))
+    api.getRepositories.mockResolvedValue({
+      repositories: [
+        { ...repo('shop-api', 'Shop Api'), pullRequests: withPrs(1) },
+        { ...repo('shop-web', 'Shop Web'), pullRequests: withPrs(3) },
+        { ...repo('tools', 'Tools'), pullRequests: withPrs(0) }
+      ],
+      scannedPaths: ['/w'],
+      scannedAt: ''
+    })
+    const { wrapper } = await mountPage()
+    const titles = (): string[] => wrapper.findAll('.repository-card-title').map((t) => t.text())
+    await wrapper.find('.popover-menu-trigger').trigger('click')
+    await wrapper.findAll('.filter-group-toggle')[2]!.trigger('click')
+
+    await wrapper.find('input[aria-label="Minimum pull request count"]').setValue('1')
+    expect(titles()).toEqual(['Shop Api', 'Shop Web'])
+    await wrapper.find('input[aria-label="Maximum pull request count"]').setValue('2')
+    expect(titles()).toEqual(['Shop Api'])
+    expect(wrapper.find('.popover-menu-trigger').classes()).toContain(
+      'popover-menu-trigger--active'
+    )
+
+    await wrapper.findAll('.repos-preset-button')[0]!.trigger('click')
+    await wrapper.find('.repos-preset-form input').setValue('One or two')
+    await wrapper.find('.repos-preset-form').trigger('submit')
+    await flushPromises()
+    expect(api.savePreset.mock.calls.at(-1)![1].pullRequestRange).toEqual({ min: 1, max: 2 })
+
+    await wrapper.find('input[aria-label="Minimum pull request count"]').setValue('')
+    await wrapper.find('input[aria-label="Maximum pull request count"]').setValue('')
+    expect(titles()).toEqual(['Shop Api', 'Shop Web', 'Tools'])
+  })
+
+  it('shows only the repositories of a notification, clearing the other filters, until “Show all”', async () => {
+    const { wrapper, router } = await mountPage()
+    await wrapper.find('.repos-search-input').setValue('tools')
+    expect(wrapper.findAll('.repository-card')).toHaveLength(1)
+
+    await router.push('/repos?repos=example%2Fshop-web%2Cexample%2Fshop-api')
+    await flushPromises()
+    expect(wrapper.findAll('.repository-card-title').map((t) => t.text())).toEqual([
+      'Shop Api',
+      'Shop Web'
+    ])
+    expect((wrapper.find('.repos-search-input').element as HTMLInputElement).value).toBe('')
+    expect(wrapper.text()).toContain('Showing the repositories with new pull requests (2)')
+
+    await wrapper.find('.repos-message .repos-clear-tags').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.repos).toBeUndefined()
+    expect(wrapper.findAll('.repository-card')).toHaveLength(3)
+  })
+
+  it('resets the filters, the sort order and the view from the broom button, on Repos only', async () => {
+    const { wrapper, router } = await mountPage()
+    const buttons = (): string[] =>
+      wrapper.findAll('.repos-presets button').map((b) => b.attributes('aria-label') ?? '')
+    expect(buttons()).toEqual(['Save preset', 'Reset'])
+    expect(wrapper.find('.repos-reset svg').exists()).toBe(true)
+
+    await wrapper.find('.repos-search-input').setValue('tools')
+    await wrapper.findAll('.popover-menu-trigger')[2]!.trigger('click')
+    await wrapper.findAll('.filter-group-toggle')[0]!.trigger('click')
+    await wrapper.findAll('.repos-view-choice input')[1]!.setValue(true) // Compact view
+    await wrapper.findAll('.filter-group-toggle')[1]!.trigger('click')
+    await wrapper.find('input[aria-label="Show org"]').setValue(true)
+    await wrapper.findAll('.popover-menu-trigger')[1]!.trigger('click')
+    await wrapper.find('button[aria-label^="Name direction"]').trigger('click') // Z → A
+    expect(wrapper.findAll('.repository-card')).toHaveLength(1)
+
+    await wrapper.find('.repos-reset').trigger('click')
+    expect((wrapper.find('.repos-search-input').element as HTMLInputElement).value).toBe('')
+    expect(wrapper.findAll('.repository-card-title').map((t) => t.text())).toEqual([
+      'Shop Api',
+      'Shop Web',
+      'Tools'
+    ])
+    expect(wrapper.find('.repos-grid').attributes('style')).toContain('font-size: 16px')
+    expect(wrapper.find('.repository-card-org').exists()).toBe(false)
+
+    await router.push('/repos/preset/Shop')
+    await flushPromises()
+    expect(buttons()).toEqual(['Update preset', 'Delete preset'])
+  })
+
   it('colors tags: the color chosen in Settings, else one from the name', async () => {
     const { wrapper } = await mountPage()
-    const [shop, frontend] = wrapper.findAll('.repository-card')[0]!.findAll('.repository-card-tag')
+    const [shop, frontend] = wrapper.findAll('.repository-card')[1]!.findAll('.repository-card-tag')
     expect(frontend!.attributes('style')).toContain('background: #336699')
     expect(shop!.attributes('style')).toMatch(/background: #[0-9A-F]{6}/)
     expect(shop!.attributes('style')).not.toBe(frontend!.attributes('style'))
@@ -408,18 +593,25 @@ describe('ReposPage', () => {
     expect(columns).toEqual(['repos-toolbar-left', 'repos-toolbar-right'])
     const names = (selector: string): string[] =>
       [...wrapper.find(selector).element.children].map((child) => child.className.split(' ')[0]!)
+    expect(names('.repos-toolbar-left')).toEqual(['repos-search', 'repos-select-all'])
+    await wrapper.find('.repository-card-select').setValue(true)
     expect(names('.repos-toolbar-left')).toEqual([
       'repos-search',
       'repos-select-all',
       'repos-action-menu'
     ])
     expect(wrapper.find('.repos-toolbar-left .repos-run').exists()).toBe(true)
-    expect(names('.repos-toolbar-right')).toEqual(['popover-menu', 'popover-menu', 'repos-presets'])
+    expect(names('.repos-toolbar-right')).toEqual([
+      'popover-menu',
+      'popover-menu',
+      'popover-menu',
+      'repos-presets'
+    ])
     expect(
       wrapper
         .findAll('.repos-toolbar-right .popover-menu-trigger')
         .map((t) => t.attributes('aria-label'))
-    ).toEqual(['Filter', 'View'])
+    ).toEqual(['Filter', 'Sort', 'View'])
   })
 
   it('fixes the left column (search to Run) to 65% of the page', async () => {
@@ -434,6 +626,7 @@ describe('ReposPage', () => {
 
   it('prefixes every action of the selector with "Open in "', async () => {
     const { wrapper } = await mountPage()
+    await wrapper.find('.repository-card-select').setValue(true)
     expect(wrapper.findAll('.repos-action-select option').map((option) => option.text())).toEqual([
       'Open in Github',
       'Open in Circleci',
@@ -457,6 +650,8 @@ describe('ReposPage', () => {
         orgFilter: {},
         viewId: 'default',
         attributes: ALL,
+        sort: [{ key: 'name', direction: 'asc' }],
+        pullRequestRange: { min: null, max: null },
         sidebarEnabled: true,
         sidebarName: ''
       }
@@ -494,6 +689,8 @@ describe('ReposPage', () => {
         orgFilter: { acme: 'exclude' },
         viewId: 'compact',
         attributes: { ...ALL, tags: false },
+        sort: [{ key: 'name', direction: 'asc' }],
+        pullRequestRange: { min: null, max: null },
         sidebarEnabled: true,
         sidebarName: ''
       }
@@ -504,9 +701,9 @@ describe('ReposPage', () => {
     await wrapper.find('.popover-menu-trigger').trigger('click')
     await wrapper.findAll('.filter-group-toggle')[1]!.trigger('click')
     await wrapper.findAll('.tri-state-checkbox')[0]!.trigger('click') // tag backend: only
-    await wrapper.findAll('.popover-menu-trigger')[1]!.trigger('click')
-    // (the Filter menu stays open in this DOM: its two groups come first)
-    await wrapper.findAll('.filter-group-toggle')[3]!.trigger('click')
+    await wrapper.findAll('.popover-menu-trigger')[2]!.trigger('click')
+    // (the Filter menu stays open in this DOM: its three groups come first)
+    await wrapper.findAll('.filter-group-toggle')[4]!.trigger('click')
     await wrapper.find('input[aria-label="Show buttons"]').setValue(false)
 
     await router.push('/repos/preset/Shop')

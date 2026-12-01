@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  allAttributes,
+  defaultAttributes,
   DEFAULT_VIEW,
   parseRepoViews,
   parseViewAttributes,
@@ -66,16 +66,23 @@ describe('repo views', () => {
     expect(resolveView(config, 'gone').name).toBe('B')
   })
 
-  it('shows every attribute unless it is false', () => {
-    expect(parseViewAttributes(undefined)).toEqual(allAttributes())
-    expect(allAttributes().branch).toBe(false)
+  it('hides the org, name and branch at first, and shows tags and buttons unless false', () => {
+    expect(parseViewAttributes(undefined)).toEqual(defaultAttributes())
+    expect(defaultAttributes()).toEqual({
+      org: false,
+      name: false,
+      branch: false,
+      tags: true,
+      buttons: true
+    })
     expect(parseViewAttributes({ branch: true }).branch).toBe(true)
-    expect(parseViewAttributes({ tags: false, org: 'no' })).toEqual({
+    expect(parseViewAttributes({ org: true, name: true, tags: false })).toEqual({
       org: true,
       name: true,
       branch: false,
       tags: false,
       buttons: true
     })
+    expect(parseViewAttributes({ org: 'yes', buttons: 'no' })).toEqual(defaultAttributes())
   })
 })
