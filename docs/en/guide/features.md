@@ -25,7 +25,7 @@ The funnel icon (placed with the eye icon right before the preset buttons) opens
 The eye icon next to the filter opens the **View** menu:
 
 - **View configuration**: switch to another view defined in [Settings → View](#settings-repositories-view-styling-configuration) (font size and grid item minimum width). The page opens on the default view.
-- **Attributes**: show or hide the **Org**, **Name**, **Tags** and **Buttons** of every card (the title and the path always show).
+- **Attributes**: show or hide the **Org**, **Name**, **Branch**, **Tags** and **Buttons** of every card (the title and the path always show). **Branch**, the repository's current branch, is hidden by default; it is read from the repository itself (its `.git/HEAD`) each time the page loads, `—` when HEAD is detached.
 
 ![The View menu: view configuration and card attributes](./images/repos-view.png)
 
@@ -105,6 +105,10 @@ For the repository `shop-checkout-payment-pay-landingpage`:
 
 An image that can't be read shows as a `?` in the title. Filtering matches the displayed name without its images.
 
+#### Branch rules
+
+They customize the branch name the cards show (the **Branch** attribute), exactly as naming rules do for the repository name: search queries (regular expressions) applied in order, each replaced by a text or an image. Unlike names, the branch is otherwise shown as it is (no word splitting, no capital letters). The "Try a branch name" field shows the result.
+
 #### Tags rules
 
 Each rule has a search query, a **target** selector (what the query is tested on) and the tags, separated by commas, a match gives. The target is one of:
@@ -115,6 +119,7 @@ Each rule has a search query, a **target** selector (what the query is tested on
 | Org / repo name | The GitHub org and name, `example/shop-checkout-web`.                         |
 | Org             | The GitHub org alone, `example`.                                              |
 | Local path      | The repository's absolute local path, `/home/me/code/team/shop-checkout-web`. |
+| Current branch  | The branch checked out, for example `feature/login` (empty when detached).    |
 
 A repository without a GitHub remote has no org: `Org` is empty for it, and `Org / repo name` is its name alone. Every matching rule applies, so a repository can have tags from several rules. Tags show on the cards and feed the Tags filter.
 

@@ -25,6 +25,10 @@ export interface Repository {
   cleanName: string
   /** The clean name as the grid's title shows it: texts and images. */
   cleanParts: NamePart[]
+  /** The checked-out branch, read from the repository; `null` when detached or unreadable. */
+  branch: string | null
+  /** The branch as the cards show it: texts and images the branch rules build, empty without one. */
+  branchParts: NamePart[]
   /** The tags the tag rules of Settings → Repos give. */
   tags: string[]
   /** The repository's real name: `org/name` from its GitHub remote, else its folder name. */

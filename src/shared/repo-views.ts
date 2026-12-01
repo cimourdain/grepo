@@ -27,7 +27,7 @@ export interface RepoViews {
 }
 
 /** The attributes of a card that can be shown or hidden. */
-export const viewAttributeKeys = ['org', 'name', 'tags', 'buttons'] as const
+export const viewAttributeKeys = ['org', 'name', 'branch', 'tags', 'buttons'] as const
 
 /** One of those attributes. */
 export type ViewAttributeKey = (typeof viewAttributeKeys)[number]
@@ -39,6 +39,7 @@ export type ViewAttributes = Record<ViewAttributeKey, boolean>
 export const viewAttributeLabels: Readonly<Record<ViewAttributeKey, string>> = {
   org: 'Org',
   name: 'Name',
+  branch: 'Branch',
   tags: 'Tags',
   buttons: 'Buttons'
 }
@@ -58,20 +59,24 @@ export const DEFAULT_VIEW: Readonly<ViewConfig> = {
   minItemWidth: 300
 }
 
-/** Every attribute shown. */
+/** Every attribute shown but the branch, which is hidden until the user asks for it. */
 export function allAttributes(): ViewAttributes {
-  return { org: true, name: true, tags: true, buttons: true }
+  return { org: true, name: true, branch: false, tags: true, buttons: true }
 }
 
 /**
- * Normalizes attributes read from a file or sent by the page: what isn't `false` is shown.
+ * Normalizes attributes read from a file or sent by the page: what isn't `false` is shown, except
+ * the branch, shown only when `true`.
  *
  * @param value - the value (untrusted).
  */
 export function parseViewAttributes(value: unknown): ViewAttributes {
   const raw = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
   const attributes = allAttributes()
-  for (const key of viewAttributeKeys) if (raw[key] === false) attributes[key] = false
+  for (const key of viewAttributeKeys) {
+    if (key === 'branch') attributes.branch = raw.branch === true
+    else if (raw[key] === false) attributes[key] = false
+  }
   return attributes
 }
 

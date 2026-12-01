@@ -1,7 +1,7 @@
 <!--
   One repository of the Repos grid: a checkbox selecting it for the action menu, its clean name
-  as the title, its tags, its org and its name (two lines), its local path, and the buttons (the attributes the page's
-  View menu hides are left out: org, name, tags, buttons) running an action on this
+  as the title, its tags, its org and its name (two lines), its current branch (hidden by default), its local path, and the buttons (the attributes the page's
+  View menu hides are left out: org, name, branch, tags, buttons) running an action on this
   repository only (Github, Circleci, VSCode, All).
 
   Usage:
@@ -48,6 +48,31 @@
         {{ repository.github?.name ?? repository.folderName }}
       </p>
     </div>
+    <p
+      v-if="attributes.branch"
+      class="repository-card-attribute repository-card-branch"
+      title="Current branch"
+    >
+      <template v-if="repository.branchParts.length > 0">
+        <template v-for="(part, index) in repository.branchParts" :key="index">
+          <template v-if="part.type === 'text'">{{ part.text }}</template>
+          <img
+            v-else-if="part.src"
+            :src="part.src"
+            class="repository-card-title-image"
+            alt=""
+            :title="part.path"
+          />
+          <span
+            v-else
+            class="repository-card-title-missing"
+            :title="`Image not found: ${part.path}`"
+            >?</span
+          >
+        </template>
+      </template>
+      <template v-else>—</template>
+    </p>
     <ul
       v-if="attributes.tags && repository.tags.length > 0"
       class="repository-card-tags"
@@ -264,6 +289,11 @@ const emit = defineEmits<{
   color: var(--color-text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.repository-card-branch {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85em;
 }
 
 .repository-card-path {

@@ -42,6 +42,7 @@ describe('SettingsExchange', () => {
     new SettingsStore(stores.location, stores.home).write({ localReposPaths: ['/a', '/b'] })
     new RulesStore(stores.location).write({
       namingRules: [{ search: '^x', type: 'text', value: 'X' }],
+      branchRules: [],
       tagRules: [{ search: 'y', tags: ['t'], target: 'path' }],
       tagColors: { t: '#112233' }
     })
@@ -58,7 +59,7 @@ describe('SettingsExchange', () => {
       tagFilter: { t: 'only' },
       orgFilter: {},
       viewId: 'c',
-      attributes: { org: true, name: false, tags: true, buttons: true }
+      attributes: { org: true, name: false, branch: false, tags: true, buttons: true }
     })
 
     const file = JSON.parse(JSON.stringify(source.export(new Date())))
@@ -79,7 +80,7 @@ describe('SettingsExchange', () => {
       tagFilter: {},
       orgFilter: {},
       viewId: '',
-      attributes: { org: true, name: true, tags: true, buttons: true }
+      attributes: { org: true, name: true, branch: false, tags: true, buttons: true }
     })
     const parsed = parseExportFile(JSON.parse(JSON.stringify(source.export(new Date()))))
     if (parsed.success) target.apply(parsed.data)

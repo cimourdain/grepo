@@ -14,6 +14,7 @@ const data: ExchangeData = {
   localReposPaths: ['/home/me/code', '/srv/code'],
   rules: {
     namingRules: [{ search: '^shop-', type: 'text', value: 'G' }],
+    branchRules: [],
     tagRules: [
       { search: 'web', tags: ['web'], target: 'name' },
       { search: '/work/', tags: ['work'], target: 'path' }
@@ -32,7 +33,7 @@ const data: ExchangeData = {
         tagFilter: { web: 'only' },
         orgFilter: {},
         viewId: 'default',
-        attributes: { org: true, name: true, tags: false, buttons: true },
+        attributes: { org: true, name: true, branch: false, tags: false, buttons: true },
         sidebarEnabled: true,
         sidebarName: ''
       }

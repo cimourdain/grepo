@@ -8,6 +8,8 @@ const repository: Repository = {
   folderName: 'api',
   cleanName: 'Api',
   cleanParts: [{ type: 'text', text: 'Api' }],
+  branch: null,
+  branchParts: [],
   tags: [],
   realName: 'example/api',
   path: '/w/api',
@@ -39,7 +41,7 @@ describe('RepositoryCard pull requests', () => {
     expect(
       card({
         githubLoggedIn: true,
-        attributes: { org: true, name: true, tags: true, buttons: false }
+        attributes: { org: true, name: true, branch: false, tags: true, buttons: false }
       })
         .find('.repository-card-action--pull-requests')
         .exists()

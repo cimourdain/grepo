@@ -68,9 +68,12 @@ describe('repo views', () => {
 
   it('shows every attribute unless it is false', () => {
     expect(parseViewAttributes(undefined)).toEqual(allAttributes())
+    expect(allAttributes().branch).toBe(false)
+    expect(parseViewAttributes({ branch: true }).branch).toBe(true)
     expect(parseViewAttributes({ tags: false, org: 'no' })).toEqual({
       org: true,
       name: true,
+      branch: false,
       tags: false,
       buttons: true
     })
