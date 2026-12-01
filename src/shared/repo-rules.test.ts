@@ -5,6 +5,7 @@ import {
   cleanTextOf,
   parseRepoRules,
   splitTags,
+  tagsForValue,
   tagsOf,
   type TagRule,
   type TagRuleTarget,
@@ -210,5 +211,18 @@ describe('rules parsing and validation', () => {
     expect(
       validateRepoRules({ ...ok, tagRules: [{ search: 'x', tags: [], target: 'name' as const }] })
     ).toMatch(/Tag rule 1/)
+  })
+})
+
+describe('tagsForValue', () => {
+  it('tests the rules of the target on the value', () => {
+    const rules: TagRule[] = [
+      { search: '^(?!(main|master)$)', tags: ['wip'], target: 'branch' },
+      { search: 'shop', tags: ['shop'], target: 'name' }
+    ]
+    expect(tagsForValue(rules, 'branch', 'feature/x')).toEqual(['wip'])
+    expect(tagsForValue(rules, 'branch', 'main')).toEqual([])
+    expect(tagsForValue(rules, 'branch', 'shop')).toEqual(['wip'])
+    expect(tagsForValue(rules, 'name', 'shop-web')).toEqual(['shop'])
   })
 })

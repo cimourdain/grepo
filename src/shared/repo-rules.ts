@@ -330,3 +330,27 @@ export function tagsOf(
   }
   return [...tags]
 }
+
+/**
+ * Gives the tags the rules give a value, as the tester of Settings → Rules does: only the rules
+ * with the given target are tested.
+ *
+ * @param rules - the tag rules.
+ * @param target - what the value stands for.
+ * @param value - the text tested.
+ * @returns the tags, without duplicates, in the order of the rules.
+ */
+export function tagsForValue(
+  rules: readonly TagRule[],
+  target: TagRuleTarget,
+  value: string
+): string[] {
+  const tags = new Set<string>()
+  for (const rule of rules) {
+    const pattern = compile(rule.search)
+    if (rule.target === target && pattern && pattern.test(value)) {
+      for (const tag of rule.tags) tags.add(tag)
+    }
+  }
+  return [...tags]
+}

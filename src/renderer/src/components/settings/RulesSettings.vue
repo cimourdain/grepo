@@ -19,6 +19,28 @@
 <template>
   <section class="settings-tab">
     <div class="settings-tab">
+      <section class="rules-section" aria-label="About regular expressions">
+        <h4>Regular expressions</h4>
+        <p class="settings-hint">
+          Every search query of the rules below is a JavaScript regular expression, tested without
+          regard to case. It matches when the pattern is found anywhere in the text. Basic examples:
+        </p>
+        <ul class="regex-examples">
+          <li><code>shop</code>: contains “shop”</li>
+          <li><code>^shop</code>: starts with “shop”</li>
+          <li><code>-web$</code>: ends with “-web”</li>
+          <li><code>^(main|master)$</code>: is exactly “main” or “master”</li>
+          <li><code>^feature/</code>: starts with “feature/”</li>
+          <li><code>^(?!(main|master)$)</code>: is anything but “main” or “master”</li>
+          <li><code>shop-(.*)-web</code>: in a replacement, <code>$1</code> is the part between</li>
+        </ul>
+        <p class="settings-hint">
+          There is no <code>!</code> negation: use a negative lookahead <code>(?!…)</code>. Escape
+          special characters (<code>. * + ? ( ) [ ] | \</code>) with a backslash to match them
+          literally.
+        </p>
+      </section>
+
       <section class="rules-section" aria-label="Naming rules">
         <h4>Naming rules</h4>
         <p class="settings-hint">
@@ -229,6 +251,37 @@
               spellcheck="false"
               :aria-label="`Tag rule ${index + 1} tags`"
             />
+            <span
+              v-for="tag in splitTags(rule.tags)"
+              :key="tag"
+              class="tag-color"
+              :title="`Color of the tag ${tag}`"
+            >
+              <span
+                class="tag-color-chip"
+                :style="{
+                  background: tagColors(tag, tagColorDrafts).background,
+                  color: tagColors(tag, tagColorDrafts).foreground
+                }"
+                >{{ tag }}</span
+              >
+              <input
+                type="color"
+                :value="tagColors(tag, tagColorDrafts).background.toLowerCase()"
+                :aria-label="`Color of the tag ${tag}`"
+                @input="
+                  tagColorDrafts[tag] = ($event.target as HTMLInputElement).value.toUpperCase()
+                "
+              />
+              <button
+                v-if="tag in tagColorDrafts"
+                type="button"
+                :aria-label="`Automatic color for ${tag}`"
+                @click="delete tagColorDrafts[tag]"
+              >
+                Auto
+              </button>
+            </span>
             <span class="rule-moves">
               <button
                 type="button"
@@ -260,41 +313,41 @@
           Add a tag rule
         </button>
 
-        <div class="tag-colors" aria-label="Tag colors">
-          <h5>Tag colors</h5>
+        <div class="tag-tester" aria-label="Tag rules tester">
+          <h5>Try the tag rules</h5>
           <p class="settings-hint">
-            Each tag of the rules above gets a color worked out from its name. Choose another one
-            with the color field; “Auto” goes back to the automatic color.
+            Choose a target and type a value: the tags the rules with that target give it are shown.
           </p>
-          <p v-if="allTags.length === 0" class="settings-hint">No tags yet.</p>
-          <ul class="tag-color-list">
-            <li v-for="tag in allTags" :key="tag" class="tag-color">
-              <span
-                class="tag-color-chip"
-                :style="{
-                  background: tagColors(tag, tagColorDrafts).background,
-                  color: tagColors(tag, tagColorDrafts).foreground
-                }"
-                >{{ tag }}</span
-              >
-              <input
-                type="color"
-                :value="tagColors(tag, tagColorDrafts).background.toLowerCase()"
-                :aria-label="`Color of the tag ${tag}`"
-                @input="
-                  tagColorDrafts[tag] = ($event.target as HTMLInputElement).value.toUpperCase()
-                "
-              />
-              <button
-                v-if="tag in tagColorDrafts"
-                type="button"
-                :aria-label="`Automatic color for ${tag}`"
-                @click="delete tagColorDrafts[tag]"
-              >
-                Auto
-              </button>
-            </li>
-          </ul>
+          <div class="rule">
+            <select v-model="testTarget" aria-label="Tester target">
+              <option v-for="target in tagRuleTargets" :key="target" :value="target">
+                {{ tagRuleTargetLabels[target] }}
+              </option>
+            </select>
+            <input
+              v-model="testValue"
+              type="text"
+              class="rule-value"
+              placeholder="Value to test, for example example/shop-web"
+              spellcheck="false"
+              aria-label="Value to test"
+            />
+          </div>
+          <p class="settings-hint" aria-label="Tester result">
+            Tags:
+            <template v-if="testTags.length === 0"><strong>none</strong></template>
+            <span
+              v-for="tag in testTags"
+              v-else
+              :key="tag"
+              class="tag-color-chip"
+              :style="{
+                background: tagColors(tag, tagColorDrafts).background,
+                color: tagColors(tag, tagColorDrafts).foreground
+              }"
+              >{{ tag }}</span
+            >
+          </p>
         </div>
       </section>
 
@@ -319,6 +372,7 @@ import {
   validateRepoRules,
   tagRuleTargetLabels,
   tagRuleTargets,
+  tagsForValue,
   type TagRuleTarget,
   type NamingRule,
   type RepoRules
@@ -338,6 +392,8 @@ const namingRules = ref<NamingRule[]>([])
 const branchRules = ref<NamingRule[]>([])
 const tagRules = ref<TagRuleDraft[]>([])
 const tagColorDrafts = reactive<Record<string, string>>({})
+const testTarget = ref<TagRuleTarget>('name')
+const testValue = ref('')
 const sampleName = ref('')
 const sampleBranch = ref('')
 /** The data URL of each image path of the rules, `null` when it can't be read. */
@@ -346,6 +402,17 @@ const loadError = ref('')
 
 /** Every tag the tag rules give, in order, without duplicates. */
 const allTags = computed(() => [...new Set(tagRules.value.flatMap((rule) => splitTags(rule.tags)))])
+
+/** The tags the tag rules (as edited) give the tester's value. */
+const testTags = computed(() =>
+  testValue.value === ''
+    ? []
+    : tagsForValue(
+        tagRules.value.map((rule) => ({ ...rule, tags: splitTags(rule.tags) })),
+        testTarget.value,
+        testValue.value
+      )
+)
 
 /** The repository name displayed in the repositories page that the rules give the sample name. */
 const sampleResult = computed(() => {
@@ -523,6 +590,18 @@ onMounted(async () => {
   color: var(--color-text);
 }
 
+.regex-examples {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.9em;
+}
+
+.regex-examples code,
+.rules-section .settings-hint code {
+  font-family: ui-monospace, monospace;
+}
+
+.tag-tester h5,
 .tag-colors h5 {
   margin: 8px 0 0;
 }
