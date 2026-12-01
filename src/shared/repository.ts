@@ -8,6 +8,7 @@
  * parseGithubRemote('git@github.com:org/repo.git') // { host: 'github.com', org: 'org', name: 'repo' }
  * filterRepositories(repositories, '^shop-.*-mfe$').repositories
  */
+import type { PullRequest } from './github-orgs'
 import type { NamePart } from './repo-rules'
 
 /** The GitHub repository a git remote points to. */
@@ -29,6 +30,8 @@ export interface Repository {
   branch: string | null
   /** The branch as the cards show it: texts and images the branch rules build, empty without one. */
   branchParts: NamePart[]
+  /** The open pull requests the last Github → Pull Requests search found in it. */
+  pullRequests: PullRequest[]
   /** The tags the tag rules of Settings → Repos give. */
   tags: string[]
   /** The repository's real name: `org/name` from its GitHub remote, else its folder name. */

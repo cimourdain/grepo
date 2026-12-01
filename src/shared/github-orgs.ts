@@ -77,10 +77,6 @@ export interface PullRequest {
   draft: boolean
 }
 
-/** The answer of the pull requests lookup. */
-export type PullRequestsResult =
-  { success: true; pullRequests: PullRequest[] } | { success: false; message: string }
-
 /** The answer of a clone. */
 export type CloneResult = { success: true; path: string } | { success: false; message: string }
 

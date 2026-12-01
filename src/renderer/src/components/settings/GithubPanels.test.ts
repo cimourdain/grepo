@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import GithubOrgsPanel from './GithubOrgsPanel.vue'
+import GithubPullRequestsPanel from './GithubPullRequestsPanel.vue'
 import GithubReposPanel from './GithubReposPanel.vue'
 
 const api = {
@@ -11,7 +12,10 @@ const api = {
   getGithubRepositories: vi.fn(),
   inspectGithubRepositories: vi.fn(),
   cloneGithubRepository: vi.fn(),
-  getSettings: vi.fn()
+  getSettings: vi.fn(),
+  getPullRequestSettings: vi.fn(),
+  savePullRequestSettings: vi.fn(),
+  refreshPullRequests: vi.fn()
 }
 
 const inspection = {
@@ -217,5 +221,67 @@ describe('GithubOrgsPanel SSO', () => {
       /example.*SAML single sign-on.*Configure SSO/s
     )
     expect(wrapper.find('.org-no-teams').text()).toMatch(/Teams hidden/)
+  })
+})
+
+describe('GithubPullRequestsPanel', () => {
+  const status = { lastRefreshedAt: '', total: 0, error: '', running: false }
+
+  beforeEach(() => {
+    vi.useRealTimers()
+    api.getPullRequestSettings.mockResolvedValue({
+      settings: { query: 'is:pr author:@me', refreshMinutes: null },
+      status
+    })
+    api.savePullRequestSettings.mockResolvedValue({ success: true })
+    api.refreshPullRequests.mockResolvedValue({
+      ...status,
+      lastRefreshedAt: '2026-01-01T10:00:00Z',
+      total: 3
+    })
+  })
+
+  it('shows the saved query and an empty frequency, and force refreshes', async () => {
+    const wrapper = mount(GithubPullRequestsPanel)
+    await flushPromises()
+    expect(
+      (wrapper.find('input[aria-label="Background fetch query"]').element as HTMLInputElement).value
+    ).toBe('is:pr author:@me')
+    expect(
+      (wrapper.find('input[aria-label="Auto Refresh frequency"]').element as HTMLInputElement).value
+    ).toBe('')
+    expect(wrapper.text()).toContain('No fetch yet.')
+
+    await wrapper.find('button.settings-button').trigger('click')
+    await flushPromises()
+    expect(api.refreshPullRequests).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('3 pull requests')
+  })
+
+  it('saves a valid frequency by itself, and not an invalid one', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(GithubPullRequestsPanel)
+    await flushPromises()
+    await wrapper.find('input[aria-label="Auto Refresh frequency"]').setValue('15')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(api.savePullRequestSettings).toHaveBeenCalledWith({
+      query: 'is:pr author:@me',
+      refreshMinutes: 15
+    })
+
+    api.savePullRequestSettings.mockClear()
+    await wrapper.find('input[aria-label="Auto Refresh frequency"]').setValue('0')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(api.savePullRequestSettings).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Not saved yet')
+  })
+
+  it('says why a fetch failed', async () => {
+    api.refreshPullRequests.mockResolvedValue({ ...status, error: 'GitHub refused the token.' })
+    const wrapper = mount(GithubPullRequestsPanel)
+    await flushPromises()
+    await wrapper.find('button.settings-button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toBe('GitHub refused the token.')
   })
 })

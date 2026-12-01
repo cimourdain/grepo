@@ -12,6 +12,7 @@ const withCircle: Repository = {
   cleanParts: [],
   branch: null,
   branchParts: [],
+  pullRequests: [],
   tags: [],
   realName: 'example/api',
   path: '/w/api',

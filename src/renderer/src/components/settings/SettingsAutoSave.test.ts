@@ -23,7 +23,8 @@ beforeEach(() => {
     configPath: '/home/me/.config/grepo',
     defaultConfigPath: '/home/me/.config/grepo',
     localReposPaths: ['/home/me/code'],
-    defaultLocalReposPath: '/home/me/code'
+    defaultLocalReposPath: '/home/me/code',
+    expandedLocalReposPaths: ['/home/me/code']
   })
   api.saveGeneralSettings.mockResolvedValue({ success: true })
   api.getRepoRules.mockResolvedValue({
@@ -109,7 +110,8 @@ describe('GeneralSettings', () => {
       configPath: '/c',
       defaultConfigPath: '/c',
       localReposPaths: ['/a', '/b'],
-      defaultLocalReposPath: '/a'
+      defaultLocalReposPath: '/a',
+      expandedLocalReposPaths: ['/a']
     })
     const wrapper = mount(GeneralSettings)
     await settle()

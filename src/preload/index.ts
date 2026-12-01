@@ -32,6 +32,13 @@ const api: IpcApi = {
   loadImage: (path) => ipcRenderer.invoke(IpcChannel.LoadImage, path),
   getWindowChrome: () => ipcRenderer.invoke(IpcChannel.GetWindowChrome),
   applyWindowControl: (control) => ipcRenderer.invoke(IpcChannel.ApplyWindowControl, control),
+  onNavigate: (listener) => {
+    const handler = (_event: unknown, path: string): void => listener(path)
+    ipcRenderer.on(IpcEvent.Navigate, handler)
+    return () => {
+      ipcRenderer.removeListener(IpcEvent.Navigate, handler)
+    }
+  },
   onWindowMaximizedChanged: (listener) => {
     const handler = (_event: unknown, maximized: boolean): void => listener(maximized)
     ipcRenderer.on(IpcEvent.WindowMaximizedChanged, handler)
@@ -49,7 +56,11 @@ const api: IpcApi = {
   inspectGithubRepositories: () => ipcRenderer.invoke(IpcChannel.InspectGithubRepositories),
   cloneGithubRepository: (org, name, targetPath) =>
     ipcRenderer.invoke(IpcChannel.CloneGithubRepository, org, name, targetPath),
-  listMyPullRequests: (org, name) => ipcRenderer.invoke(IpcChannel.ListMyPullRequests, org, name),
+  getPullRequestSettings: () => ipcRenderer.invoke(IpcChannel.GetPullRequestSettings),
+  savePullRequestSettings: (settings) =>
+    ipcRenderer.invoke(IpcChannel.SavePullRequestSettings, settings),
+  refreshPullRequests: () => ipcRenderer.invoke(IpcChannel.RefreshPullRequests),
+  getSavedPullRequests: () => ipcRenderer.invoke(IpcChannel.GetSavedPullRequests),
   searchPullRequests: (query) => ipcRenderer.invoke(IpcChannel.SearchPullRequests, query),
   getGithubLogin: () => ipcRenderer.invoke(IpcChannel.GetGithubLogin),
   loginToGithub: (token) => ipcRenderer.invoke(IpcChannel.LoginToGithub, token),

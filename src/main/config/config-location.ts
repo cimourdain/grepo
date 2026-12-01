@@ -23,7 +23,9 @@ export const CONFIG_FILES = [
   'repo-views.json',
   'github-auth.json',
   'github-orgs.json',
-  'github-repositories.json'
+  'github-repositories.json',
+  'github-pull-requests.json',
+  'github-pull-request-settings.json'
 ] as const
 
 /** The name the app had before it was renamed Grepo: its configuration folder is migrated. */

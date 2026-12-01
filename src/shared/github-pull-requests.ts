@@ -7,6 +7,9 @@
  * statusLabel('success') // 'Success'
  */
 
+import type { PullRequest } from './github-orgs'
+import type { NamePart } from './repo-rules'
+
 /** The query the page starts with. */
 export const DEFAULT_PULL_REQUESTS_QUERY =
   'is:pr (review-requested:@me OR author:@me) state:open archived:false sort:updated-desc -draft:true status:success -review:approved'
@@ -43,9 +46,31 @@ export interface FoundPullRequest {
   repositoryUrl: string
 }
 
+/** A pull request as the page lists it: its repository's displayed name and tags come from the rules. */
+export interface ListedPullRequest extends FoundPullRequest {
+  /** The repository's name, built by the naming rules (texts and images). */
+  nameParts: NamePart[]
+  /** The tags the tag rules give its repository. */
+  tags: string[]
+}
+
+/** What the last search saved. */
+export interface SavedPullRequests {
+  query: string
+  /** When it ran (ISO 8601); empty before the first search. */
+  searchedAt: string
+  total: number
+  pullRequests: FoundPullRequest[]
+}
+
+/** What the last background fetch saved, with its pull requests named and tagged by the rules. */
+export interface SavedPullRequestsView extends Omit<SavedPullRequests, 'pullRequests'> {
+  pullRequests: ListedPullRequest[]
+}
+
 /** The answer of the search. */
 export type PullRequestSearchResult =
-  | { success: true; pullRequests: FoundPullRequest[]; total: number }
+  | { success: true; pullRequests: ListedPullRequest[]; total: number }
   | { success: false; message: string }
 
 /**
@@ -100,4 +125,110 @@ export function findLocalRepository<T extends { github: { org: string; name: str
       repository.github?.org.toLowerCase() === org.toLowerCase() &&
       repository.github.name.toLowerCase() === name.toLowerCase()
   )
+}
+
+/**
+ * Lists the pull requests of a saved search that are in a repository (names are case-insensitive).
+ *
+ * @param pullRequests - what the search found.
+ * @param org - the repository's GitHub org.
+ * @param name - the repository's GitHub name.
+ * @returns the pull requests as a repository card shows them.
+ */
+export function pullRequestsOf(
+  pullRequests: readonly FoundPullRequest[],
+  org: string,
+  name: string
+): PullRequest[] {
+  return pullRequests
+    .filter(
+      (found) =>
+        found.org.toLowerCase() === org.toLowerCase() &&
+        found.name.toLowerCase() === name.toLowerCase()
+    )
+    .map((found) => ({
+      number: found.number,
+      title: found.title,
+      url: found.url,
+      draft: found.draft
+    }))
+}
+
+/**
+ * Finds the pull requests of a fetch that the previous fetch didn't have (compared by address).
+ *
+ * @param previous - what the previous fetch found.
+ * @param current - what this fetch found.
+ */
+export function newPullRequests(
+  previous: readonly FoundPullRequest[],
+  current: readonly FoundPullRequest[]
+): FoundPullRequest[] {
+  const known = new Set(previous.map((found) => found.url))
+  return current.filter((found) => !known.has(found.url))
+}
+
+/**
+ * Lists the repositories of some pull requests as `org/name` keys, lower case, without duplicates.
+ *
+ * @param pullRequests - the pull requests.
+ */
+export function repositoryKeys(pullRequests: readonly FoundPullRequest[]): string[] {
+  return [...new Set(pullRequests.map((found) => `${found.org}/${found.name}`.toLowerCase()))]
+}
+
+/**
+ * Writes the system notification of new pull requests.
+ *
+ * @param pullRequests - the new pull requests (at least one).
+ * @example
+ * notificationOf([pr]) // { title: 'New pull request', body: '1 new pull request in example/api' }
+ */
+export function notificationOf(pullRequests: readonly FoundPullRequest[]): {
+  title: string
+  body: string
+} {
+  const repositories = [
+    ...new Map(
+      pullRequests.map((found) => [
+        `${found.org}/${found.name}`.toLowerCase(),
+        `${found.org}/${found.name}`
+      ])
+    ).values()
+  ]
+  const shown = repositories.slice(0, 3).join(', ')
+  const more = repositories.length > 3 ? ` and ${repositories.length - 3} more` : ''
+  const count = pullRequests.length
+  return {
+    title: count === 1 ? 'New pull request' : 'New pull requests',
+    body: `${count} new pull request${count === 1 ? '' : 's'} in ${shown}${more}`
+  }
+}
+
+/**
+ * Gives the address of the Repos page filtered on repositories.
+ *
+ * @param keys - the repositories as `org/name`.
+ */
+export function repositoriesRoute(keys: readonly string[]): string {
+  return `/repos?repos=${encodeURIComponent(keys.join(','))}`
+}
+
+/**
+ * Reads the repositories of the Repos page's `repos` query.
+ *
+ * @param value - the query value (untrusted).
+ * @returns the `org/name` keys, lower case.
+ */
+export function parseRepositoriesQuery(value: unknown): string[] {
+  const text = Array.isArray(value) ? value[0] : value
+  if (typeof text !== 'string') return []
+  return [
+    ...new Set(
+      text
+        .split(',')
+        .map((key) => key.trim().toLowerCase())
+        .filter((key) => /^[a-z0-9_.-]+\/[a-z0-9_.-]+$/.test(key))
+    )
+  ]
 }

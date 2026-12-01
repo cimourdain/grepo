@@ -1,10 +1,12 @@
 /**
- * Repos presets: a saved state of the Repos page (search text, org and tag filters, view, shown attributes), optionally listed in the sidebar under
+ * Repos presets: a saved state of the Repos page (search text, org and tag filters, view, shown attributes, sort order), optionally listed in the sidebar under
  * Repos. Pure helpers, shared by the main process (which saves them) and the page.
  *
  * @example
  * presetRoute('Web apps') // '/repos/preset/Web%20apps'
  */
+import { parsePullRequestRange, type PullRequestRange } from './repo-pull-request-filter'
+import { parseSort, type SortCriterion } from './repo-sorting'
 import { parseViewAttributes, type ViewAttributes } from './repo-views'
 
 /** The longest preset name. */
@@ -26,6 +28,10 @@ export interface PresetFilter {
   viewId: string
   /** The attributes of the cards it shows. */
   attributes: ViewAttributes
+  /** The order of the repositories. */
+  sort: SortCriterion[]
+  /** The pull request counts it keeps. */
+  pullRequestRange: PullRequestRange
 }
 
 /**
@@ -56,6 +62,10 @@ export interface RepositoryPreset {
   viewId: string
   /** The attributes of the cards it shows. */
   attributes: ViewAttributes
+  /** The order of the repositories. */
+  sort: SortCriterion[]
+  /** The pull request counts it keeps. */
+  pullRequestRange: PullRequestRange
   /** Whether the sidebar lists it under Repos. */
   sidebarEnabled: boolean
   /** The name the sidebar shows; empty: the preset's own name. */
@@ -81,6 +91,8 @@ export function parsePreset(value: unknown): RepositoryPreset | null {
     orgFilter: parseTagFilter(raw.orgFilter),
     viewId: typeof raw.viewId === 'string' ? raw.viewId : '',
     attributes: parseViewAttributes(raw.attributes),
+    sort: parseSort(raw.sort),
+    pullRequestRange: parsePullRequestRange(raw.pullRequestRange),
     sidebarEnabled: raw.sidebarEnabled !== false,
     sidebarName:
       typeof raw.sidebarName === 'string'

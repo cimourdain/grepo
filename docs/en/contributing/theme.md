@@ -7,4 +7,6 @@ Components read every color from a CSS variable (`var(--color-surface)`), never 
 - The selection is the `colorTheme` setting (`settings.json`). `main.ts` restores the last CSS from `localStorage` before mounting so the first frame is themed, then reads the saved setting.
 - The native window paints `APP_BACKGROUND_COLOR` (`src/shared/app-theme.ts`) before the renderer loads.
 
+Two variables, `--color-pull-request-surface` (light yellow) and `--color-on-pull-request-surface` (black), have the same value in every theme (a `fixed` role in `palette-theme.ts`): the pull request count tag of a card is always light yellow with black text.
+
 To add a theme: add its key to `colorThemes` (`src/shared/app-settings.ts`), and its definition and description in `included-themes.ts`.

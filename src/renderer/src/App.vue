@@ -16,14 +16,27 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+
+import type { IpcApi } from '../../shared/ipc-contract'
 
 import AppSidebar from './components/AppSidebar.vue'
 import AppTitleBar from './components/AppTitleBar.vue'
 import { loadPresets } from './presets/preset-client'
 
-// The sidebar lists the presets.
-onMounted(loadPresets)
+const router = useRouter()
+let stopFollowingNavigation: (() => void) | undefined
+
+onMounted(() => {
+  // The sidebar lists the presets.
+  void loadPresets()
+  // The main process sends the page to an address when a notification is clicked.
+  stopFollowingNavigation = (window as { api?: IpcApi }).api?.onNavigate((path) => {
+    if (path.startsWith('/')) void router.push(path)
+  })
+})
+onBeforeUnmount(() => stopFollowingNavigation?.())
 </script>
 
 <style scoped>

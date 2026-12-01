@@ -4,15 +4,20 @@
 
   Above the grid, the toolbar is in two columns:
   - left (left aligned, a fixed 65% of the page width): the search field filtering on the repositories' names, a regular
-    expression (`filterRepositories`; an invalid one says why and filters nothing); the checkbox
-    selecting every repository the search shows; the action menu ("Open in Github", "Open in
+    expression (`filterRepositories`; an invalid one says why and filters nothing); the "Select All" link
+    ("Unselect all" once any repository is selected) selecting or unselecting every repository the
+    search shows, followed, only while something is selected, by the selected count; the action menu ("Open in Github", "Open in
     Circleci", "Open in VSCode", "Open in All") and the Run button running it on the selection;
   - right (right aligned): the Filter icon (funnel), a popover with Org and Tags sections, each
-    org and tag a tri-state checkbox (shown, hidden, not set);
+    org and tag a tri-state checkbox (shown, hidden, not set), and a Pull requests section with a
+    minimum and a maximum pull request count (both optional, inclusive);
     the View icon (the eye): switches the view configuration in use (Settings → View: font size,
     grid item minimum width; the default view at first) and toggles the attributes the cards show
-    (org, name, tags, buttons); then the preset icon buttons (floppy disk: save and update, bin:
-    delete). A preset keeps the search, the filters, the view and the attributes; its page
+    (org, name, branch, tags, buttons); the Sort icon (up and down arrows, before the View icon):
+    the sort order, a list of criteria (name, pull request count), each with a direction and a
+    place; then the preset icon buttons (floppy disk: save and update, bin:
+    delete); on Repos itself (not a preset's page) a broom icon after the floppy disk resets
+    the search, filters, sort order, view and attributes. A preset keeps the search, the filters (tags, orgs, pull request counts), the sort order, the view and the attributes; its page
     (`/repos/preset/<name>`) opens with them. Presets are managed in Settings → View.
 
   Each action reports what it did under the toolbar: repositories it had to skip (no GitHub
@@ -40,19 +45,19 @@
           />
         </label>
 
-        <label class="repos-select-all">
-          <input
-            type="checkbox"
-            :checked="allSelected"
-            :indeterminate="someSelected && !allSelected"
+        <div class="repos-select-all">
+          <button
+            type="button"
+            class="repos-select-toggle"
             :disabled="visible.length === 0"
-            aria-label="Select all displayed repositories"
-            @change="toggleAll"
-          />
-          <span>{{ selectedCount }} selected</span>
-        </label>
+            @click="toggleAll"
+          >
+            {{ someSelected ? 'Unselect all' : 'Select All' }}
+          </button>
+          <span v-if="someSelected">{{ selectedCount }} selected</span>
+        </div>
 
-        <div class="repos-action-menu">
+        <div v-if="someSelected" class="repos-action-menu">
           <label>
             <span class="visually-hidden">Action on the selected repositories</span>
             <select v-model="bulkAction" class="repos-action-select" aria-label="Action">
@@ -73,7 +78,7 @@
       </div>
 
       <div class="repos-toolbar-right">
-        <PopoverMenu label="Filter" :active="hasTagFilter || hasOrgFilter">
+        <PopoverMenu label="Filter" :active="hasTagFilter || hasOrgFilter || hasPullRequestFilter">
           <template #icon><FilterIcon /></template>
           <h3 class="popover-title">Filters</h3>
           <FilterGroup label="Org" :active="hasOrgFilter">
@@ -121,6 +126,96 @@
               Clear tags
             </button>
           </FilterGroup>
+          <FilterGroup label="Pull requests" :active="hasPullRequestFilter">
+            <label class="repos-view-choice">
+              Min
+              <input
+                v-model="pullRequestMin"
+                type="number"
+                min="0"
+                step="1"
+                class="repos-count-input"
+                aria-label="Minimum pull request count"
+              />
+            </label>
+            <label class="repos-view-choice">
+              Max
+              <input
+                v-model="pullRequestMax"
+                type="number"
+                min="0"
+                step="1"
+                class="repos-count-input"
+                aria-label="Maximum pull request count"
+              />
+            </label>
+            <button
+              v-if="hasPullRequestFilter"
+              type="button"
+              class="repos-clear-tags"
+              @click="pullRequestRange = { ...NO_PULL_REQUEST_RANGE }"
+            >
+              Clear pull requests
+            </button>
+          </FilterGroup>
+        </PopoverMenu>
+
+        <PopoverMenu label="Sort">
+          <template #icon><SortIcon /></template>
+          <h3 class="popover-title">Sort</h3>
+          <p class="repos-popover-empty">
+            Checked attributes sort the repositories, the first one deciding.
+          </p>
+          <ul class="repos-sort-list">
+            <li v-for="(row, index) in sortRowList" :key="row.key" class="repos-sort-row">
+              <label class="repos-view-choice">
+                <input
+                  type="checkbox"
+                  :checked="row.active"
+                  :aria-label="`Sort by ${sortKeyLabels[row.key]}`"
+                  @change="
+                    sort = withSortKey(sort, row.key, ($event.target as HTMLInputElement).checked)
+                  "
+                />
+                {{ sortKeyLabels[row.key] }}
+              </label>
+              <template v-if="row.active">
+                <button
+                  type="button"
+                  class="repos-sort-button"
+                  :aria-label="`${sortKeyLabels[row.key]} direction: ${sortDirectionLabels[row.key][row.direction]}`"
+                  @click="
+                    sort = withSortDirection(
+                      sort,
+                      row.key,
+                      row.direction === 'asc' ? 'desc' : 'asc'
+                    )
+                  "
+                >
+                  {{ row.direction === 'asc' ? '↑' : '↓' }}
+                  {{ sortDirectionLabels[row.key][row.direction] }}
+                </button>
+                <button
+                  type="button"
+                  class="repos-sort-button"
+                  :disabled="index === 0"
+                  :aria-label="`Sort by ${sortKeyLabels[row.key]} earlier`"
+                  @click="sort = withMovedSortKey(sort, row.key, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  class="repos-sort-button"
+                  :disabled="index === sort.length - 1"
+                  :aria-label="`Sort by ${sortKeyLabels[row.key]} later`"
+                  @click="sort = withMovedSortKey(sort, row.key, 1)"
+                >
+                  ↓
+                </button>
+              </template>
+            </li>
+          </ul>
         </PopoverMenu>
 
         <PopoverMenu label="View">
@@ -189,6 +284,16 @@
             >
               <SaveIcon />
             </button>
+            <button
+              v-if="!savingPreset"
+              type="button"
+              class="repos-preset-button repos-preset-icon repos-reset"
+              aria-label="Reset"
+              title="Reset the filters, the sort order and the view"
+              @click="resetPage"
+            >
+              <BroomIcon />
+            </button>
             <form v-else class="repos-preset-form" @submit.prevent="savePreset">
               <input
                 v-model="newPresetName"
@@ -215,6 +320,10 @@
 
     <p v-if="filtered.error" class="repos-message repos-message--error" role="alert">
       Invalid regular expression: {{ filtered.error }}
+    </p>
+    <p v-if="repositoryKeys.length > 0" class="repos-message" role="status">
+      Showing the repositories with new pull requests ({{ repositoryKeys.length }}).
+      <button type="button" class="repos-clear-tags" @click="showAllRepositories">Show all</button>
     </p>
     <p
       v-if="message"
@@ -247,6 +356,7 @@
         :selected="selection.has(repository.path)"
         :attributes="attributes"
         :tag-color-overrides="tagColorOverrides"
+        :base-paths="basePaths"
         :github-logged-in="githubLoggedIn"
         @toggle="toggle(repository.path)"
         @run="(action) => run(action, [repository])"
@@ -259,6 +369,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { parseRepositoriesQuery } from '../../../shared/github-pull-requests'
 import type { IpcApi } from '../../../shared/ipc-contract'
 import {
   filterRepositories,
@@ -277,15 +388,17 @@ import {
   type TagFilter
 } from '../../../shared/repository-presets'
 import FilterGroup from '../components/FilterGroup.vue'
+import BroomIcon from '../components/icons/BroomIcon.vue'
 import FilterIcon from '../components/icons/FilterIcon.vue'
 import SaveIcon from '../components/icons/SaveIcon.vue'
 import TrashIcon from '../components/icons/TrashIcon.vue'
+import SortIcon from '../components/icons/SortIcon.vue'
 import ViewIcon from '../components/icons/ViewIcon.vue'
 import PopoverMenu from '../components/PopoverMenu.vue'
 import RepositoryCard from '../components/RepositoryCard.vue'
 import TriStateCheckbox from '../components/TriStateCheckbox.vue'
 import {
-  allAttributes,
+  defaultAttributes,
   DEFAULT_VIEW,
   resolveView,
   viewAttributeKeys,
@@ -293,6 +406,24 @@ import {
   type RepoViews,
   type ViewAttributes
 } from '../../../shared/repo-views'
+import {
+  hasPullRequestRange,
+  NO_PULL_REQUEST_RANGE,
+  parsePullRequestRange,
+  passesPullRequestRange,
+  type PullRequestRange
+} from '../../../shared/repo-pull-request-filter'
+import {
+  parseSort,
+  sortDirectionLabels,
+  sortKeyLabels,
+  sortRepositories,
+  sortRows,
+  withMovedSortKey,
+  withSortDirection,
+  withSortKey,
+  type SortCriterion
+} from '../../../shared/repo-sorting'
 import { passesTriStateFacet, withTriStateValue } from '../filters/tri-state-facet'
 import { loadPresets, presets } from '../presets/preset-client'
 import { loadMainPageState, saveMainPageState } from '../repos/main-page-state'
@@ -333,7 +464,65 @@ const viewId = ref('')
 const tagColorOverrides = ref<Record<string, string>>({})
 /** Whether the user is logged in to GitHub (the cards' pull requests button needs it). */
 const githubLoggedIn = ref(false)
-const attributes = ref<ViewAttributes>(allAttributes())
+const attributes = ref<ViewAttributes>(defaultAttributes())
+/** The order of the repositories (by name at first). */
+const sort = ref<SortCriterion[]>(parseSort(undefined))
+/**
+ * The repositories (`org/name`) the page is restricted to, from a notification of new pull
+ * requests (`/repos?repos=…`); empty: all. It is not kept: it lasts as long as the address.
+ */
+const repositoryKeys = ref<string[]>([])
+
+/**
+ * Restricts the page to the repositories of the address. Coming from a notification, the other
+ * filters of the page are cleared, so that they don't hide what the notification is about.
+ */
+function applyRepositoriesFromRoute(): void {
+  const keys = parseRepositoriesQuery(route.query.repos)
+  repositoryKeys.value = keys
+  if (keys.length > 0 && presetName.value === null) {
+    search.value = ''
+    tagFilter.value = {}
+    orgFilter.value = {}
+    pullRequestRange.value = { ...NO_PULL_REQUEST_RANGE }
+  }
+}
+
+/**
+ * Puts the page back as it is at first: no search or filter, the default sort order, the default
+ * view and attributes (the Repos page only: a preset's page has its own state).
+ */
+function resetPage(): void {
+  search.value = ''
+  tagFilter.value = {}
+  orgFilter.value = {}
+  pullRequestRange.value = { ...NO_PULL_REQUEST_RANGE }
+  sort.value = parseSort(undefined)
+  viewId.value = ''
+  attributes.value = defaultAttributes()
+  if (repositoryKeys.value.length > 0) showAllRepositories()
+}
+
+/** Goes back to all the repositories. */
+function showAllRepositories(): void {
+  void router.replace({ path: route.path })
+}
+
+/** The pull request counts the page keeps (no bound at first). */
+const pullRequestRange = ref<PullRequestRange>({ ...NO_PULL_REQUEST_RANGE })
+const hasPullRequestFilter = computed(() => hasPullRequestRange(pullRequestRange.value))
+/** The bounds as the number fields edit them (empty text for none). */
+const pullRequestMin = computed({
+  get: () => pullRequestRange.value.min ?? '',
+  set: (value: number | string) =>
+    (pullRequestRange.value = parsePullRequestRange({ ...pullRequestRange.value, min: value }))
+})
+const pullRequestMax = computed({
+  get: () => pullRequestRange.value.max ?? '',
+  set: (value: number | string) =>
+    (pullRequestRange.value = parsePullRequestRange({ ...pullRequestRange.value, max: value }))
+})
+const sortRowList = computed(() => sortRows(sort.value))
 const currentView = computed(() => resolveView(viewConfig.value, viewId.value))
 /** The style of the grid, from the view in use. */
 const gridStyle = computed(() => ({
@@ -361,17 +550,23 @@ const availableTags = computed(() =>
 )
 /** The repositories the search and the tag filter keep. */
 const visible = computed(() =>
-  filtered.value.repositories.filter(
-    (repository) =>
-      passesTriStateFacet(tagFilter.value, (tag) => repository.tags.includes(tag)) &&
-      passesTriStateFacet(orgFilter.value, (org) => repository.github?.org === org)
+  sortRepositories(
+    filtered.value.repositories.filter(
+      (repository) =>
+        passesTriStateFacet(tagFilter.value, (tag) => repository.tags.includes(tag)) &&
+        passesTriStateFacet(orgFilter.value, (org) => repository.github?.org === org) &&
+        passesPullRequestRange(repository.pullRequests.length, pullRequestRange.value) &&
+        (repositoryKeys.value.length === 0 ||
+          (repository.github !== null &&
+            repositoryKeys.value.includes(
+              `${repository.github.org}/${repository.github.name}`.toLowerCase()
+            )))
+    ),
+    sort.value
   )
 )
 const selectedVisible = computed(() => visible.value.filter((r) => selection.value.has(r.path)))
 const selectedCount = computed(() => selectedVisible.value.length)
-const allSelected = computed(
-  () => visible.value.length > 0 && selectedCount.value === visible.value.length
-)
 const someSelected = computed(() => selectedCount.value > 0)
 const countLabel = computed(() => {
   const total = inventory.value?.repositories.length ?? 0
@@ -387,6 +582,19 @@ async function loadGithubLogin(): Promise<void> {
     githubLoggedIn.value = (await api.getGithubLogin()).loggedIn
   } catch {
     githubLoggedIn.value = false
+  }
+}
+
+/** The local repositories paths of the settings, stripped from the paths the cards show. */
+const basePaths = ref<string[]>([])
+
+/** Reads the local repositories paths of the settings. */
+async function loadBasePaths(): Promise<void> {
+  if (!api) return
+  try {
+    basePaths.value = (await api.getSettings()).expandedLocalReposPaths
+  } catch {
+    // The paths showing stay.
   }
 }
 
@@ -428,7 +636,9 @@ function restoreMainState(): void {
   tagFilter.value = { ...state?.tagFilter }
   orgFilter.value = { ...state?.orgFilter }
   viewId.value = state?.viewId ?? ''
-  attributes.value = state?.attributes ?? allAttributes()
+  attributes.value = state?.attributes ?? defaultAttributes()
+  sort.value = state?.sort ?? parseSort(undefined)
+  pullRequestRange.value = state?.pullRequestRange ?? { ...NO_PULL_REQUEST_RANGE }
 }
 
 /**
@@ -446,6 +656,8 @@ function applyPresetFromRoute(): void {
     orgFilter.value = { ...preset.orgFilter }
     viewId.value = preset.viewId
     attributes.value = { ...preset.attributes }
+    sort.value = preset.sort.map((criterion) => ({ ...criterion }))
+    pullRequestRange.value = { ...preset.pullRequestRange }
   } else if (presets.value.length > 0) void router.replace('/repos')
 }
 
@@ -455,10 +667,14 @@ onMounted(async () => {
     loadPresets(),
     loadViews(),
     loadTagColors(),
+    loadBasePaths(),
     loadGithubLogin()
   ])
   applyPresetFromRoute()
+  applyRepositoriesFromRoute()
 })
+// A notification of new pull requests sends the page here with the repositories to show.
+watch(() => route.query.repos, applyRepositoriesFromRoute)
 // Entering or leaving a preset's page loads that page's own state.
 watch(presetName, applyPresetFromRoute)
 // The presets were read again (a save, an import): the open preset's page follows them.
@@ -472,7 +688,9 @@ watch(
     tagFilter: tagFilter.value,
     orgFilter: orgFilter.value,
     viewId: viewId.value,
-    attributes: attributes.value
+    attributes: attributes.value,
+    sort: sort.value,
+    pullRequestRange: pullRequestRange.value
   }),
   (state) => {
     if (presetName.value === null) saveMainPageState(state)
@@ -489,6 +707,7 @@ const refreshOnFocus = (): void => {
   void loadRepositories()
   void loadViews()
   void loadTagColors()
+  void loadBasePaths()
   void loadGithubLogin()
 }
 window.addEventListener('focus', refreshOnFocus)
@@ -505,9 +724,9 @@ function toggle(path: string): void {
   selection.value = next
 }
 
-/** Selects every displayed repository, or none when all are. */
+/** Selects every displayed repository, or none when some are selected. */
 function toggleAll(): void {
-  selection.value = allSelected.value ? new Set() : new Set(visible.value.map((r) => r.path))
+  selection.value = someSelected.value ? new Set() : new Set(visible.value.map((r) => r.path))
 }
 
 /**
@@ -569,7 +788,9 @@ function currentFilter(): PresetFilter {
     tagFilter: { ...tagFilter.value },
     orgFilter: { ...orgFilter.value },
     viewId: currentView.value.id,
-    attributes: { ...attributes.value }
+    attributes: { ...attributes.value },
+    sort: sort.value.map((criterion) => ({ ...criterion })),
+    pullRequestRange: { ...pullRequestRange.value }
   }
 }
 
@@ -656,6 +877,49 @@ async function deletePreset(): Promise<void> {
   color: var(--color-text);
 }
 
+.repos-count-input {
+  width: 5em;
+  padding: 3px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.repos-sort-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.repos-sort-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.repos-sort-row .repos-view-choice {
+  flex: 1;
+}
+
+.repos-sort-button {
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.repos-sort-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .repos-clear-tags {
   font-size: 0.85em;
 }
@@ -736,6 +1000,21 @@ async function deletePreset(): Promise<void> {
 
 .repos-search-input--invalid {
   border-color: var(--color-danger);
+}
+
+.repos-select-toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.repos-select-toggle:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+  text-decoration: none;
 }
 
 .repos-select-all,

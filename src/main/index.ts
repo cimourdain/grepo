@@ -7,15 +7,23 @@ import { electronApp, optimizer } from '@electron-toolkit/utils'
 import { spawn } from 'node:child_process'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { app, BrowserWindow, safeStorage, shell, type Tray } from 'electron'
+import { app, BrowserWindow, Notification, safeStorage, shell, type Tray } from 'electron'
 
 import { APP_BACKGROUND_COLOR } from '../shared/app-theme'
+import {
+  notificationOf,
+  repositoriesRoute,
+  repositoryKeys,
+  type FoundPullRequest
+} from '../shared/github-pull-requests'
 import { IpcEvent } from '../shared/ipc-contract'
 import { loadWindowIcon } from './desktop/app-icon'
 import { createTray, installDesktopIntegration } from './desktop/desktop-integration'
 import { ConfigLocation, LEGACY_APP_NAME, migrateLegacyConfig } from './config/config-location'
 import { SettingsStore } from './config/settings-store'
 import { GithubRepositoriesStore } from './github/github-repositories-store'
+import { PullRequestSettingsStore } from './github/pull-request-settings-store'
+import { PullRequestsStore } from './github/pull-requests-store'
 import { SettingsExchange } from './settings-exchange/settings-exchange'
 import { GithubOrgsStore } from './github/github-orgs-store'
 import { runGit } from './repositories/clone-repository'
@@ -61,6 +69,39 @@ function showWindow(): void {
   if (window.isMinimized()) window.restore()
   window.show()
   window.focus()
+}
+
+/**
+ * Shows the window and sends its page to an address, once the page has loaded.
+ *
+ * @param path - the address, for example `/repos?repos=example/api`.
+ */
+function navigateTo(path: string): void {
+  showWindow()
+  const [window] = BrowserWindow.getAllWindows()
+  if (!window) return
+  const send = (): void => {
+    if (!window.isDestroyed()) window.webContents.send(IpcEvent.Navigate, path)
+  }
+  if (window.webContents.isLoading()) window.webContents.once('did-finish-load', send)
+  else send()
+}
+
+/** The notifications shown, kept so that they aren't garbage-collected before a click. */
+const notifications = new Set<Notification>()
+
+/**
+ * Notifies new pull requests; a click opens the Repos page filtered on their repositories.
+ *
+ * @param pullRequests - the new pull requests.
+ */
+function notifyNewPullRequests(pullRequests: FoundPullRequest[]): void {
+  if (!Notification.isSupported()) return
+  const notification = new Notification({ ...notificationOf(pullRequests), icon: loadWindowIcon() })
+  notifications.add(notification)
+  notification.on('click', () => navigateTo(repositoriesRoute(repositoryKeys(pullRequests))))
+  notification.on('close', () => notifications.delete(notification))
+  notification.show()
 }
 
 /** Creates the main window. */
@@ -131,6 +172,9 @@ void app.whenReady().then(() => {
     rules,
     githubOrgs: new GithubOrgsStore(location),
     githubRepositories: new GithubRepositoriesStore(location),
+    pullRequests: new PullRequestsStore(location),
+    pullRequestSettings: new PullRequestSettingsStore(location),
+    onNewPullRequests: notifyNewPullRequests,
     githubFetch: (input, init) => fetch(input, init),
     runGit,
     views,

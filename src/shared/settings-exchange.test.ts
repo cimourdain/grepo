@@ -34,6 +34,8 @@ const data: ExchangeData = {
         orgFilter: {},
         viewId: 'default',
         attributes: { org: true, name: true, branch: false, tags: false, buttons: true },
+        sort: [],
+        pullRequestRange: { min: null, max: null },
         sidebarEnabled: true,
         sidebarName: ''
       }

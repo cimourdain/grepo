@@ -17,6 +17,7 @@ function repo(folderName: string, realName = folderName): Repository {
     cleanParts: [],
     branch: null,
     branchParts: [],
+    pullRequests: [],
     tags: [],
     realName,
     path: `/w/${folderName}`,

@@ -12,6 +12,7 @@ function installApi(): void {
       defaultConfigPath: '/c',
       localReposPaths: ['/a'],
       defaultLocalReposPath: '/a',
+      expandedLocalReposPaths: ['/a'],
       colorTheme: 'catppuccin-mocha'
     },
     getGithubLogin: { loggedIn: false },

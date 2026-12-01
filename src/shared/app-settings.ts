@@ -45,6 +45,8 @@ export interface AppSettingsView extends AppSettings {
   defaultConfigPath: string
   /** What the local repositories paths are when never saved (one folder). */
   defaultLocalReposPath: string
+  /** The local repositories paths with the home folder written out (what repositories start with). */
+  expandedLocalReposPaths: string[]
 }
 
 /** The theme a first start shows. */
@@ -90,4 +92,25 @@ export function expandPath(path: string, home: string): string {
     .replace(/^~(?=$|[\\/])/, home)
     .replace(/\$\{HOME\}|\$HOME(?![\w])/g, home)
   return expanded
+}
+
+/**
+ * Strips the local repositories path a path starts with, as the Repos page shows a repository's
+ * location: `/home/me/code/team/api` under `/home/me/code` is `team/api`. With several base paths,
+ * the longest one that contains the path is stripped; a path under none, or a base itself, is kept.
+ * Both kinds of separator are understood.
+ *
+ * @param path - the repository's absolute path.
+ * @param bases - the local repositories paths, with the home folder written out.
+ * @example
+ * stripBasePath('/home/me/code/team/api', ['/home/me/code']) // 'team/api'
+ */
+export function stripBasePath(path: string, bases: readonly string[]): string {
+  let best = ''
+  for (const base of bases) {
+    const trimmed = base.replace(/[\\/]+$/, '')
+    if (trimmed.length <= best.length || !path.startsWith(trimmed)) continue
+    if (/[\\/]/.test(path.charAt(trimmed.length))) best = trimmed
+  }
+  return best === '' ? path : path.slice(best.length).replace(/^[\\/]+/, '')
 }

@@ -44,6 +44,7 @@ export function readRepository(path: string, folderName: string): Repository {
     cleanParts: [{ type: 'text', text: cleanRepositoryName(folderName) }],
     branch: null,
     branchParts: [],
+    pullRequests: [],
     tags: [],
     realName: github ? `${github.org}/${github.name}` : folderName,
     path,

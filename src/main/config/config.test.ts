@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { PresetStore } from '../presets/preset-store'
 import { ConfigLocation, migrateLegacyConfig } from './config-location'
 import { SettingsStore } from './settings-store'
-import { allAttributes } from '../../shared/repo-views'
+import { defaultAttributes } from '../../shared/repo-views'
 
-const ALL = allAttributes()
+const ALL = defaultAttributes()
 
 let home: string
 let location: ConfigLocation
@@ -90,7 +90,9 @@ describe('PresetStore', () => {
         tagFilter: { ui: 'only' },
         orgFilter: {},
         viewId: '',
-        attributes: ALL
+        attributes: ALL,
+        sort: [],
+        pullRequestRange: { min: null, max: null }
       })
     ).toEqual({
       success: true
@@ -101,7 +103,9 @@ describe('PresetStore', () => {
         tagFilter: {},
         orgFilter: {},
         viewId: '',
-        attributes: ALL
+        attributes: ALL,
+        sort: [],
+        pullRequestRange: { min: null, max: null }
       })
     ).toEqual({
       success: true
@@ -112,7 +116,9 @@ describe('PresetStore', () => {
         tagFilter: { ui: 'exclude', bad: 'maybe' as never },
         orgFilter: {},
         viewId: '',
-        attributes: ALL
+        attributes: ALL,
+        sort: [],
+        pullRequestRange: { min: null, max: null }
       })
     ).toEqual({ success: true })
     expect(store.list().map((p) => [p.name, p.search, p.tagFilter])).toEqual([
@@ -128,12 +134,28 @@ describe('PresetStore', () => {
     store.move('Api', -1)
     expect(store.list().map((p) => p.name)).toEqual(['Api', 'Web'])
 
+    store.save('Sorted', {
+      search: '',
+      tagFilter: {},
+      orgFilter: {},
+      viewId: '',
+      attributes: ALL,
+      sort: [{ key: 'pullRequests', direction: 'desc' }, { key: 'bad' } as never],
+      pullRequestRange: { min: null, max: null }
+    })
+    expect(store.list().find((p) => p.name === 'Sorted')?.sort).toEqual([
+      { key: 'pullRequests', direction: 'desc' }
+    ])
+    store.delete('Sorted')
+
     store.save('Web', {
       search: 'again',
       tagFilter: {},
       orgFilter: {},
       viewId: '',
-      attributes: ALL
+      attributes: ALL,
+      sort: [],
+      pullRequestRange: { min: null, max: null }
     })
     expect(store.list()[1]).toMatchObject({ search: 'again', sidebarEnabled: true })
 
@@ -144,7 +166,15 @@ describe('PresetStore', () => {
   it('refuses empty names and unknown presets', () => {
     const store = new PresetStore(location)
     expect(
-      store.save('  ', { search: 'x', tagFilter: {}, orgFilter: {}, viewId: '', attributes: ALL })
+      store.save('  ', {
+        search: 'x',
+        tagFilter: {},
+        orgFilter: {},
+        viewId: '',
+        attributes: ALL,
+        sort: [],
+        pullRequestRange: { min: null, max: null }
+      })
     ).toMatchObject({
       success: false
     })
@@ -154,7 +184,9 @@ describe('PresetStore', () => {
         tagFilter: {},
         orgFilter: {},
         viewId: '',
-        attributes: ALL
+        attributes: ALL,
+        sort: [],
+        pullRequestRange: { min: null, max: null }
       })
     ).toMatchObject({
       success: false

@@ -59,22 +59,22 @@ export const DEFAULT_VIEW: Readonly<ViewConfig> = {
   minItemWidth: 300
 }
 
-/** Every attribute shown but the branch, which is hidden until the user asks for it. */
-export function allAttributes(): ViewAttributes {
-  return { org: true, name: true, branch: false, tags: true, buttons: true }
+/** The attributes a card shows at first: the tags and the buttons; the others are asked for. */
+export function defaultAttributes(): ViewAttributes {
+  return { org: false, name: false, branch: false, tags: true, buttons: true }
 }
 
 /**
- * Normalizes attributes read from a file or sent by the page: what isn't `false` is shown, except
- * the branch, shown only when `true`.
+ * Normalizes attributes read from a file or sent by the page: an attribute shown at first stays
+ * shown unless it is `false`, one hidden at first (org, name, branch) is shown only when `true`.
  *
  * @param value - the value (untrusted).
  */
 export function parseViewAttributes(value: unknown): ViewAttributes {
   const raw = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
-  const attributes = allAttributes()
+  const attributes = defaultAttributes()
   for (const key of viewAttributeKeys) {
-    if (key === 'branch') attributes.branch = raw.branch === true
+    if (!attributes[key]) attributes[key] = raw[key] === true
     else if (raw[key] === false) attributes[key] = false
   }
   return attributes

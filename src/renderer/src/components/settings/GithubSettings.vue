@@ -19,6 +19,7 @@
       </p>
       <button type="button" class="settings-button" @click="logout">Log out</button>
       <GithubOrgsPanel />
+      <GithubPullRequestsPanel />
       <GithubReposPanel />
     </template>
     <form v-else class="settings-tab" @submit.prevent="login">
@@ -58,6 +59,7 @@
 import { onMounted, ref } from 'vue'
 
 import GithubOrgsPanel from './GithubOrgsPanel.vue'
+import GithubPullRequestsPanel from './GithubPullRequestsPanel.vue'
 import GithubReposPanel from './GithubReposPanel.vue'
 
 import { LOGGED_OUT, type GithubLoginState } from '../../../../shared/github-auth'

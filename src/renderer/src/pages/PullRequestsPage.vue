@@ -1,10 +1,13 @@
 <!--
   The Github → Pull Requests page (the sidebar shows it while logged in to GitHub): a search query
   (a GitHub search, the default one looks for the open pull requests awaiting the user's review or
-  made by them, with passing checks and no approval) and the pull requests it finds, as a list.
+  made by them, with passing checks and no approval) and the pull requests, as a list. The page
+  opens on the result the background fetch saved (Settings → Github → Pull Request); the query
+  is only run, and its result only shown (never saved), when the user clicks Search.
 
-  Each line shows the pull request's title (a link to it), its author, its checks' status and its
-  repository (a link to the repository's home page). When the repository is in the local
+  Each line shows the pull request's title (a link to it) followed by its number, its author,
+  its checks' status and its repository (a link to the repository's home page), named by the
+  naming rules of Settings → Rules, with the tags the tag rules give it. When the repository is in the local
   repositories library, Circleci (if it has a `.circleci/` folder) and VSCode buttons open it.
 
   A failed search or action shows a readable message; a logged-out user is told to log in.
@@ -34,6 +37,15 @@
       {{ actionMessage }}
     </p>
     <p v-if="loading" class="pull-requests-message">Searching…</p>
+    <p v-else-if="savedAt && !searched && !error" class="pull-requests-message">
+      Saved result of {{ new Date(savedAt).toLocaleString() }} (background fetch): {{ total }} pull
+      request{{ total === 1 ? '' : 's'
+      }}{{ total > pullRequests.length ? `, the first ${pullRequests.length} shown` : '' }}. Click
+      Search to run the query.
+    </p>
+    <p v-else-if="!searched && !error" class="pull-requests-message">
+      No saved result yet: click Search, or fetch in Settings → Github → Pull Request.
+    </p>
     <p v-else-if="searched && !error" class="pull-requests-message">
       {{ total }} pull request{{ total === 1 ? '' : 's' }} found{{
         total > pullRequests.length ? `, the first ${pullRequests.length} shown` : ''
@@ -51,21 +63,44 @@
             :title="pullRequest.url"
             >{{ pullRequest.title }}</a
           >
+          <span class="pull-request-number">#{{ pullRequest.number }}</span>
+          <span class="pull-request-author" title="Author">{{ pullRequest.author || '—' }}</span>
           <span v-if="pullRequest.draft" class="pull-request-badge">draft</span>
           <span class="pull-request-status" :class="`pull-request-status--${pullRequest.status}`">{{
             statusLabels[pullRequest.status]
           }}</span>
         </div>
         <div class="pull-request-details">
-          <span class="pull-request-author" title="Author">{{ pullRequest.author || '—' }}</span>
           <a
             :href="pullRequest.repositoryUrl"
             target="_blank"
             rel="noopener noreferrer"
             class="pull-request-repository"
-            :title="pullRequest.repositoryUrl"
-            >{{ pullRequest.org }}/{{ pullRequest.name }} #{{ pullRequest.number }}</a
+            :title="`${pullRequest.org}/${pullRequest.name}`"
+            ><template v-for="(part, index) in pullRequest.nameParts" :key="index"
+              ><template v-if="part.type === 'text'">{{ part.text }}</template
+              ><img
+                v-else-if="part.src"
+                :src="part.src"
+                class="pull-request-name-image"
+                alt=""
+                :title="part.path"
+              /><span v-else :title="`Image not found: ${part.path}`">?</span>
+            </template></a
           >
+          <ul v-if="pullRequest.tags.length > 0" class="pull-request-tags" aria-label="Tags">
+            <li
+              v-for="tag in pullRequest.tags"
+              :key="tag"
+              class="pull-request-tag"
+              :style="{
+                background: tagColors(tag, tagColorOverrides).background,
+                color: tagColors(tag, tagColorOverrides).foreground
+              }"
+            >
+              {{ tag }}
+            </li>
+          </ul>
           <template v-if="localOf(pullRequest)">
             <button
               v-if="localOf(pullRequest)!.hasCircleci"
@@ -96,8 +131,10 @@ import {
   DEFAULT_PULL_REQUESTS_QUERY,
   findLocalRepository,
   statusLabels,
-  type FoundPullRequest
+  type FoundPullRequest,
+  type ListedPullRequest
 } from '../../../shared/github-pull-requests'
+import { tagColors } from '../../../shared/tag-colors'
 import type { IpcApi } from '../../../shared/ipc-contract'
 import type { Repository } from '../../../shared/repository'
 import {
@@ -110,10 +147,15 @@ import { summarizeOutcomes } from '../repos/summarize-outcomes'
 const api: IpcApi | undefined = (window as { api?: IpcApi }).api
 
 const query = ref(DEFAULT_PULL_REQUESTS_QUERY)
-const pullRequests = ref<FoundPullRequest[]>([])
+const pullRequests = ref<ListedPullRequest[]>([])
+/** The colors chosen for tags in Settings, by tag. */
+const tagColorOverrides = ref<Record<string, string>>({})
 const total = ref(0)
 const loading = ref(false)
+/** Whether the list comes from a search run on this page (else from the saved result). */
 const searched = ref(false)
+/** When the saved result was fetched (ISO 8601); empty when there is none. */
+const savedAt = ref('')
 const error = ref('')
 const actionMessage = ref('')
 const actionFailed = ref(false)
@@ -189,10 +231,20 @@ onMounted(async () => {
       return
     }
     localRepositories.value = (await api.getRepositories()).repositories
+    tagColorOverrides.value = (await api.getRepoRules()).tagColors
   } catch {
     // Without the local repositories, the lines just have no local buttons.
   }
-  await search()
+  // The saved result of the background fetch shows first; a search is only run on demand.
+  try {
+    const saved = await api.getSavedPullRequests()
+    pullRequests.value = saved.pullRequests
+    total.value = saved.total
+    savedAt.value = saved.searchedAt
+    if (saved.query !== '') query.value = saved.query
+  } catch {
+    error.value = 'The saved pull requests couldn’t be read.'
+  }
 })
 </script>
 
@@ -279,6 +331,36 @@ onMounted(async () => {
   color: var(--color-accent);
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.pull-request-author {
+  color: var(--color-text-secondary);
+  font-size: 0.9em;
+}
+
+.pull-request-number {
+  color: var(--color-text-muted);
+}
+
+.pull-request-name-image {
+  height: 1.2em;
+  width: auto;
+  vertical-align: middle;
+}
+
+.pull-request-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pull-request-tag {
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 0.85em;
 }
 
 .pull-request-details {

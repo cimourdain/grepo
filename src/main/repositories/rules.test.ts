@@ -3,9 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import type { FoundPullRequest } from '../../shared/github-pull-requests'
 import type { Repository } from '../../shared/repository'
 import { ConfigLocation } from '../config/config-location'
-import { decorateInventory } from './decorate-repositories'
+import { decorateInventory, decoratePullRequests } from './decorate-repositories'
 import { ImageLoader } from './image-loader'
 import { RulesStore } from './rules-store'
 
@@ -55,6 +56,7 @@ describe('decorateInventory', () => {
       cleanParts: [],
       branch: null,
       branchParts: [],
+      pullRequests: [],
       tags: [],
       realName: 'example/shop-checkout-payment-web',
       path: '/w/x',
@@ -88,5 +90,71 @@ describe('decorateInventory', () => {
     expect(decorated!.tags).toEqual(['frontend', 'wip'])
     expect(decorated!.branch).toBe('feature/login-form')
     expect(decorated!.branchParts).toEqual([{ type: 'text', text: 'F/login-form' }])
+  })
+})
+
+describe('pull requests and the rules', () => {
+  const found = (org: string, name: string, number: number): FoundPullRequest => ({
+    number,
+    title: `PR ${number}`,
+    url: `https://github.com/${org}/${name}/pull/${number}`,
+    author: 'a',
+    status: 'success',
+    draft: false,
+    org,
+    name,
+    repositoryUrl: `https://github.com/${org}/${name}`
+  })
+  const local: Repository = {
+    folderName: 'shop-web',
+    cleanName: 'x',
+    cleanParts: [],
+    branch: 'feature/x',
+    branchParts: [],
+    pullRequests: [],
+    tags: [],
+    realName: 'Example/shop-web',
+    path: '/w/shop-web',
+    remoteUrl: null,
+    github: { host: 'github.com', org: 'Example', name: 'shop-web' },
+    hasCircleci: false
+  }
+  const rules = {
+    namingRules: [{ search: '^shop-', type: 'text' as const, value: 'S ' }],
+    branchRules: [],
+    tagRules: [
+      { search: '-web$', tags: ['frontend'], target: 'name' as const },
+      { search: '^example/', tags: ['example'], target: 'org-name' as const },
+      { search: '^feature/', tags: ['wip'], target: 'branch' as const }
+    ],
+    tagColors: {}
+  }
+
+  it('gives each repository its own pull requests, matched ignoring case', () => {
+    const inventory = decorateInventory(
+      { repositories: [local], scannedPaths: [], scannedAt: '' },
+      rules,
+      new ImageLoader(home),
+      () => null,
+      [
+        found('example', 'SHOP-web', 1),
+        found('example', 'other', 2),
+        found('example', 'shop-web', 3)
+      ]
+    )
+    expect(inventory.repositories[0]!.pullRequests.map((pr) => pr.number)).toEqual([1, 3])
+  })
+
+  it('names and tags the pull requests by the rules of their repository', () => {
+    const [inLibrary, remote] = decoratePullRequests(
+      [found('example', 'shop-web', 1), found('example', 'api-web', 2)],
+      [local],
+      rules,
+      new ImageLoader(home)
+    )
+    expect(inLibrary!.nameParts).toEqual([{ type: 'text', text: 'S Web' }])
+    expect(inLibrary!.tags).toEqual(['frontend', 'example', 'wip'])
+    // Not in the library: no branch, but the name and the org still feed the rules.
+    expect(remote!.tags).toEqual(['frontend', 'example'])
   })
 })

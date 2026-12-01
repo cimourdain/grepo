@@ -6,12 +6,16 @@
 import type { AppSettingsView, ColorTheme } from './app-settings'
 import type {
   CloneResult,
-  PullRequestsResult,
   GithubOrgsResult,
   GithubRepositoriesResult,
   GithubSelection
 } from './github-orgs'
-import type { PullRequestSearchResult } from './github-pull-requests'
+import type {
+  PullRequestRefreshStatus,
+  PullRequestSettings,
+  PullRequestSettingsView
+} from './github-pull-request-settings'
+import type { PullRequestSearchResult, SavedPullRequestsView } from './github-pull-requests'
 import type { GithubLoginResult, GithubLoginState } from './github-auth'
 import type { RepositoryActionChoice, RepositoryActionOutcome } from './repository-actions'
 import type { PresetFilter, RepositoryPreset } from './repository-presets'
@@ -51,8 +55,11 @@ export const IpcChannel = {
   GetGithubRepositories: 'github:get-repositories',
   InspectGithubRepositories: 'github:inspect-repositories',
   CloneGithubRepository: 'github:clone',
-  ListMyPullRequests: 'github:my-pull-requests',
   SearchPullRequests: 'github:search-pull-requests',
+  GetSavedPullRequests: 'github:get-saved-pull-requests',
+  GetPullRequestSettings: 'github:get-pull-request-settings',
+  SavePullRequestSettings: 'github:save-pull-request-settings',
+  RefreshPullRequests: 'github:refresh-pull-requests',
   GetGithubLogin: 'github:get-login',
   LoginToGithub: 'github:login',
   LogoutFromGithub: 'github:logout'
@@ -60,7 +67,9 @@ export const IpcChannel = {
 
 /** The events the main process pushes to the page. */
 export const IpcEvent = {
-  WindowMaximizedChanged: 'window:maximized-changed'
+  WindowMaximizedChanged: 'window:maximized-changed',
+  /** The main process asks the page to go to an address (a notification was clicked). */
+  Navigate: 'app:navigate'
 } as const
 
 /** An action of the window's title bar. */
@@ -145,6 +154,8 @@ export interface IpcApi {
   loadImage: (path: string) => Promise<string | null>
   getWindowChrome: () => Promise<WindowChrome>
   applyWindowControl: (control: WindowControl) => Promise<void>
+  /** Follows the main process sending the page to an address; returns what stops following. */
+  onNavigate: (listener: (path: string) => void) => () => void
   /** Follows the window being maximized or restored; returns what stops following. */
   onWindowMaximizedChanged: (listener: (maximized: boolean) => void) => () => void
   /** Asks where to save, then writes the settings file (local repositories paths, rules, View settings). */
@@ -164,9 +175,15 @@ export interface IpcApi {
   inspectGithubRepositories: () => Promise<GithubRepositoriesResult>
   /** Clones a repository into `targetPath` (empty: the local repositories path). */
   cloneGithubRepository: (org: string, name: string, targetPath: string) => Promise<CloneResult>
-  /** The open pull requests the logged-in user created in a GitHub repository. */
-  listMyPullRequests: (org: string, name: string) => Promise<PullRequestsResult>
-  /** Searches pull requests with a GitHub search query (Github → Pull Requests). */
+  /** The pull request settings and the status of the last background fetch. */
+  getPullRequestSettings: () => Promise<PullRequestSettingsView>
+  /** Saves the pull request settings; the automatic refresh follows them. */
+  savePullRequestSettings: (settings: PullRequestSettings) => Promise<Outcome>
+  /** Fetches the pull requests now with the saved query, and saves them. */
+  refreshPullRequests: () => Promise<PullRequestRefreshStatus>
+  /** The pull requests the last background fetch saved; no network. */
+  getSavedPullRequests: () => Promise<SavedPullRequestsView>
+  /** Searches pull requests with a GitHub search query (Github → Pull Requests); nothing is saved. */
   searchPullRequests: (query: string) => Promise<PullRequestSearchResult>
   getGithubLogin: () => Promise<GithubLoginState>
   loginToGithub: (token: string) => Promise<GithubLoginResult>
