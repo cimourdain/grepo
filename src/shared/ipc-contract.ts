@@ -11,6 +11,7 @@ import type {
   GithubRepositoriesResult,
   GithubSelection
 } from './github-orgs'
+import type { PullRequestSearchResult } from './github-pull-requests'
 import type { GithubLoginResult, GithubLoginState } from './github-auth'
 import type { RepositoryActionChoice, RepositoryActionOutcome } from './repository-actions'
 import type { PresetFilter, RepositoryPreset } from './repository-presets'
@@ -51,6 +52,7 @@ export const IpcChannel = {
   InspectGithubRepositories: 'github:inspect-repositories',
   CloneGithubRepository: 'github:clone',
   ListMyPullRequests: 'github:my-pull-requests',
+  SearchPullRequests: 'github:search-pull-requests',
   GetGithubLogin: 'github:get-login',
   LoginToGithub: 'github:login',
   LogoutFromGithub: 'github:logout'
@@ -164,6 +166,8 @@ export interface IpcApi {
   cloneGithubRepository: (org: string, name: string, targetPath: string) => Promise<CloneResult>
   /** The open pull requests the logged-in user created in a GitHub repository. */
   listMyPullRequests: (org: string, name: string) => Promise<PullRequestsResult>
+  /** Searches pull requests with a GitHub search query (Github → Pull Requests). */
+  searchPullRequests: (query: string) => Promise<PullRequestSearchResult>
   getGithubLogin: () => Promise<GithubLoginState>
   loginToGithub: (token: string) => Promise<GithubLoginResult>
   logoutFromGithub: () => Promise<void>

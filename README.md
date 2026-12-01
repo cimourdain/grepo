@@ -8,6 +8,7 @@ Desktop app (Electron, Vue 3, TypeScript) to manage the local repositories of a 
 - 🏷️ **Repositories that organize themselves**: rename and tag them automatically from their names, orgs and paths: no more cryptic folder names.
 - 🚀 **One click, anywhere**: jump to a repository on GitHub, CircleCI or VS Code, or open a whole selection at once.
 - ☁️ **Your GitHub account, in sync**: see the repositories your teams own and clone the missing ones without leaving the app.
+- 🔀 **Your pull requests, one search away**: list the pull requests awaiting your review or made by you, with their checks, and open their repository in one click.
 - 🤝 **Share your setup**: export your rules, views and presets and import them on a colleague's computer in seconds.
 
 🌈 [Read the complete Documentation here](https://cimourdain.github.io/grepo/)

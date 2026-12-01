@@ -88,6 +88,73 @@ describe('GithubApi', () => {
     ])
   })
 
+  it('searches pull requests through GraphQL, with author, repository and checks', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(
+      json({
+        data: {
+          search: {
+            issueCount: 3,
+            nodes: [
+              {
+                number: 7,
+                title: 'Fix it',
+                url: 'https://github.com/example/api/pull/7',
+                isDraft: false,
+                author: { login: 'alice' },
+                repository: {
+                  name: 'api',
+                  url: 'https://github.com/example/api',
+                  owner: { login: 'example' }
+                },
+                commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS' } } }] }
+              },
+              {
+                number: 8,
+                title: 'Ghost',
+                url: 'https://github.com/example/api/pull/8',
+                author: null,
+                repository: {
+                  name: 'api',
+                  url: 'https://github.com/example/api',
+                  owner: { login: 'example' }
+                },
+                commits: { nodes: [] }
+              },
+              {}
+            ]
+          }
+        }
+      })
+    )
+    const result = await new GithubApi(() => 't', fetchFn).searchPullRequests('is:pr author:@me')
+    expect(fetchFn.mock.calls[0]![0]).toBe('https://api.github.com/graphql')
+    expect(fetchFn.mock.calls[0]![1].method).toBe('POST')
+    expect(JSON.parse(fetchFn.mock.calls[0]![1].body).query).toContain('ISSUE_ADVANCED')
+    expect(JSON.parse(fetchFn.mock.calls[0]![1].body).variables).toEqual({ q: 'is:pr author:@me' })
+    expect(result.total).toBe(3)
+    expect(result.pullRequests).toEqual([
+      {
+        number: 7,
+        title: 'Fix it',
+        url: 'https://github.com/example/api/pull/7',
+        author: 'alice',
+        status: 'success',
+        draft: false,
+        org: 'example',
+        name: 'api',
+        repositoryUrl: 'https://github.com/example/api'
+      },
+      expect.objectContaining({ number: 8, author: '', status: 'none' })
+    ])
+  })
+
+  it('reports a search GitHub refuses', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(json({ errors: [{ message: 'bad query' }] }))
+    await expect(new GithubApi(() => 't', fetchFn).searchPullRequests('x')).rejects.toThrow(
+      /bad query/
+    )
+  })
+
   it('looks for CODEOWNERS in GitHub’s order, and returns null without one', async () => {
     const fetchFn = vi
       .fn()

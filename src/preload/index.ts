@@ -50,6 +50,7 @@ const api: IpcApi = {
   cloneGithubRepository: (org, name, targetPath) =>
     ipcRenderer.invoke(IpcChannel.CloneGithubRepository, org, name, targetPath),
   listMyPullRequests: (org, name) => ipcRenderer.invoke(IpcChannel.ListMyPullRequests, org, name),
+  searchPullRequests: (query) => ipcRenderer.invoke(IpcChannel.SearchPullRequests, query),
   getGithubLogin: () => ipcRenderer.invoke(IpcChannel.GetGithubLogin),
   loginToGithub: (token) => ipcRenderer.invoke(IpcChannel.LoginToGithub, token),
   logoutFromGithub: () => ipcRenderer.invoke(IpcChannel.LogoutFromGithub)

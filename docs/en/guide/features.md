@@ -58,6 +58,24 @@ The preset buttons are icons next to the Filter and View menus: the floppy disk 
 
 ![A preset's page, opened from the sidebar with its own filters and view](./images/repos-preset.png)
 
+## Github → Pull Requests
+
+While you are logged in to GitHub (Settings → Github), the sidebar shows a **Github** entry (GitHub icon) with a **Pull Requests** page under it. The page searches GitHub with a query you can edit (the same syntax as the website's search, `AND`, `OR` and parentheses included), starting with:
+
+```text
+is:pr (review-requested:@me OR author:@me) state:open archived:false sort:updated-desc -draft:true status:success -review:approved
+```
+
+**Search** runs the query typed, **Default query** goes back to the one above. The first 50 results are listed, each with:
+
+- the pull request's **title**, a link to it, with a _draft_ mark when it is one;
+- its **status**, the state of the last commit's checks (Success, Failure, Pending, Error, or No checks);
+- its **author**;
+- its **repository** (`org/name #number`), a link to the repository's home page;
+- when the repository is in the local repositories library, a **Circleci** button (if it has a `.circleci/` folder) and a **VSCode** button, which do what the Repos page's buttons do.
+
+A failed search shows GitHub's reason (for example a token without the `repo` scope). The query isn't saved: the page starts on the default one each time.
+
 ## Settings
 
 ### Settings: General
@@ -89,6 +107,10 @@ The result of the last inspection is **saved locally** (`github-repositories.jso
 **Settings → Rules** has two sections, naming rules and tags rules, saved by themselves once valid. Search queries are regular expressions, case-insensitive; an invalid one is outlined in red and refused on save.
 
 ![Settings → Rules: naming rules, tags rules and the naming test field](./images/settings-rules.png)
+
+#### Regular expressions
+
+Every search query of the Rules tab is a JavaScript regular expression, case-insensitive and matching anywhere in the text. An information block at the top of the tab gives examples: `shop` (contains), `^shop` (starts with), `-web$` (ends with), `^(main|master)$` (exactly), and `^(?!(main|master)$)` (anything but): there is no `!` negation, use a negative lookahead.
 
 #### Naming rules
 
@@ -125,7 +147,11 @@ A repository without a GitHub remote has no org: `Org` is empty for it, and `Org
 
 ##### Tag colors
 
-Below the tag rules, **Tag colors** lists every tag the rules give. By default a tag's color is worked out from its name (the same name always gives the same color). Choose another with the color field; **Auto** goes back to the automatic one. Rules saved with the former "org/" checkbox keep their meaning (checked is `Org / repo name`).
+Each tag a rule gives shows, on the rule's line right after its tags field, a chip with a color field. By default a tag's color is worked out from its name (the same name always gives the same color). Choose another with the color field; **Auto** goes back to the automatic one. A tag given by several rules has one color. Rules saved with the former "org/" checkbox keep their meaning (checked is `Org / repo name`).
+
+##### Tag rules tester
+
+**Try the tag rules**, below the tag rules, takes a target and a value and shows the tags the rules with that target give it.
 
 Rules apply when the repositories are read: no need to inspect the repositories again after changing them.
 

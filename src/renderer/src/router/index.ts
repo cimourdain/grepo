@@ -1,11 +1,12 @@
 /**
  * Renderer router: Repos (`/repos`, or opened on a saved preset at `/repos/preset/:presetName`)
- * Settings (`/settings`, a tab of it at `/settings/:tab`) and About (`/about`).
+ * Github → Pull Requests (`/github/pull-requests`), Settings (`/settings`, a tab of it at `/settings/:tab`) and About (`/about`).
  */
 import { createRouter, createWebHashHistory } from 'vue-router'
 
 import ReposPage from '../pages/ReposPage.vue'
 import AboutPage from '../pages/AboutPage.vue'
+import PullRequestsPage from '../pages/PullRequestsPage.vue'
 import SettingsPage from '../pages/SettingsPage.vue'
 
 export const router = createRouter({
@@ -15,6 +16,7 @@ export const router = createRouter({
     { path: '/', redirect: '/repos' },
     { path: '/repos', name: 'repos', component: ReposPage },
     { path: '/repos/preset/:presetName', name: 'repos-preset', component: ReposPage },
+    { path: '/github/pull-requests', name: 'github-pull-requests', component: PullRequestsPage },
     { path: '/settings/:tab?', name: 'settings', component: SettingsPage },
     { path: '/about', name: 'about', component: AboutPage }
   ]
