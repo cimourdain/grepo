@@ -1,6 +1,7 @@
 <!--
   Persistent sidebar, rendered once by `App.vue`: the Repos entry (book icon), with the presets
-  whose sidebar setting is on listed under it (each opening Repos on that preset), and, at the
+  whose sidebar setting is on listed under it (each opening Repos on that preset), the Github entry
+  (GitHub icon, only while logged in to GitHub) with its Pull Requests page under it, and, at the
   bottom, the Settings entry (gear icon) and, after it, the About entry (info icon). The current page's entry has the active background
   (`--color-nav-active`).
 -->
@@ -23,6 +24,26 @@
           <span class="sidebar-label">{{ presetSidebarLabel(preset) }}</span>
         </RouterLink>
       </div>
+      <template v-if="githubLoggedIn">
+        <RouterLink
+          to="/github/pull-requests"
+          class="sidebar-link"
+          :class="{ 'sidebar-link--active': route.name === 'github-pull-requests' }"
+        >
+          <!-- eslint-disable-next-line vue/no-v-html -- static, developer-authored icon markup -->
+          <span class="sidebar-icon" v-html="icons.github"></span>
+          <span class="sidebar-label">Github</span>
+        </RouterLink>
+        <div class="sidebar-children">
+          <RouterLink
+            to="/github/pull-requests"
+            class="sidebar-link sidebar-child"
+            :class="{ 'sidebar-link--active': route.name === 'github-pull-requests' }"
+          >
+            <span class="sidebar-label">Pull Requests</span>
+          </RouterLink>
+        </div>
+      </template>
     </div>
     <div class="sidebar-bottom">
       <RouterLink
@@ -52,9 +73,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
+import type { IpcApi } from '../../../shared/ipc-contract'
 import { presetRoute, presetSidebarLabel } from '../../../shared/repository-presets'
 import { sidebarPresets } from '../presets/preset-client'
 import { icons } from './icons'
@@ -64,6 +86,23 @@ const route = useRoute()
 /** The preset the Repos page is open on, `null` elsewhere. */
 const activePreset = computed(() =>
   route.name === 'repos-preset' ? String(route.params.presetName) : null
+)
+
+/** Whether the user is logged in to GitHub: the Github entry needs it. */
+const githubLoggedIn = ref(false)
+
+// Read again at each navigation: the login is made and undone in Settings.
+watch(
+  () => route.fullPath,
+  async () => {
+    const api = (window as { api?: IpcApi }).api
+    try {
+      githubLoggedIn.value = api ? (await api.getGithubLogin()).loggedIn : false
+    } catch {
+      githubLoggedIn.value = false
+    }
+  },
+  { immediate: true }
 )
 
 /** Whether Repos itself (not one of its presets) is the current page. */

@@ -5,14 +5,18 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import AppSidebar from './AppSidebar.vue'
 
 /** Mounts the sidebar at an address. */
-async function sidebarAt(path: string): Promise<ReturnType<typeof mount>> {
+async function sidebarAt(path: string, loggedIn = false): Promise<ReturnType<typeof mount>> {
+  ;(window as unknown as { api: unknown }).api = {
+    getGithubLogin: async () => ({ loggedIn })
+  }
   const stub = { template: '<div />' }
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/repos', name: 'repos', component: stub },
       { path: '/settings/:tab?', name: 'settings', component: stub },
-      { path: '/about', name: 'about', component: stub }
+      { path: '/about', name: 'about', component: stub },
+      { path: '/github/pull-requests', name: 'github-pull-requests', component: stub }
     ]
   })
   await router.push(path)
@@ -39,5 +43,16 @@ describe('AppSidebar', () => {
     const wrapper = await sidebarAt('/about')
     expect(wrapper.find('a[href="/about"]').classes()).toContain('sidebar-link--active')
     expect(wrapper.find('a[href="/settings"]').classes()).not.toContain('sidebar-link--active')
+  })
+
+  it('shows the Github entry and its Pull Requests page only while logged in', async () => {
+    const out = await sidebarAt('/repos')
+    expect(out.find('a[href="/github/pull-requests"]').exists()).toBe(false)
+
+    const wrapper = await sidebarAt('/github/pull-requests', true)
+    const links = wrapper.findAll('a.sidebar-link').map((link) => link.text())
+    expect(links).toEqual(['Repos', 'Github', 'Pull Requests', 'Settings', 'About'])
+    expect(wrapper.find('a[href="/github/pull-requests"] svg').exists()).toBe(true)
+    expect(wrapper.find('a.sidebar-child').classes()).toContain('sidebar-link--active')
   })
 })

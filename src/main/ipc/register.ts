@@ -13,6 +13,7 @@ import { BrowserWindow, dialog, ipcMain } from 'electron'
 
 import { expandPath, isAbsolutePath, parseColorTheme } from '../../shared/app-settings'
 import { enabledTeams } from '../../shared/github-orgs'
+import { parseQuery } from '../../shared/github-pull-requests'
 import { IpcChannel, type GeneralSettingsRequest } from '../../shared/ipc-contract'
 import { parseRepositoryAction } from '../../shared/repository-actions'
 import type { PresetConfiguration } from '../../shared/ipc-contract'
@@ -205,6 +206,17 @@ export function registerIpcHandlers(services: Services): void {
     if (!loggedIn) return failure(new Error('You are not logged in to GitHub.'))
     try {
       return { success: true, pullRequests: await githubApi().myPullRequests(org, name, login) }
+    } catch (error) {
+      return failure(error)
+    }
+  })
+
+  ipcMain.handle(IpcChannel.SearchPullRequests, async (_event, query: unknown) => {
+    const parsed = parseQuery(query)
+    if (parsed === null) return failure(new Error('Type a search query (500 characters at most).'))
+    if (!github.state().loggedIn) return failure(new Error('You are not logged in to GitHub.'))
+    try {
+      return { success: true, ...(await githubApi().searchPullRequests(parsed)) }
     } catch (error) {
       return failure(error)
     }

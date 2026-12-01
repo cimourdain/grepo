@@ -1,0 +1,317 @@
+<!--
+  The Github → Pull Requests page (the sidebar shows it while logged in to GitHub): a search query
+  (a GitHub search, the default one looks for the open pull requests awaiting the user's review or
+  made by them, with passing checks and no approval) and the pull requests it finds, as a list.
+
+  Each line shows the pull request's title (a link to it), its author, its checks' status and its
+  repository (a link to the repository's home page). When the repository is in the local
+  repositories library, Circleci (if it has a `.circleci/` folder) and VSCode buttons open it.
+
+  A failed search or action shows a readable message; a logged-out user is told to log in.
+-->
+<template>
+  <section class="pull-requests-page">
+    <h2>Pull Requests</h2>
+    <form class="pull-requests-search" @submit.prevent="search">
+      <input
+        v-model="query"
+        type="text"
+        class="pull-requests-query"
+        spellcheck="false"
+        aria-label="Search query"
+        placeholder="GitHub search query"
+      />
+      <button type="submit" :disabled="loading">Search</button>
+      <button type="button" :disabled="loading" @click="reset">Default query</button>
+    </form>
+
+    <p v-if="error" class="pull-requests-message pull-requests-error" role="alert">{{ error }}</p>
+    <p
+      v-if="actionMessage"
+      class="pull-requests-message"
+      :class="{ 'pull-requests-error': actionFailed }"
+    >
+      {{ actionMessage }}
+    </p>
+    <p v-if="loading" class="pull-requests-message">Searching…</p>
+    <p v-else-if="searched && !error" class="pull-requests-message">
+      {{ total }} pull request{{ total === 1 ? '' : 's' }} found{{
+        total > pullRequests.length ? `, the first ${pullRequests.length} shown` : ''
+      }}.
+    </p>
+
+    <ul v-if="pullRequests.length > 0" class="pull-requests-list">
+      <li v-for="pullRequest in pullRequests" :key="pullRequest.url" class="pull-request">
+        <div class="pull-request-main">
+          <a
+            :href="pullRequest.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pull-request-title"
+            :title="pullRequest.url"
+            >{{ pullRequest.title }}</a
+          >
+          <span v-if="pullRequest.draft" class="pull-request-badge">draft</span>
+          <span class="pull-request-status" :class="`pull-request-status--${pullRequest.status}`">{{
+            statusLabels[pullRequest.status]
+          }}</span>
+        </div>
+        <div class="pull-request-details">
+          <span class="pull-request-author" title="Author">{{ pullRequest.author || '—' }}</span>
+          <a
+            :href="pullRequest.repositoryUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pull-request-repository"
+            :title="pullRequest.repositoryUrl"
+            >{{ pullRequest.org }}/{{ pullRequest.name }} #{{ pullRequest.number }}</a
+          >
+          <template v-if="localOf(pullRequest)">
+            <button
+              v-if="localOf(pullRequest)!.hasCircleci"
+              type="button"
+              class="pull-request-action"
+              @click="run('circleci', localOf(pullRequest)!.path)"
+            >
+              Circleci
+            </button>
+            <button
+              type="button"
+              class="pull-request-action"
+              @click="run('vscode', localOf(pullRequest)!.path)"
+            >
+              VSCode
+            </button>
+          </template>
+        </div>
+      </li>
+    </ul>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+
+import {
+  DEFAULT_PULL_REQUESTS_QUERY,
+  findLocalRepository,
+  statusLabels,
+  type FoundPullRequest
+} from '../../../shared/github-pull-requests'
+import type { IpcApi } from '../../../shared/ipc-contract'
+import type { Repository } from '../../../shared/repository'
+import {
+  repositoryActionLabels,
+  type RepositoryActionChoice
+} from '../../../shared/repository-actions'
+import { summarizeOutcomes } from '../repos/summarize-outcomes'
+
+/** The main-process API, absent outside the desktop app. */
+const api: IpcApi | undefined = (window as { api?: IpcApi }).api
+
+const query = ref(DEFAULT_PULL_REQUESTS_QUERY)
+const pullRequests = ref<FoundPullRequest[]>([])
+const total = ref(0)
+const loading = ref(false)
+const searched = ref(false)
+const error = ref('')
+const actionMessage = ref('')
+const actionFailed = ref(false)
+const localRepositories = ref<Repository[]>([])
+
+/**
+ * Finds the local repository of a pull request.
+ *
+ * @param pullRequest - the pull request.
+ */
+function localOf(pullRequest: FoundPullRequest): Repository | undefined {
+  return findLocalRepository(localRepositories.value, pullRequest.org, pullRequest.name)
+}
+
+/** Searches with the query typed. */
+async function search(): Promise<void> {
+  if (!api) return
+  loading.value = true
+  error.value = ''
+  actionMessage.value = ''
+  try {
+    const result = await api.searchPullRequests(query.value)
+    searched.value = true
+    if (result.success) {
+      pullRequests.value = result.pullRequests
+      total.value = result.total
+    } else {
+      pullRequests.value = []
+      error.value = result.message
+    }
+  } catch {
+    pullRequests.value = []
+    error.value = 'The pull requests couldn’t be searched.'
+  } finally {
+    loading.value = false
+  }
+}
+
+/** Goes back to the default query and searches. */
+function reset(): Promise<void> {
+  query.value = DEFAULT_PULL_REQUESTS_QUERY
+  return search()
+}
+
+/**
+ * Runs an action on a local repository.
+ *
+ * @param action - the action.
+ * @param path - the repository's path.
+ */
+async function run(action: RepositoryActionChoice, path: string): Promise<void> {
+  if (!api) return
+  actionFailed.value = false
+  try {
+    const summary = summarizeOutcomes(await api.runRepositoryAction(action, [path]))
+    actionFailed.value = summary.done === 0 && summary.problems.length > 0
+    actionMessage.value =
+      summary.problems.length > 0
+        ? summary.problems.join(' ')
+        : `${repositoryActionLabels[action]} done.`
+  } catch {
+    actionFailed.value = true
+    actionMessage.value = `${repositoryActionLabels[action]} failed.`
+  }
+}
+
+onMounted(async () => {
+  if (!api) return
+  try {
+    const login = await api.getGithubLogin()
+    if (!login.loggedIn) {
+      error.value = 'Log in to GitHub in Settings → Github to see your pull requests.'
+      return
+    }
+    localRepositories.value = (await api.getRepositories()).repositories
+  } catch {
+    // Without the local repositories, the lines just have no local buttons.
+  }
+  await search()
+})
+</script>
+
+<style scoped>
+.pull-requests-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px;
+}
+
+.pull-requests-page h2 {
+  margin: 0;
+}
+
+.pull-requests-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pull-requests-query {
+  flex: 1 1 400px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: ui-monospace, monospace;
+}
+
+.pull-requests-search button,
+.pull-request-action {
+  padding: 5px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.pull-requests-search button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pull-requests-message {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.pull-requests-error {
+  color: var(--color-danger);
+}
+
+.pull-requests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pull-request {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+
+.pull-request-main,
+.pull-request-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.pull-request-title {
+  color: var(--color-accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pull-request-details {
+  color: var(--color-text-secondary);
+  font-size: 0.9em;
+}
+
+.pull-request-repository {
+  color: var(--color-accent);
+}
+
+.pull-request-badge,
+.pull-request-status {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--color-neutral-surface);
+  color: var(--color-text-muted);
+  font-size: 0.8em;
+}
+
+.pull-request-status--success {
+  background: var(--color-success-surface);
+  color: var(--color-success-soft);
+}
+
+.pull-request-status--failure,
+.pull-request-status--error {
+  background: var(--color-danger-surface);
+  color: var(--color-danger-soft);
+}
+
+.pull-request-status--pending {
+  background: var(--color-warning-surface);
+  color: var(--color-warning);
+}
+</style>
