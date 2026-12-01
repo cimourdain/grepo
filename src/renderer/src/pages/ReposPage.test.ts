@@ -19,6 +19,8 @@ function repo(folderName: string, cleanName: string): Repository {
     folderName,
     cleanName,
     cleanParts: [{ type: 'text', text: cleanName }],
+    branch: null,
+    branchParts: [],
     tags: folderName.startsWith('shop')
       ? ['shop', folderName.endsWith('web') ? 'frontend' : 'backend']
       : [],
@@ -63,6 +65,7 @@ beforeEach(() => {
   api.getGithubLogin.mockResolvedValue({ loggedIn: false })
   api.getRepoRules.mockResolvedValue({
     namingRules: [],
+    branchRules: [],
     tagRules: [],
     tagColors: { frontend: '#336699' }
   })

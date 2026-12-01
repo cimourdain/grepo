@@ -15,7 +15,7 @@ function installApi(): void {
       colorTheme: 'catppuccin-mocha'
     },
     getGithubLogin: { loggedIn: false },
-    getRepoRules: { namingRules: [], tagRules: [], tagColors: {} },
+    getRepoRules: { namingRules: [], branchRules: [], tagRules: [], tagColors: {} },
     getRepoViews: {
       views: [{ id: 'd', name: 'D', fontSize: 16, minItemWidth: 300 }],
       defaultId: 'd'

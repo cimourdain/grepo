@@ -19,9 +19,10 @@ afterEach(() => rmSync(home, { recursive: true, force: true }))
 describe('RulesStore', () => {
   it('saves valid rules and refuses invalid ones', () => {
     const store = new RulesStore(new ConfigLocation(home))
-    expect(store.read()).toEqual({ namingRules: [], tagRules: [], tagColors: {} })
+    expect(store.read()).toEqual({ namingRules: [], branchRules: [], tagRules: [], tagColors: {} })
     const rules = {
       namingRules: [{ search: '^a', type: 'text', value: 'B' }],
+      branchRules: [{ search: '^feature/', type: 'text', value: 'F/' }],
       tagRules: [{ search: 'x', tags: ['t'], target: 'org' }],
       tagColors: { t: '#112233' }
     }
@@ -52,6 +53,8 @@ describe('decorateInventory', () => {
       folderName: 'shop-checkout-payment-web',
       cleanName: 'x',
       cleanParts: [],
+      branch: null,
+      branchParts: [],
       tags: [],
       realName: 'example/shop-checkout-payment-web',
       path: '/w/x',
@@ -66,10 +69,15 @@ describe('decorateInventory', () => {
           { search: 'checkout-payment', type: 'text', value: 'Pay' },
           { search: '^shop-', type: 'image', value: join(home, 'sl.png') }
         ],
-        tagRules: [{ search: '-web$', tags: ['frontend'], target: 'name' }],
+        branchRules: [{ search: '^feature/', type: 'text', value: 'F/' }],
+        tagRules: [
+          { search: '-web$', tags: ['frontend'], target: 'name' },
+          { search: '^feature/', tags: ['wip'], target: 'branch' }
+        ],
         tagColors: {}
       },
-      new ImageLoader(home)
+      new ImageLoader(home),
+      () => 'feature/login-form'
     )
     const [decorated] = inventory.repositories
     expect(decorated!.cleanName).toBe('Pay Web')
@@ -77,6 +85,8 @@ describe('decorateInventory', () => {
       type: 'image',
       src: 'data:image/png;base64,AQ=='
     })
-    expect(decorated!.tags).toEqual(['frontend'])
+    expect(decorated!.tags).toEqual(['frontend', 'wip'])
+    expect(decorated!.branch).toBe('feature/login-form')
+    expect(decorated!.branchParts).toEqual([{ type: 'text', text: 'F/login-form' }])
   })
 })

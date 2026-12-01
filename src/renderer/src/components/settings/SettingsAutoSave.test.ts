@@ -28,6 +28,7 @@ beforeEach(() => {
   api.saveGeneralSettings.mockResolvedValue({ success: true })
   api.getRepoRules.mockResolvedValue({
     namingRules: [{ search: '^shop', type: 'text', value: 'G' }],
+    branchRules: [],
     tagRules: [{ search: 'web', tags: ['web'], target: 'name' }],
     tagColors: {}
   })
@@ -144,6 +145,7 @@ describe('RulesSettings', () => {
     await settle()
     expect(api.saveRepoRules).toHaveBeenCalledWith({
       namingRules: [{ search: '^shop', type: 'text', value: 'G' }],
+      branchRules: [],
       tagRules: [{ search: 'web', tags: ['web', 'ui'], target: 'name' }],
       tagColors: {}
     })

@@ -27,7 +27,7 @@ export interface NamingRule {
 }
 
 /** What a tag rule's query can be tested on. */
-export const tagRuleTargets = ['name', 'org-name', 'org', 'path'] as const
+export const tagRuleTargets = ['name', 'org-name', 'org', 'path', 'branch'] as const
 
 /** One of those targets. */
 export type TagRuleTarget = (typeof tagRuleTargets)[number]
@@ -37,7 +37,8 @@ export const tagRuleTargetLabels: Readonly<Record<TagRuleTarget, string>> = {
   name: 'Repo name',
   'org-name': 'Org / repo name',
   org: 'Org',
-  path: 'Local path'
+  path: 'Local path',
+  branch: 'Current branch'
 }
 
 /** A tag rule. */
@@ -53,6 +54,8 @@ export interface TagRule {
 /** Both kinds of rules. */
 export interface RepoRules {
   namingRules: NamingRule[]
+  /** The rules building the branch name the cards show, as the naming rules do for a name. */
+  branchRules: NamingRule[]
   tagRules: TagRule[]
   /** The colors (`#RRGGBB`) chosen for tags, by tag; the others get an automatic color. */
   tagColors: Record<string, string>
@@ -65,7 +68,12 @@ export type NamePart =
   | { type: 'image'; path: string; src: string | null }
 
 /** The rules of a first start: none. */
-export const NO_RULES: Readonly<RepoRules> = { namingRules: [], tagRules: [], tagColors: {} }
+export const NO_RULES: Readonly<RepoRules> = {
+  namingRules: [],
+  branchRules: [],
+  tagRules: [],
+  tagColors: {}
+}
 
 /** The longest a rule's search or value is. */
 const MAX_FIELD_LENGTH = 300
@@ -169,7 +177,12 @@ export function parseRepoRules(value: unknown): RepoRules {
       if (isHexColor(color)) tagColors[tag] = color.toUpperCase()
     }
   }
-  return { namingRules: parseNamingRules(raw.namingRules), tagRules, tagColors }
+  return {
+    namingRules: parseNamingRules(raw.namingRules),
+    branchRules: parseNamingRules(raw.branchRules),
+    tagRules,
+    tagColors
+  }
 }
 
 /**
@@ -181,6 +194,7 @@ export function parseRepoRules(value: unknown): RepoRules {
 export function validateRepoRules(rules: RepoRules): string {
   const groups: Array<[string, Array<{ search: string }>]> = [
     ['Naming rule', rules.namingRules],
+    ['Branch rule', rules.branchRules],
     ['Tag rule', rules.tagRules]
   ]
   for (const [label, list] of groups) {
@@ -193,9 +207,14 @@ export function validateRepoRules(rules: RepoRules): string {
       }
     }
   }
-  for (const [index, rule] of rules.namingRules.entries()) {
-    if (rule.type === 'image' && rule.value.trim() === '') {
-      return `Naming rule ${index + 1}: choose an image.`
+  for (const [label, list] of [
+    ['Naming rule', rules.namingRules],
+    ['Branch rule', rules.branchRules]
+  ] as const) {
+    for (const [index, rule] of list.entries()) {
+      if (rule.type === 'image' && rule.value.trim() === '') {
+        return `${label} ${index + 1}: choose an image.`
+      }
     }
   }
   for (const [index, rule] of rules.tagRules.entries()) {
@@ -205,14 +224,21 @@ export function validateRepoRules(rules: RepoRules): string {
 }
 
 /**
- * Builds a clean name from a folder name: applies the naming rules in order, then separates the
+ * Builds a clean name from a folder name (or a branch name, with the branch rules): applies the naming rules in order, then separates the
  * words at dashes, underscores and spaces and capitalizes each. An invalid rule is skipped.
  *
  * @param folderName - the repository's folder name.
  * @param rules - the naming rules, always applied to the name, never to the org.
+ * @param options - `words: false` keeps the text as the rules leave it (a branch name): only
+ *   spaces separate the pieces, and no capital letter is added.
  * @returns the pieces: texts and images in order; images have no `src` yet.
  */
-export function applyNamingRules(folderName: string, rules: readonly NamingRule[]): NamePart[] {
+export function applyNamingRules(
+  folderName: string,
+  rules: readonly NamingRule[],
+  options: { words?: boolean } = {}
+): NamePart[] {
+  const words = options.words ?? true
   const images: string[] = []
   let name = folderName
   for (const rule of rules) {
@@ -230,19 +256,19 @@ export function applyNamingRules(folderName: string, rules: readonly NamingRule[
   }
 
   const parts: NamePart[] = []
-  let words: string[] = []
+  let pending: string[] = []
   const flush = (): void => {
-    if (words.length > 0) parts.push({ type: 'text', text: words.join(' ') })
-    words = []
+    if (pending.length > 0) parts.push({ type: 'text', text: pending.join(' ') })
+    pending = []
   }
-  for (const word of name.split(/[-_\s]+/)) {
+  for (const word of name.split(words ? /[-_\s]+/ : /\s+/)) {
     if (word === '') continue
     const image = IMAGE_TOKEN.exec(word)
     if (image) {
       flush()
       parts.push({ type: 'image', path: images[Number(image[1])]!, src: null })
     } else {
-      words.push(word.charAt(0).toUpperCase() + word.slice(1))
+      pending.push(words ? word.charAt(0).toUpperCase() + word.slice(1) : word)
     }
   }
   flush()
@@ -265,7 +291,7 @@ export function cleanTextOf(parts: readonly NamePart[]): string {
  * @param target - the rule's target.
  */
 export function tagTargetOf(
-  repository: Pick<Repository, 'folderName' | 'realName' | 'path' | 'github'>,
+  repository: Pick<Repository, 'folderName' | 'realName' | 'path' | 'github' | 'branch'>,
   target: TagRuleTarget
 ): string {
   switch (target) {
@@ -275,6 +301,8 @@ export function tagTargetOf(
       return repository.github?.org ?? ''
     case 'path':
       return repository.path
+    case 'branch':
+      return repository.branch ?? ''
     default:
       return repository.folderName
   }
@@ -282,7 +310,7 @@ export function tagTargetOf(
 
 /**
  * Gives the tags of a repository: those of every rule whose query matches the rule's target: the
- * repository's name (its folder name), `org/name`, its org or its local path. A repository without
+ * repository's name (its folder name), `org/name`, its org, its local path or its current branch (empty when it has none). A repository without
  * a GitHub remote has no org: `org/name` is then its name alone, and `org` is empty.
  *
  * @param repository - the repository.
@@ -290,7 +318,7 @@ export function tagTargetOf(
  * @returns the tags, without duplicates, in the order of the rules.
  */
 export function tagsOf(
-  repository: Pick<Repository, 'folderName' | 'realName' | 'path' | 'github'>,
+  repository: Pick<Repository, 'folderName' | 'realName' | 'path' | 'github' | 'branch'>,
   rules: readonly TagRule[]
 ): string[] {
   const tags = new Set<string>()

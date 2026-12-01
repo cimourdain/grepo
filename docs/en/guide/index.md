@@ -40,6 +40,7 @@ Grepo was named Gaviv before. At its first start, Grepo copies your former confi
 3. Click **Refresh** (under the paths). Run it again whenever you clone or remove a repository.
 
    ![Settings → General: the local repositories paths and the configuration path](./images/settings-general.png)
+
 4. Open **Repos**.
 
 The **Local configuration path** (default `${HOME}/.config/grepo`) is where Grepo saves `settings.json`, `repositories.json`, `presets.json` and `github-auth.json`. Choosing another folder copies the existing files there (without overwriting files it already holds). The choice itself is remembered in `location.json` of the default folder.
