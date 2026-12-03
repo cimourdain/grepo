@@ -7,7 +7,9 @@
 # - `pnpm build:mac` (`make build-mac`, on macOS only) packages the disk images for Apple Silicon and
 #   Intel, `dist/Grepo-<version>-arm64.dmg` and `dist/Grepo-<version>-x64.dmg`.
 #
-# Nothing is published (`--publish never` in package.json). The app has no native module, so
+# Nothing is published (`--publish never` in package.json); `publish` only tells the app where its
+# updates are, and makes the builds write `dist/latest*.yml`, which the release workflow uploads.
+# The app has no native module, so
 # nothing is rebuilt per platform. Windows is built on Windows (the CI uses a Windows runner); from
 # Linux, the NSIS target needs Wine installed. The macOS app has no developer certificate: it is only
 # signed ad hoc (scripts/mac-adhoc-sign.cjs) and not notarized.
@@ -15,6 +17,10 @@ appId: com.grepo.app
 productName: Grepo
 # No native module: nothing to rebuild for Electron.
 npmRebuild: false
+publish:
+  provider: github
+  owner: cimourdain
+  repo: grepo
 directories:
   buildResources: build
 afterPack: ./scripts/mac-adhoc-sign.cjs

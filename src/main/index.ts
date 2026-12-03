@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { app, BrowserWindow, Notification, safeStorage, shell, type Tray } from 'electron'
+import { autoUpdater } from 'electron-updater'
 
 import { APP_BACKGROUND_COLOR } from '../shared/app-theme'
 import {
@@ -35,6 +36,8 @@ import { ImageLoader } from './repositories/image-loader'
 import { RepositoryStore } from './repositories/repository-store'
 import { RulesStore } from './repositories/rules-store'
 import { ViewsStore } from './repositories/views-store'
+import { AppUpdates, canSelfInstall } from './updates/app-updates'
+import { electronInstaller } from './updates/electron-installer'
 import { isExternalLinkAllowed } from './window/external-links'
 
 /**
@@ -190,6 +193,12 @@ void app.whenReady().then(() => {
       encrypt: (text) => safeStorage.encryptStringAsync(text),
       decrypt: (data) => safeStorage.decryptStringAsync(data),
       fetch: (input, init) => fetch(input, init)
+    }),
+    updates: new AppUpdates({
+      currentVersion: app.getVersion(),
+      canInstall: canSelfInstall(process.platform, process.env, app.isPackaged),
+      fetch: (input, init) => fetch(input, init),
+      installer: electronInstaller(() => autoUpdater)
     }),
     actionEnvironment: {
       openUrl: (url) => shell.openExternal(url),

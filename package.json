@@ -55,6 +55,8 @@
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^3.0.0",
+    "builder-util-runtime": "9.7.0",
+    "electron-updater": "^6.8.11",
     "vue-router": "^4.6.4"
   }
 }

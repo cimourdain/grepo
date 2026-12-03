@@ -25,7 +25,7 @@ The rules are those of `@commitlint/config-conventional` (`commitlint.config.cjs
 
 1. On every push to `main`, it opens (or updates) a **release pull request** that bumps the version in `package.json` and writes the `CHANGELOG.md` entry from the Conventional Commits since the last release.
 2. Merging that pull request tags `v<version>` and creates the GitHub release.
-3. The same workflow then builds the Linux AppImage, the Windows installer and portable executable and the macOS disk images from the tag and attaches them to the release (`Grepo-<version>.AppImage`, `Grepo-Setup-<version>.exe`, `Grepo-<version>-portable.exe`, `Grepo-<version>-arm64.dmg`, `Grepo-<version>-x64.dmg`). It does it itself, as a release created with the default token doesn't trigger other workflows.
+3. The same workflow then builds the Linux AppImage, the Windows installer and portable executable and the macOS disk images from the tag and attaches them to the release (`Grepo-<version>.AppImage`, `Grepo-Setup-<version>.exe`, `Grepo-<version>-portable.exe`, `Grepo-<version>-arm64.dmg`, `Grepo-<version>-x64.dmg`). With them go `latest-linux.yml`, `latest.yml` and the installer's `.blockmap`, which the app's updater reads: without them, installed apps can't update to the release. It does it itself, as a release created with the default token doesn't trigger other workflows.
 
 Never edit the version or `CHANGELOG.md` by hand. The packages are unsigned (the macOS app is signed ad hoc and not notarized).
 

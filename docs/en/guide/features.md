@@ -217,4 +217,11 @@ The application with the **Nord Polar Night** theme:
 
 The **About** entry, after Settings in the sidebar, shows the application's name and version.
 
+**Check for updates** asks GitHub whether a newer release exists (only when you click it). When there is one:
+
+- the **Linux AppImage** and the **Windows installed app** offer **Update and restart**: the release is downloaded, installed over the current version, and Grepo starts again. Your settings are kept. The AppImage must be in a folder you can write to;
+- other builds (the Windows portable executable, a build from the sources) can't replace themselves: use **See the release** to download the new version.
+
+Releases up to 0.2.0 have no such button: install the first release that has it by hand.
+
 ![The About page](./images/about.png)

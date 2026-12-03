@@ -14,7 +14,7 @@ import { BrowserWindow, dialog, ipcMain } from 'electron'
 import { expandPath, isAbsolutePath, parseColorTheme } from '../../shared/app-settings'
 import { enabledTeams } from '../../shared/github-orgs'
 import { parseQuery, type FoundPullRequest } from '../../shared/github-pull-requests'
-import { IpcChannel, type GeneralSettingsRequest } from '../../shared/ipc-contract'
+import { IpcChannel, IpcEvent, type GeneralSettingsRequest } from '../../shared/ipc-contract'
 import { parseRepositoryAction } from '../../shared/repository-actions'
 import type { PresetConfiguration } from '../../shared/ipc-contract'
 import type { PresetFilter } from '../../shared/repository-presets'
@@ -46,6 +46,7 @@ import type { RepositoryStore } from '../repositories/repository-store'
 import type { RulesStore } from '../repositories/rules-store'
 import type { ViewsStore } from '../repositories/views-store'
 import { scanRepositories } from '../repositories/scan-repositories'
+import type { AppUpdates } from '../updates/app-updates'
 
 /** What the handlers use. */
 export interface Services {
@@ -68,6 +69,7 @@ export interface Services {
   githubFetch: typeof fetch
   runGit: GitRunner
   actionEnvironment: ActionEnvironment
+  updates: AppUpdates
 }
 
 /**
@@ -97,6 +99,14 @@ export function registerIpcHandlers(services: Services): void {
     const window = BrowserWindow.fromWebContents(event.sender)
     if (window) applyWindowControl(window, control)
   })
+
+  ipcMain.handle(IpcChannel.CheckForUpdate, () => services.updates.check())
+  // No argument: the page only asks, what is installed is the latest release.
+  ipcMain.handle(IpcChannel.InstallUpdate, (event) =>
+    services.updates.install((percent) => {
+      if (!event.sender.isDestroyed()) event.sender.send(IpcEvent.UpdateProgress, percent)
+    })
+  )
 
   ipcMain.handle(IpcChannel.GetSettings, () => settings.view())
 

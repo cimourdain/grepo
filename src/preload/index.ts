@@ -64,7 +64,16 @@ const api: IpcApi = {
   searchPullRequests: (query) => ipcRenderer.invoke(IpcChannel.SearchPullRequests, query),
   getGithubLogin: () => ipcRenderer.invoke(IpcChannel.GetGithubLogin),
   loginToGithub: (token) => ipcRenderer.invoke(IpcChannel.LoginToGithub, token),
-  logoutFromGithub: () => ipcRenderer.invoke(IpcChannel.LogoutFromGithub)
+  logoutFromGithub: () => ipcRenderer.invoke(IpcChannel.LogoutFromGithub),
+  checkForUpdate: () => ipcRenderer.invoke(IpcChannel.CheckForUpdate),
+  installUpdate: () => ipcRenderer.invoke(IpcChannel.InstallUpdate),
+  onUpdateProgress: (listener) => {
+    const handler = (_event: unknown, percent: number): void => listener(percent)
+    ipcRenderer.on(IpcEvent.UpdateProgress, handler)
+    return () => {
+      ipcRenderer.removeListener(IpcEvent.UpdateProgress, handler)
+    }
+  }
 }
 
 contextBridge.exposeInMainWorld('api', api)
