@@ -4,6 +4,7 @@
  * for both sides.
  */
 import type { AppSettingsView, ColorTheme } from './app-settings'
+import type { UpdateCheck } from './app-update'
 import type {
   CloneResult,
   GithubOrgsResult,
@@ -62,14 +63,18 @@ export const IpcChannel = {
   RefreshPullRequests: 'github:refresh-pull-requests',
   GetGithubLogin: 'github:get-login',
   LoginToGithub: 'github:login',
-  LogoutFromGithub: 'github:logout'
+  LogoutFromGithub: 'github:logout',
+  CheckForUpdate: 'update:check',
+  InstallUpdate: 'update:install'
 } as const
 
 /** The events the main process pushes to the page. */
 export const IpcEvent = {
   WindowMaximizedChanged: 'window:maximized-changed',
   /** The main process asks the page to go to an address (a notification was clicked). */
-  Navigate: 'app:navigate'
+  Navigate: 'app:navigate',
+  /** The percentage of the update downloaded. */
+  UpdateProgress: 'update:progress'
 } as const
 
 /** An action of the window's title bar. */
@@ -188,4 +193,10 @@ export interface IpcApi {
   getGithubLogin: () => Promise<GithubLoginState>
   loginToGithub: (token: string) => Promise<GithubLoginResult>
   logoutFromGithub: () => Promise<void>
+  /** Asks GitHub whether a newer release exists. */
+  checkForUpdate: () => Promise<UpdateCheck>
+  /** Downloads the latest release and restarts into it; only answers when it could not. */
+  installUpdate: () => Promise<Outcome>
+  /** Follows the download of an update; returns what stops following. */
+  onUpdateProgress: (listener: (percent: number) => void) => () => void
 }

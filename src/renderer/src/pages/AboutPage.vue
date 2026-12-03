@@ -1,16 +1,19 @@
 <!--
   The About page: the application's name and version (the version is that of `package.json`, put
-  in the build as `__APP_VERSION__`).
+  in the build as `__APP_VERSION__`), then the check for new releases (`UpdatePanel.vue`).
 -->
 <template>
   <section class="about-page">
     <h2>About</h2>
     <p class="about-name">Grepo</p>
     <p class="about-version">Version {{ appVersion }}</p>
+    <UpdatePanel />
   </section>
 </template>
 
 <script setup lang="ts">
+import UpdatePanel from '../components/UpdatePanel.vue'
+
 const appVersion = __APP_VERSION__
 </script>
 
