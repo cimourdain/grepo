@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { expandPath, isAbsolutePath, parseColorTheme, stripBasePath } from './app-settings'
+import {
+  expandPath,
+  isAbsolutePath,
+  parseColorTheme,
+  stripBasePath,
+  validateUpdateCheckHours
+} from './app-settings'
 
 describe('expandPath', () => {
   it.each([
@@ -61,4 +67,14 @@ describe('isAbsolutePath', () => {
       expect(isAbsolutePath(path)).toBe(false)
     }
   )
+})
+
+describe('validateUpdateCheckHours', () => {
+  it.each([null, 1, 12, 168])('accepts %s', (hours) => {
+    expect(validateUpdateCheckHours(hours)).toBe('')
+  })
+
+  it.each([0, 169, 1.5, '12', undefined])('refuses %s', (hours) => {
+    expect(validateUpdateCheckHours(hours)).not.toBe('')
+  })
 })

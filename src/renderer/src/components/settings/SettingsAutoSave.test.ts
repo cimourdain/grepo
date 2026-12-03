@@ -23,6 +23,7 @@ beforeEach(() => {
     configPath: '/home/me/.config/grepo',
     defaultConfigPath: '/home/me/.config/grepo',
     localReposPaths: ['/home/me/code'],
+    updateCheckHours: 12,
     defaultLocalReposPath: '/home/me/code',
     expandedLocalReposPaths: ['/home/me/code']
   })
@@ -51,13 +52,14 @@ async function settle(): Promise<void> {
 }
 
 describe('GeneralSettings', () => {
-  it('has a Local repositories section (explanation, paths, Refresh) then a Configuration section', async () => {
+  it('has a Local repositories section (explanation, paths, Refresh) then Configuration and Updates sections', async () => {
     const wrapper = mount(GeneralSettings)
     await settle()
     const sections = wrapper.findAll('section[aria-label]')
     expect(sections.map((section) => section.find('h3').text())).toEqual([
       'Local repositories',
-      'Configuration'
+      'Configuration',
+      'Updates'
     ])
     const repos = sections[0]!
     expect(repos.find('p.settings-hint').text()).toMatch(
@@ -85,6 +87,29 @@ describe('GeneralSettings', () => {
       localReposPaths: ['/home/me/code', '${HOME}/work']
     })
     expect(wrapper.text()).toContain('Saved.')
+  })
+
+  it('saves the update check frequency, empty meaning never', async () => {
+    const wrapper = mount(GeneralSettings)
+    await settle()
+    const input = wrapper.find('input[aria-label="Update check frequency"]')
+    expect((input.element as HTMLInputElement).value).toBe('12')
+
+    await input.setValue('24')
+    await settle()
+    expect(api.saveGeneralSettings).toHaveBeenLastCalledWith({ updateCheckHours: 24 })
+    await input.setValue('')
+    await settle()
+    expect(api.saveGeneralSettings).toHaveBeenLastCalledWith({ updateCheckHours: null })
+  })
+
+  it('does not save a frequency out of range', async () => {
+    const wrapper = mount(GeneralSettings)
+    await settle()
+    await wrapper.find('input[aria-label="Update check frequency"]').setValue('0')
+    await settle()
+    expect(api.saveGeneralSettings).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('from 1 to 168')
   })
 
   it('does not save a relative path, and says so', async () => {

@@ -74,3 +74,18 @@ describe('UpdatePanel', () => {
     expect(wrapper.find('a').attributes('href')).toBe(available.releaseUrl)
   })
 })
+
+describe('UpdatePanel with a release already found', () => {
+  it('shows it without checking', async () => {
+    const checkForUpdate = vi.fn()
+    ;(window as unknown as { api: unknown }).api = {
+      checkForUpdate,
+      getAvailableUpdate: async () => available,
+      onUpdateProgress: () => () => {}
+    }
+    const wrapper = mount(UpdatePanel)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Version 0.3.0 is available.')
+    expect(checkForUpdate).not.toHaveBeenCalled()
+  })
+})

@@ -86,10 +86,11 @@ A search of this page is not saved: the pull requests the Repos page uses come f
 
 ### Settings: General
 
-**Settings → General** tells Grepo where your repositories are and where it keeps its own files. It has two sections:
+**Settings → General** tells Grepo where your repositories are and where it keeps its own files. It has three sections:
 
 - **Local repositories**: the folders inspected recursively (up to three folders deep) to identify the git repositories of this computer. Add several with **Add a path**; the **Refresh** button inspects them again, to run whenever you clone or remove a repository. Narrowing the paths to the folder holding your repositories makes the inspection faster.
 - **Configuration**: the local configuration path, the folder where Grepo saves its settings, rules, views and presets. Choosing another folder copies the existing files there.
+- **Updates**: **Check for new releases every (hours)**, how often Grepo asks GitHub for a [new release](#about) in the background: 12 by default, from 1 to 168; empty means never. It also checks when it starts.
 
 ![Settings → General](./images/settings-general.png)
 
@@ -217,7 +218,7 @@ The application with the **Nord Polar Night** theme:
 
 The **About** entry, after Settings in the sidebar, shows the application's name and version.
 
-**Check for updates** asks GitHub whether a newer release exists (only when you click it). When there is one:
+**Check for updates** asks GitHub whether a newer release exists. Grepo also checks by itself, when it starts and then every 12 hours (see [Settings → General](#settings-general)). While a newer release is known, an **update** tag follows **About** in the sidebar, and the page shows the release without asking again. When there is one:
 
 - the **Linux AppImage** and the **Windows installed app** offer **Update and restart**: the release is downloaded, installed over the current version, and Grepo starts again. Your settings are kept. The AppImage must be in a folder you can write to;
 - other builds (the Windows portable executable, a build from the sources) can't replace themselves: use **See the release** to download the new version.

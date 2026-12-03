@@ -66,6 +66,15 @@ const api: IpcApi = {
   loginToGithub: (token) => ipcRenderer.invoke(IpcChannel.LoginToGithub, token),
   logoutFromGithub: () => ipcRenderer.invoke(IpcChannel.LogoutFromGithub),
   checkForUpdate: () => ipcRenderer.invoke(IpcChannel.CheckForUpdate),
+  getAvailableUpdate: () => ipcRenderer.invoke(IpcChannel.GetAvailableUpdate),
+  onAvailableUpdateChanged: (listener) => {
+    const handler = (_event: unknown, update: Parameters<typeof listener>[0]): void =>
+      listener(update)
+    ipcRenderer.on(IpcEvent.AvailableUpdateChanged, handler)
+    return () => {
+      ipcRenderer.removeListener(IpcEvent.AvailableUpdateChanged, handler)
+    }
+  },
   installUpdate: () => ipcRenderer.invoke(IpcChannel.InstallUpdate),
   onUpdateProgress: (listener) => {
     const handler = (_event: unknown, percent: number): void => listener(percent)

@@ -9,15 +9,18 @@
 /** The answer of a check for a new release. */
 export type UpdateCheck =
   | { status: 'up-to-date'; latestVersion: string }
-  | {
-      status: 'available'
-      latestVersion: string
-      /** The release's page, to download it by hand. */
-      releaseUrl: string
-      /** Whether the app can replace itself with that release. */
-      canInstall: boolean
-    }
+  | AvailableUpdate
   | { status: 'error'; message: string }
+
+/** A release newer than the app. */
+export interface AvailableUpdate {
+  status: 'available'
+  latestVersion: string
+  /** The release's page, to download it by hand. */
+  releaseUrl: string
+  /** Whether the app can replace itself with that release. */
+  canInstall: boolean
+}
 
 /**
  * The version a release's tag names (`grepo-v0.3.0`, `v0.3.0`), `null` when it names none.

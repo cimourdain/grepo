@@ -1,14 +1,16 @@
 <!--
-  The General tab of Settings, in two sections:
+  The General tab of Settings, in three sections:
 
   - Local repositories: what the paths are (inspected recursively to identify the git repositories
     of this computer), the form with the paths (one or several folders; default `${HOME}`;
     `~`, `$HOME` and `${HOME}` are understood), then the Refresh button inspecting them to update
     the repositories the Repos page lists;
   - Configuration: the local configuration path (where the app keeps its settings, presets and
-    inspected repositories; default `${HOME}/.config/grepo`).
+    inspected repositories; default `${HOME}/.config/grepo`);
+  - Updates: how many hours between two background checks for a new release (default 12; empty:
+    never).
 
-  There is no Save button: the repositories paths are saved by themselves once valid (at least
+  There is no Save button: the frequency and the repositories paths are saved by themselves once valid (at least
   one, each absolute), after a short pause; the configuration path is saved when its field is left
   or Enter is pressed (not at each key: saving moves the configuration, copying its files to the
   new folder).
@@ -88,13 +90,43 @@
       </label>
       <AutoSaveStatusLine :status="configStatus" :message="configMessage" />
     </section>
+
+    <section class="settings-tab" aria-label="Updates">
+      <h3>Updates</h3>
+      <label class="settings-field">
+        <span>Check for new releases every (hours)</span>
+        <input
+          v-model="updateCheckHours"
+          type="number"
+          :min="UPDATE_CHECK_HOURS_RANGE.min"
+          :max="UPDATE_CHECK_HOURS_RANGE.max"
+          step="1"
+          placeholder="Empty: no automatic check"
+          aria-label="Update check frequency"
+        />
+        <small class="settings-hint">
+          Default: <code>{{ DEFAULT_UPDATE_CHECK_HOURS }}</code>. Empty: releases are only checked
+          from the About page.
+        </small>
+      </label>
+      <AutoSaveStatusLine
+        :status="updatesAutoSave.status.value"
+        :message="updatesAutoSave.message.value"
+      />
+    </section>
   </section>
 </template>
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 
-import { expandPath, isAbsolutePath } from '../../../../shared/app-settings'
+import {
+  DEFAULT_UPDATE_CHECK_HOURS,
+  expandPath,
+  isAbsolutePath,
+  UPDATE_CHECK_HOURS_RANGE,
+  validateUpdateCheckHours
+} from '../../../../shared/app-settings'
 import type { IpcApi } from '../../../../shared/ipc-contract'
 import { useAutoSave, type AutoSaveStatus } from '../../settings/use-auto-save'
 import AutoSaveStatusLine from './AutoSaveStatus.vue'
@@ -131,6 +163,18 @@ const reposAutoSave = useAutoSave({
   save: async (paths) => api?.saveGeneralSettings({ localReposPaths: paths }) ?? { success: true }
 })
 
+/** The frequency as typed: a number, or empty. */
+const updateCheckHours = ref<number | string>('')
+
+const updatesAutoSave = useAutoSave({
+  source: () => ({
+    hours: updateCheckHours.value === '' ? null : Number(updateCheckHours.value)
+  }),
+  validate: ({ hours }) => validateUpdateCheckHours(hours),
+  save: async ({ hours }) =>
+    api?.saveGeneralSettings({ updateCheckHours: hours }) ?? { success: true }
+})
+
 onMounted(async () => {
   if (!api) return
   try {
@@ -141,6 +185,8 @@ onMounted(async () => {
     defaults.configPath = settings.defaultConfigPath
     defaults.reposPath = settings.defaultLocalReposPath
     reposAutoSave.markSaved()
+    updateCheckHours.value = settings.updateCheckHours ?? ''
+    updatesAutoSave.markSaved()
   } catch {
     configStatus.value = 'error'
     configMessage.value = 'The settings couldn’t be read.'
@@ -202,6 +248,16 @@ async function refreshRepositories(): Promise<void> {
 
 <style src="./settings-form.css"></style>
 <style scoped>
+/* Like the other fields: the shared form style covers text and password inputs only. */
+.settings-field input[type='number'] {
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: ui-monospace, monospace;
+}
+
 .path-list {
   display: flex;
   flex-direction: column;

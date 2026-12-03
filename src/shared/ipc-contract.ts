@@ -4,7 +4,7 @@
  * for both sides.
  */
 import type { AppSettingsView, ColorTheme } from './app-settings'
-import type { UpdateCheck } from './app-update'
+import type { AvailableUpdate, UpdateCheck } from './app-update'
 import type {
   CloneResult,
   GithubOrgsResult,
@@ -65,6 +65,7 @@ export const IpcChannel = {
   LoginToGithub: 'github:login',
   LogoutFromGithub: 'github:logout',
   CheckForUpdate: 'update:check',
+  GetAvailableUpdate: 'update:get-available',
   InstallUpdate: 'update:install'
 } as const
 
@@ -74,7 +75,9 @@ export const IpcEvent = {
   /** The main process asks the page to go to an address (a notification was clicked). */
   Navigate: 'app:navigate',
   /** The percentage of the update downloaded. */
-  UpdateProgress: 'update:progress'
+  UpdateProgress: 'update:progress',
+  /** The known newer release changed (`null`: none). */
+  AvailableUpdateChanged: 'update:available-changed'
 } as const
 
 /** An action of the window's title bar. */
@@ -114,6 +117,8 @@ export interface GeneralSettingsRequest {
   configPath?: string
   /** The new local repositories paths; absent: unchanged. */
   localReposPaths?: string[]
+  /** The new frequency of the release checks, `null` for never; absent: unchanged. */
+  updateCheckHours?: number | null
 }
 
 /** What a preset's sidebar line can be changed to. */
@@ -195,6 +200,10 @@ export interface IpcApi {
   logoutFromGithub: () => Promise<void>
   /** Asks GitHub whether a newer release exists. */
   checkForUpdate: () => Promise<UpdateCheck>
+  /** The newer release the last check found, `null` when none; no network. */
+  getAvailableUpdate: () => Promise<AvailableUpdate | null>
+  /** Follows the known newer release changing; returns what stops following. */
+  onAvailableUpdateChanged: (listener: (update: AvailableUpdate | null) => void) => () => void
   /** Downloads the latest release and restarts into it; only answers when it could not. */
   installUpdate: () => Promise<Outcome>
   /** Follows the download of an update; returns what stops following. */

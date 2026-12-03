@@ -1,14 +1,22 @@
 /**
  * The app's new releases: asks GitHub for the latest one, and installs it where the app can replace
  * itself (the Linux AppImage and the Windows installed app, through electron-updater). Elsewhere the
- * release is downloaded by hand. The network and the installer are injected.
+ * release is downloaded by hand. Checks also run in the background at a set frequency. The newer
+ * release the last successful check found is kept (in memory) and reported when it changes. The
+ * network, the installer and the clock are injected.
  *
  * @example
  * const updates = new AppUpdates({ currentVersion: '0.2.0', canInstall: true, fetch, installer })
+ * updates.schedule(12) // checks now, then every 12 hours
  * await updates.check()
  * await updates.install()
  */
-import { isNewerVersion, versionOfTag, type UpdateCheck } from '../../shared/app-update'
+import {
+  isNewerVersion,
+  versionOfTag,
+  type AvailableUpdate,
+  type UpdateCheck
+} from '../../shared/app-update'
 import type { Outcome } from '../../shared/ipc-contract'
 
 /** The repository publishing the releases (`publish` in `electron-builder.yml`). */
@@ -32,6 +40,10 @@ export interface AppUpdatesOptions {
   canInstall: boolean
   fetch: typeof fetch
   installer: UpdateInstaller
+  /** Told when the known newer release changes (`null`: there is none anymore). */
+  onAvailableChange?: (update: AvailableUpdate | null) => void
+  setInterval?: (callback: () => void, ms: number) => unknown
+  clearInterval?: (timer: unknown) => void
 }
 
 /**
@@ -67,11 +79,54 @@ function reason(error: unknown): string {
 export class AppUpdates {
   private installing: Promise<Outcome> | null = null
 
+  private timer: unknown = null
+  private found: AvailableUpdate | null = null
+
   /** @param options - the version, what this build can do, and the injected system pieces. */
   constructor(private readonly options: AppUpdatesOptions) {}
 
-  /** Asks GitHub for the latest release. */
+  /** The newer release the last successful check found, `null` when none. */
+  available(): AvailableUpdate | null {
+    return this.found
+  }
+
+  /**
+   * Starts, restarts or stops the background checks. When there is a frequency, a check runs right
+   * away too.
+   *
+   * @param hours - the hours between two checks; `null`: never.
+   */
+  schedule(hours: number | null): void {
+    if (this.timer !== null) {
+      const clear =
+        this.options.clearInterval ?? ((timer) => clearInterval(timer as NodeJS.Timeout))
+      clear(this.timer)
+      this.timer = null
+    }
+    if (hours === null) return
+    const set = this.options.setInterval ?? ((callback, ms) => setInterval(callback, ms))
+    this.timer = set(() => void this.check(), hours * 3_600_000)
+    ;(this.timer as { unref?: () => void } | null)?.unref?.()
+    void this.check()
+  }
+
+  /** Asks GitHub for the latest release, and remembers it when it is newer. */
   async check(): Promise<UpdateCheck> {
+    const result = await this.ask()
+    // A failed check says nothing: what was found before is kept.
+    if (result.status !== 'error') this.remember(result.status === 'available' ? result : null)
+    return result
+  }
+
+  /** @param found - the newer release, `null` when there is none. */
+  private remember(found: AvailableUpdate | null): void {
+    if (found?.latestVersion === this.found?.latestVersion) return
+    this.found = found
+    this.options.onAvailableChange?.(found)
+  }
+
+  /** Asks GitHub for the latest release. */
+  private async ask(): Promise<UpdateCheck> {
     try {
       const response = await this.options.fetch(
         `https://api.github.com/repos/${REPOSITORY}/releases/latest`,

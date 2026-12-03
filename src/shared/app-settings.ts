@@ -35,6 +35,27 @@ export interface AppSettings {
   colorTheme: ColorTheme
   /** Where the local repositories are (one or several folders), scanned by the Refresh button. */
   localReposPaths: string[]
+  /** How often new releases are looked for (hours); `null`: never. */
+  updateCheckHours: number | null
+}
+
+/** How often new releases are looked for when never set (hours). */
+export const DEFAULT_UPDATE_CHECK_HOURS = 12
+
+/** The limits of that frequency (hours): a week at most, which a timer can still wait. */
+export const UPDATE_CHECK_HOURS_RANGE = { min: 1, max: 168 } as const
+
+/**
+ * Checks a frequency of the release checks before it is saved.
+ *
+ * @param hours - the value (untrusted); `null` means never.
+ * @returns what is wrong, empty when it is valid.
+ */
+export function validateUpdateCheckHours(hours: unknown): string {
+  const { min, max } = UPDATE_CHECK_HOURS_RANGE
+  const valid =
+    hours === null || (Number.isInteger(hours) && Number(hours) >= min && Number(hours) <= max)
+  return valid ? '' : `the frequency is a whole number of hours from ${min} to ${max}, or empty.`
 }
 
 /** What the settings page shows: the saved settings, and where the configuration lives. */

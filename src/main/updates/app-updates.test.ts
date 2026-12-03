@@ -89,3 +89,54 @@ describe('AppUpdates.install', () => {
     expect(installer.download).not.toHaveBeenCalled()
   })
 })
+
+describe('AppUpdates background checks', () => {
+  /** Updates whose GitHub answers the next of `tags` (`null`: a failure), with a fake clock. */
+  function scheduled(tags: (string | null)[]): {
+    subject: AppUpdates
+    onAvailableChange: ReturnType<typeof vi.fn>
+    setInterval: ReturnType<typeof vi.fn>
+    clearInterval: ReturnType<typeof vi.fn>
+  } {
+    const onAvailableChange = vi.fn()
+    const setInterval = vi.fn(() => 'timer')
+    const clearInterval = vi.fn()
+    const fetch = vi.fn(async () => {
+      const tag = tags.shift()
+      return new Response(JSON.stringify({ tag_name: tag }), { status: tag ? 200 : 500 })
+    })
+    const subject = updates({}, { fetch, onAvailableChange, setInterval, clearInterval })
+    return { subject, onAvailableChange, setInterval, clearInterval }
+  }
+
+  it('checks at once, then at the frequency, and stops when there is none', async () => {
+    const { subject, onAvailableChange, setInterval, clearInterval } = scheduled(['v0.3.0'])
+    subject.schedule(12)
+    expect(setInterval).toHaveBeenCalledWith(expect.any(Function), 12 * 3_600_000)
+    await vi.waitFor(() => expect(subject.available()?.latestVersion).toBe('0.3.0'))
+    expect(onAvailableChange).toHaveBeenCalledTimes(1)
+
+    subject.schedule(null)
+    expect(clearInterval).toHaveBeenCalledWith('timer')
+    expect(setInterval).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not check without a frequency', () => {
+    const { subject, setInterval } = scheduled([])
+    subject.schedule(null)
+    expect(setInterval).not.toHaveBeenCalled()
+  })
+
+  it('reports only changes, keeping the release found when a check fails', async () => {
+    const { subject, onAvailableChange } = scheduled(['v0.3.0', 'v0.3.0', null, 'v0.2.0'])
+    await subject.check()
+    await subject.check()
+    await subject.check()
+    expect(subject.available()?.latestVersion).toBe('0.3.0')
+    expect(onAvailableChange).toHaveBeenCalledTimes(1)
+
+    await subject.check()
+    expect(subject.available()).toBeNull()
+    expect(onAvailableChange).toHaveBeenLastCalledWith(null)
+  })
+})
