@@ -17,7 +17,7 @@ The rules are those of `@commitlint/config-conventional` (`commitlint.config.cjs
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`, in parallel jobs: lint (ESLint and Markdown lint), type check, tests, and the Linux build (`pnpm build:linux`, on an Ubuntu runner) and the Windows build (`pnpm build:win`, on a Windows runner: electron-builder's NSIS target needs Wine to build from Linux), whose files are kept as a workflow artifact for seven days to try them; nothing is published). A pull request from a release-please branch skips them: it only bumps the version and the changelog.
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`, in parallel jobs: lint (ESLint and Markdown lint), type check, tests, and the Linux build (`pnpm build:linux`, on an Ubuntu runner), the macOS build (`pnpm build:mac`, on a macOS runner) and the Windows build (`pnpm build:win`, on a Windows runner: electron-builder's NSIS target needs Wine to build from Linux), whose files are kept as a workflow artifact for seven days to try them; nothing is published). A pull request from a release-please branch skips them: it only bumps the version and the changelog.
 
 ## Releases
 
@@ -25,9 +25,9 @@ The rules are those of `@commitlint/config-conventional` (`commitlint.config.cjs
 
 1. On every push to `main`, it opens (or updates) a **release pull request** that bumps the version in `package.json` and writes the `CHANGELOG.md` entry from the Conventional Commits since the last release.
 2. Merging that pull request tags `v<version>` and creates the GitHub release.
-3. The same workflow then builds the Linux AppImage and the Windows installer and portable executable from the tag and attaches them to the release (`Grepo-<version>.AppImage`, `Grepo-Setup-<version>.exe`, `Grepo-<version>-portable.exe`). It does it itself, as a release created with the default token doesn't trigger other workflows.
+3. The same workflow then builds the Linux AppImage, the Windows installer and portable executable and the macOS disk images from the tag and attaches them to the release (`Grepo-<version>.AppImage`, `Grepo-Setup-<version>.exe`, `Grepo-<version>-portable.exe`, `Grepo-<version>-arm64.dmg`, `Grepo-<version>-x64.dmg`). It does it itself, as a release created with the default token doesn't trigger other workflows.
 
-Never edit the version or `CHANGELOG.md` by hand. The packages are unsigned.
+Never edit the version or `CHANGELOG.md` by hand. The packages are unsigned (the macOS app is signed ad hoc and not notarized).
 
 ## Documentation
 

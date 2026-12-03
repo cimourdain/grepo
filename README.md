@@ -1,6 +1,6 @@
 # Grepo
 
-Desktop app (Electron, Vue 3, TypeScript) to manage the local repositories of a workspace: browse them as a grid, filter them with regular expressions, and open them on GitHub, CircleCI and VS Code, one at a time or many at once.
+Desktop app for Linux, Windows and macOS (Electron, Vue 3, TypeScript) to manage the local repositories of a workspace: browse them as a grid, filter them with regular expressions, and open them on GitHub, CircleCI and VS Code, one at a time or many at once.
 
 ![The Repos page, with mock data](docs/en/guide/images/repos-grid.png)
 

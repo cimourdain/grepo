@@ -23,6 +23,8 @@
 #   make run-build-linux  # build the AppImage, then run it detached from the terminal
 #   make build-win        # build the Windows installer and portable exe (pnpm build:win)
 #   make run-build-win    # build them, then run the portable exe (on Windows only)
+#   make build-mac        # build the macOS disk images (pnpm build:mac, on macOS only)
+#   make run-build-mac    # build them, then run the app (on macOS only)
 #   make build-docs       # build the documentation site (fails on a dead link)
 #   make run-build-docs   # build the documentation site, then serve the built site
 
@@ -39,6 +41,8 @@ APP_VERSION := $(shell sed -nE 's/^[[:space:]]*"version":[[:space:]]*"([^"]+)".*
 APPIMAGE_PATH := dist/Grepo-$(APP_VERSION).AppImage
 # The portable executable `pnpm build:win` makes.
 PORTABLE_EXE_PATH := dist/Grepo-$(APP_VERSION)-portable.exe
+# The app `pnpm build:mac` leaves unpacked for this Mac's processor (Apple Silicon or Intel).
+MAC_APP_PATH := dist/$(if $(filter arm64,$(shell uname -m)),mac-arm64,mac)/Grepo.app
 
 # Where nvm is installed; respects an already-exported $NVM_DIR (e.g. a
 # non-default install location) and falls back to the conventional path.
@@ -63,7 +67,7 @@ NVM_USE := . $(NVM_DIR)/nvm.sh && nvm use $(NODE_VERSION) >/dev/null && PATH="$$
 # parser, ignoring the usual FONTCONFIG_FILE/FONTCONFIG_PATH overrides.
 FILTER_FONTCONFIG_WARNINGS := 2> >(grep -v '^Fontconfig warning:' >&2)
 
-.PHONY: install tests lint typecheck run-dev docs-dev build-system-unpacked build-linux run-build-linux build-win run-build-win build-docs run-build-docs
+.PHONY: install tests lint typecheck run-dev docs-dev build-system-unpacked build-linux run-build-linux build-win run-build-win build-mac run-build-mac build-docs run-build-docs
 
 install:
 	$(NVM_USE) && pnpm install
@@ -96,7 +100,8 @@ docs-dev:
 ## Build and run the builds targets
 
 # An unpacked app for the system running make (`dist/linux-unpacked/` on Linux,
-# `dist/win-unpacked/` on Windows), not an installable package.
+# `dist/win-unpacked/` on Windows, `dist/mac-arm64/` or `dist/mac/` on macOS), not an installable
+# package.
 build-system-unpacked:
 	$(NVM_USE) && pnpm build
 
@@ -124,6 +129,20 @@ run-build-win:
 	@$(MAKE) --no-print-directory build-win
 	@cmd.exe //c start "" "$(subst /,\,$(PORTABLE_EXE_PATH))"
 	@echo "Grepo started from $(PORTABLE_EXE_PATH): this terminal can be closed."
+
+# The macOS disk images for Apple Silicon and Intel, `dist/Grepo-<version>-arm64.dmg` and
+# `dist/Grepo-<version>-x64.dmg`. Only on macOS: they need its `codesign` and `hdiutil` tools. The CI
+# builds them on a macOS runner.
+build-mac:
+	@if [ "$$(uname -s)" != "Darwin" ]; then echo "build-mac only works on macOS."; exit 1; fi
+	$(NVM_USE) && pnpm build:mac
+
+# Builds the disk images, then starts the app built for this Mac, detached from the terminal.
+run-build-mac:
+	@if [ "$$(uname -s)" != "Darwin" ]; then echo "run-build-mac only works on macOS."; exit 1; fi
+	@$(MAKE) --no-print-directory build-mac
+	@env -u ELECTRON_RUN_AS_NODE open $(MAC_APP_PATH)
+	@echo "Grepo started from $(MAC_APP_PATH): this terminal can be closed."
 
 # The documentation site, built into docs/.vitepress/dist (a dead link fails the build).
 build-docs:

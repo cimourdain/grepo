@@ -1,6 +1,6 @@
 # Grepo features
 
-What Grepo does, page by page. To install it and set it up, see the [user guide](./index.md).
+What Grepo does, page by page. It runs on Linux, Windows and macOS. To install it and set it up, see the [user guide](./index.md).
 
 ## Repos
 

@@ -1,5 +1,6 @@
-# Checks the code: ESLint and the Markdown lint, the type check, the test suite, and the Linux and
-# Windows builds (`pnpm build:linux`, `pnpm build:win`: type check, bundle and electron-builder),
+# Checks the code: ESLint and the Markdown lint, the type check, the test suite, and the Linux,
+# Windows and macOS builds (`pnpm build:linux`, `build:win`, `build:mac`: type check, bundle and
+# electron-builder),
 # so a change that breaks one of them is caught before merging. The jobs run in parallel. The built
 # files are kept as a workflow artifact for a few days to try them; they are never published (the
 # release workflow does that).
@@ -104,4 +105,23 @@ jobs:
           path: |
             dist/Grepo-Setup-*.exe
             dist/Grepo-*-portable.exe
+          retention-days: 7
+
+  # Built on a macOS runner: the disk images need macOS's own tools.
+  build-mac:
+    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-build
+
+      - name: Build the disk images
+        run: pnpm build:mac
+
+      - name: Keep the disk images
+        uses: actions/upload-artifact@v4
+        with:
+          name: grepo-macos
+          path: dist/Grepo-*.dmg
           retention-days: 7
