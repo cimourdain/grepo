@@ -11,7 +11,12 @@ import { join } from 'node:path'
 
 import { BrowserWindow, dialog, ipcMain } from 'electron'
 
-import { expandPath, isAbsolutePath, parseColorTheme } from '../../shared/app-settings'
+import {
+  expandPath,
+  isAbsolutePath,
+  parseColorTheme,
+  validateUpdateCheckHours
+} from '../../shared/app-settings'
 import { enabledTeams } from '../../shared/github-orgs'
 import { parseQuery, type FoundPullRequest } from '../../shared/github-pull-requests'
 import { IpcChannel, IpcEvent, type GeneralSettingsRequest } from '../../shared/ipc-contract'
@@ -100,7 +105,12 @@ export function registerIpcHandlers(services: Services): void {
     if (window) applyWindowControl(window, control)
   })
 
+  /** Starts or restarts the background release checks from the saved frequency. */
+  const scheduleUpdateChecks = (): void =>
+    services.updates.schedule(settings.read().updateCheckHours)
+  scheduleUpdateChecks()
   ipcMain.handle(IpcChannel.CheckForUpdate, () => services.updates.check())
+  ipcMain.handle(IpcChannel.GetAvailableUpdate, () => services.updates.available())
   // No argument: the page only asks, what is installed is the latest release.
   ipcMain.handle(IpcChannel.InstallUpdate, (event) =>
     services.updates.install((percent) => {
@@ -123,6 +133,12 @@ export function registerIpcHandlers(services: Services): void {
         if (relative) throw new Error(`“${relative}” is not an absolute path.`)
         settings.write({ localReposPaths: cleaned })
       }
+      const hours = request?.updateCheckHours
+      if (hours !== undefined) {
+        const problem = validateUpdateCheckHours(hours)
+        if (problem !== '') throw new Error(`Not saved: ${problem}`)
+        settings.write({ updateCheckHours: hours })
+      }
       const configPath = request?.configPath
       if (configPath !== undefined) {
         if (typeof configPath !== 'string') throw new Error('The settings were not understood.')
@@ -130,6 +146,8 @@ export function registerIpcHandlers(services: Services): void {
         // The settings above are copied with the other files if the folder changes.
         if (typed !== '' && expandPath(typed, home) !== location.current()) location.change(typed)
       }
+      // Another configuration folder may hold another frequency.
+      if (hours !== undefined || configPath !== undefined) scheduleUpdateChecks()
       return { success: true }
     } catch (error) {
       return { success: false, message: error instanceof Error ? error.message : String(error) }

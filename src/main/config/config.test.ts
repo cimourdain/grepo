@@ -61,7 +61,8 @@ describe('SettingsStore', () => {
     store.write({ localReposPaths: ['~/code', '/srv/more'] })
     expect(store.read()).toEqual({
       colorTheme: 'nord-frost',
-      localReposPaths: ['~/code', '/srv/more']
+      localReposPaths: ['~/code', '/srv/more'],
+      updateCheckHours: 12
     })
     expect(store.expandedLocalReposPaths()).toEqual([join(home, 'code'), '/srv/more'])
   })
@@ -72,6 +73,14 @@ describe('SettingsStore', () => {
     expect(new SettingsStore(location, home).read().localReposPaths).toEqual(['/old/path'])
     writeFileSync(location.file('settings.json'), '{"localReposPaths":["", "/a", "/a", " /b "]}')
     expect(new SettingsStore(location, home).read().localReposPaths).toEqual(['/a', '/b'])
+  })
+
+  it('keeps a frequency of never, and defaults an unknown one to 12 hours', () => {
+    const store = new SettingsStore(location, home)
+    store.write({ updateCheckHours: null })
+    expect(store.read().updateCheckHours).toBeNull()
+    writeFileSync(location.file('settings.json'), '{"updateCheckHours":0}')
+    expect(store.read().updateCheckHours).toBe(12)
   })
 
   it('ignores an unknown saved theme', () => {

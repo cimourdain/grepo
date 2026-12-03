@@ -5,9 +5,14 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import AppSidebar from './AppSidebar.vue'
 
 /** Mounts the sidebar at an address. */
-async function sidebarAt(path: string, loggedIn = false): Promise<ReturnType<typeof mount>> {
+async function sidebarAt(
+  path: string,
+  loggedIn = false,
+  updates: Record<string, unknown> = {}
+): Promise<ReturnType<typeof mount>> {
   ;(window as unknown as { api: unknown }).api = {
-    getGithubLogin: async () => ({ loggedIn })
+    getGithubLogin: async () => ({ loggedIn }),
+    ...updates
   }
   const stub = { template: '<div />' }
   const router = createRouter({
@@ -37,6 +42,26 @@ describe('AppSidebar', () => {
         .map((a) => a.attributes('href'))
     ).toEqual(['/settings', '/about'])
     expect(wrapper.find('a[href="/about"] svg').exists()).toBe(true)
+  })
+
+  it('tags About with "update" while a newer release is known', async () => {
+    let change: (update: unknown) => void = () => {}
+    const wrapper = await sidebarAt('/repos', false, {
+      getAvailableUpdate: async () => null,
+      onAvailableUpdateChanged: (listener: typeof change) => {
+        change = listener
+        return () => {}
+      }
+    })
+    expect(wrapper.find('.sidebar-tag').exists()).toBe(false)
+
+    change({ status: 'available', latestVersion: '0.3.0' })
+    await flushPromises()
+    expect(wrapper.find('a[href="/about"] .sidebar-tag').text()).toBe('update')
+
+    change(null)
+    await flushPromises()
+    expect(wrapper.find('.sidebar-tag').exists()).toBe(false)
   })
 
   it('highlights the current entry', async () => {

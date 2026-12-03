@@ -198,7 +198,12 @@ void app.whenReady().then(() => {
       currentVersion: app.getVersion(),
       canInstall: canSelfInstall(process.platform, process.env, app.isPackaged),
       fetch: (input, init) => fetch(input, init),
-      installer: electronInstaller(() => autoUpdater)
+      installer: electronInstaller(() => autoUpdater),
+      onAvailableChange: (update) => {
+        for (const window of BrowserWindow.getAllWindows()) {
+          window.webContents.send(IpcEvent.AvailableUpdateChanged, update)
+        }
+      }
     }),
     actionEnvironment: {
       openUrl: (url) => shell.openExternal(url),

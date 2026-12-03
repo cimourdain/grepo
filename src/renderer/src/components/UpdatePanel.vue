@@ -1,5 +1,6 @@
 <!--
-  The About page's updates: a button checks GitHub for a newer release. When there is one, a button
+  The About page's updates: a button checks GitHub for a newer release (one a background check
+  already found shows right away). When there is one, a button
   downloads it and restarts the app into it, showing the percentage downloaded; a build that cannot
   replace itself links to the release's page instead (as does a failed update). Outside the desktop
   app (no `window.api`), nothing shows.
@@ -40,10 +41,11 @@
 </template>
 
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 
 import type { UpdateCheck } from '../../../shared/app-update'
 import type { IpcApi } from '../../../shared/ipc-contract'
+import { useAvailableUpdate } from '../updates/use-available-update'
 
 /** The main-process API, absent outside the desktop app. */
 const api: IpcApi | undefined = (window as { api?: IpcApi }).api
@@ -54,6 +56,11 @@ const installing = ref(false)
 const percent = ref(0)
 /** Why the last update failed. */
 const failure = ref('')
+
+// What the background checks find shows without asking again.
+watch(useAvailableUpdate(), (update) => {
+  if (update && !checking.value && !installing.value) result.value = update
+})
 
 const stopFollowing = api?.onUpdateProgress?.((value) => {
   percent.value = value
