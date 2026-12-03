@@ -19,6 +19,7 @@ import {
 import { IpcEvent } from '../shared/ipc-contract'
 import { loadWindowIcon } from './desktop/app-icon'
 import { createTray, installDesktopIntegration } from './desktop/desktop-integration'
+import { guiPath } from './desktop/gui-path'
 import { ConfigLocation, LEGACY_APP_NAME, migrateLegacyConfig } from './config/config-location'
 import { SettingsStore } from './config/settings-store'
 import { GithubRepositoriesStore } from './github/github-repositories-store'
@@ -149,6 +150,8 @@ function createWindow(): void {
 
 // The app's data folder is `~/.config/grepo`, the default configuration folder.
 app.setName('grepo')
+// An app started from the macOS Finder doesn't see `code`: see `desktop/gui-path.ts`.
+if (process.platform === 'darwin') process.env.PATH = guiPath(process.platform, process.env.PATH)
 
 void app.whenReady().then(() => {
   electronApp.setAppUserModelId('com.grepo.app')

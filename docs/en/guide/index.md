@@ -4,7 +4,7 @@ Grepo lists the git repositories of your workspace and opens them where you work
 
 ## Installation
 
-Download the installer for your system from the assets of the [latest release](https://github.com/cimourdain/grepo/releases/latest). Nothing is built on your computer. The files aren't signed.
+Download the installer for your system from the assets of the [latest release](https://github.com/cimourdain/grepo/releases/latest). Nothing is built on your computer. The files aren't signed with a developer certificate.
 
 ### Linux
 
@@ -20,6 +20,15 @@ Download the installer for your system from the assets of the [latest release](h
 3. The files aren't signed: Windows SmartScreen may warn about an unknown publisher. Choose **More info → Run anyway**.
 
 Paths can be written in the Windows way (`C:\Sites\repos`, `C:/Sites/repos` or `\\server\share`) or the POSIX way. The Windows build hasn't been tested much yet: if something misbehaves there, please report it.
+
+### macOS
+
+1. Download from the latest release the disk image of your processor: `Grepo-<version>-arm64.dmg` for Apple Silicon (M1 and later), `Grepo-<version>-x64.dmg` for Intel. **Apple menu → About This Mac** tells which one you have.
+2. Open the disk image and drag **Grepo** to the **Applications** folder.
+3. The app isn't notarized by Apple, so macOS blocks its first start. Try to open it, then go to **System Settings → Privacy & Security** and choose **Open Anyway**. If macOS offers no such button, run `xattr -dr com.apple.quarantine /Applications/Grepo.app` in a terminal.
+4. To update, replace the app in **Applications**. Your settings live in `~/Library/Application Support/grepo`: wherever this guide says `~/.config/grepo`, read that folder.
+
+The macOS build hasn't been tested much yet: if something misbehaves there, please report it.
 
 To build Grepo from its source code instead, see [Local usage](../contributing/local-usage.md).
 

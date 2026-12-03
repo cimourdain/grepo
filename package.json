@@ -27,7 +27,8 @@
     "start": "electron-vite preview",
     "build": "pnpm typecheck && electron-vite build && electron-builder --dir",
     "build:linux": "pnpm typecheck && electron-vite build && electron-builder --linux --publish never",
-    "build:win": "pnpm typecheck && electron-vite build && electron-builder --win --publish never"
+    "build:win": "pnpm typecheck && electron-vite build && electron-builder --win --publish never",
+    "build:mac": "pnpm typecheck && electron-vite build && electron-builder --mac --publish never"
   },
   "devDependencies": {
     "@electron-toolkit/eslint-config-ts": "^4.0.0",
