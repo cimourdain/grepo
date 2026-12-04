@@ -17,10 +17,13 @@ import {
   repositoryKeys,
   type FoundPullRequest
 } from '../shared/github-pull-requests'
+import { appDisplayName } from '../shared/app-identity'
 import { IpcEvent } from '../shared/ipc-contract'
-import { loadWindowIcon } from './desktop/app-icon'
+import { loadAppIcon, loadWindowIcon } from './desktop/app-icon'
 import { createTray, installDesktopIntegration } from './desktop/desktop-integration'
+import { appFlavor } from './desktop/app-flavor'
 import { guiPath } from './desktop/gui-path'
+import { linuxWindowClass } from './desktop/linux-desktop-entry'
 import { ConfigLocation, LEGACY_APP_NAME, migrateLegacyConfig } from './config/config-location'
 import { SettingsStore } from './config/settings-store'
 import { GithubRepositoriesStore } from './github/github-repositories-store'
@@ -111,7 +114,7 @@ function notifyNewPullRequests(pullRequests: FoundPullRequest[]): void {
 /** Creates the main window. */
 function createWindow(): void {
   const window = new BrowserWindow({
-    title: 'Grepo',
+    title: appDisplayName(appFlavor()),
     width: 1200,
     height: 800,
     show: false,
@@ -153,6 +156,8 @@ function createWindow(): void {
 
 // The app's data folder is `~/.config/grepo`, the default configuration folder.
 app.setName('grepo')
+// A local build or development run is another application to the Linux desktop than a release.
+if (process.platform === 'linux') app.setDesktopName(`${linuxWindowClass(appFlavor())}.desktop`)
 // An app started from the macOS Finder doesn't see `code`: see `desktop/gui-path.ts`.
 if (process.platform === 'darwin') process.env.PATH = guiPath(process.platform, process.env.PATH)
 
@@ -212,6 +217,8 @@ void app.whenReady().then(() => {
     }
   })
   installDesktopIntegration()
+  // macOS ignores a window's icon: the Dock's is set apart, a build having its bundle's.
+  if (appFlavor() === 'dev') app.dock?.setIcon(loadAppIcon())
   tray = createTray({ onOpen: showWindow, onQuit: () => app.quit() })
   app.on('before-quit', () => tray?.destroy())
   createWindow()

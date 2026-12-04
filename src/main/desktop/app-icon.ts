@@ -1,6 +1,7 @@
 /**
  * The app's icon, read from its files whether the app is packaged or not (`resources/app-icon.png`,
- * inside the asar archive when packaged), as an Electron image.
+ * inside the asar archive when packaged), as an Electron image. A local build and a
+ * development run have their own, `resources/app-icon-local.png` and `app-icon-dev.png`.
  *
  * A window must be given a small enough icon: on Linux, a window given 256 pixels or more ends up
  * with none, so `loadWindowIcon` resizes it.
@@ -13,6 +14,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, nativeImage, type NativeImage } from 'electron'
 
+import { appIconName } from '../../shared/app-identity'
+import { appFlavor } from './app-flavor'
+
 /** The window icon's size. */
 const WINDOW_ICON_SIZE = 128
 
@@ -20,7 +24,8 @@ const WINDOW_ICON_SIZE = 128
 const TRAY_ICON_SIZE = 22
 
 /** The icon's file. */
-export const appIconPath = (): string => join(app.getAppPath(), 'resources', 'app-icon.png')
+export const appIconPath = (): string =>
+  join(app.getAppPath(), 'resources', `${appIconName(appFlavor())}.png`)
 
 /** The icon at full size. */
 export function loadAppIcon(): NativeImage {

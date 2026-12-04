@@ -21,6 +21,7 @@ export default defineConfig({
     }
   },
   test: {
+    setupFiles: ['./scripts/test-build-flags.ts'],
     environment: 'happy-dom',
     environmentMatchGlobs: [
       ['src/main/**', 'node'],

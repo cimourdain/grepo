@@ -99,15 +99,20 @@ docs-dev:
 
 ## Build and run the builds targets
 
+# What is built here is a local build, with its own icon and name (see src/shared/app-identity.ts).
+# The CI calls the pnpm scripts, not these targets: it builds releases.
+build-system-unpacked build-linux run-build-linux build-win run-build-win build-mac run-build-mac build-docs run-build-docs: export GREPO_BUILD := local
+LOCAL_PACKAGING := --config electron-builder.local.yml
+
 # An unpacked app for the system running make (`dist/linux-unpacked/` on Linux,
 # `dist/win-unpacked/` on Windows, `dist/mac-arm64/` or `dist/mac/` on macOS), not an installable
 # package.
 build-system-unpacked:
-	$(NVM_USE) && pnpm build
+	$(NVM_USE) && pnpm build $(LOCAL_PACKAGING)
 
 # The Linux AppImage, `dist/Grepo-<version>.AppImage` (run-build-linux also launches it).
 build-linux:
-	$(NVM_USE) && pnpm build:linux
+	$(NVM_USE) && pnpm build:linux $(LOCAL_PACKAGING)
 
 # Runs in its own session (setsid), with no terminal to outlive: closing the terminal leaves
 # the app running, whose logs are in its log file. ELECTRON_RUN_AS_NODE, set in some editors'
@@ -120,7 +125,7 @@ run-build-linux: build-linux
 # `dist/Grepo-<version>-portable.exe`. Built on Windows as is; from Linux, electron-builder's NSIS
 # target needs Wine installed (without it: "wine is required"). The CI builds it on a Windows runner.
 build-win:
-	$(NVM_USE) && pnpm build:win
+	$(NVM_USE) && pnpm build:win $(LOCAL_PACKAGING)
 
 # Builds the Windows packages, then starts the portable executable. Only works on Windows (from a
 # shell such as Git Bash), where `start` opens it detached from the terminal.
@@ -135,7 +140,7 @@ run-build-win:
 # builds them on a macOS runner.
 build-mac:
 	@if [ "$$(uname -s)" != "Darwin" ]; then echo "build-mac only works on macOS."; exit 1; fi
-	$(NVM_USE) && pnpm build:mac
+	$(NVM_USE) && pnpm build:mac $(LOCAL_PACKAGING)
 
 # Builds the disk images, then starts the app built for this Mac, detached from the terminal.
 run-build-mac:

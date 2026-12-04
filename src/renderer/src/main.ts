@@ -8,9 +8,12 @@ import './styles/scrollbars.css'
 import { createApp } from 'vue'
 
 import App from './App.vue'
+import { appName } from './app-identity'
 import { router } from './router'
 import { applySavedTheme, restoreLastTheme } from './themes/apply-theme'
 
+// The window's title follows the page's.
+document.title = appName
 restoreLastTheme()
 createApp(App).use(router).mount('#app')
 void applySavedTheme()

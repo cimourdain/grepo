@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Grepo</title>
+  <!-- A letter G, mirrored (reversed), orange, on a transparent background, centered and 95% of the height. -->
+  <!-- The icon of a development run: app-icon.svg in another color. app-icon-dev.png is rendered from it. -->
+  <g transform="translate(1024,0) scale(-1,1)" fill="none" stroke="#EA580C" stroke-width="190">
+    <path d="M 802.87 250.10 A 391.40 391.40 0 1 0 903.40 512.00"/>
+    <path d="M 512.00 512.00 H 998.40"/>
+  </g>
+</svg>

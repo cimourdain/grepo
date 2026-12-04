@@ -28,6 +28,7 @@ files:
   - '!**/.vscode/*'
   - '!src/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!electron-builder.local.yml'
   - '!{eslint.config.mjs,.markdownlint-cli2.jsonc,.prettierignore,.prettierrc.yaml,README.md}'
   - '!{AGENTS.md,pnpm-lock.yaml,pnpm-workspace.yaml,Makefile}'
   - '!{docs,dist,scripts}/**'

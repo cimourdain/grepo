@@ -5,13 +5,14 @@
 <template>
   <section class="about-page">
     <h2>About</h2>
-    <p class="about-name">Grepo</p>
+    <p class="about-name">{{ appName }}</p>
     <p class="about-version">Version {{ appVersion }}</p>
     <UpdatePanel />
   </section>
 </template>
 
 <script setup lang="ts">
+import { appName } from '../app-identity'
 import UpdatePanel from '../components/UpdatePanel.vue'
 
 const appVersion = __APP_VERSION__
