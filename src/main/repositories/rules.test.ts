@@ -20,12 +20,12 @@ afterEach(() => rmSync(home, { recursive: true, force: true }))
 describe('RulesStore', () => {
   it('saves valid rules and refuses invalid ones', () => {
     const store = new RulesStore(new ConfigLocation(home))
-    expect(store.read()).toEqual({ namingRules: [], branchRules: [], tagRules: [], tagColors: {} })
+    expect(store.read()).toEqual({ namingRules: [], branchRules: [], tagRules: [], tagStyles: {} })
     const rules = {
       namingRules: [{ search: '^a', type: 'text', value: 'B' }],
       branchRules: [{ search: '^feature/', type: 'text', value: 'F/' }],
       tagRules: [{ search: 'x', tags: ['t'], target: 'org' }],
-      tagColors: { t: '#112233' }
+      tagStyles: { t: { background: '#112233' } }
     }
     expect(store.write(rules)).toEqual({ success: true })
     expect(store.read()).toEqual(rules)
@@ -76,7 +76,7 @@ describe('decorateInventory', () => {
           { search: '-web$', tags: ['frontend'], target: 'name' },
           { search: '^feature/', tags: ['wip'], target: 'branch' }
         ],
-        tagColors: {}
+        tagStyles: {}
       },
       new ImageLoader(home),
       () => 'feature/login-form'
@@ -127,7 +127,7 @@ describe('pull requests and the rules', () => {
       { search: '^example/', tags: ['example'], target: 'org-name' as const },
       { search: '^feature/', tags: ['wip'], target: 'branch' as const }
     ],
-    tagColors: {}
+    tagStyles: {}
   }
 
   it('gives each repository its own pull requests, matched ignoring case', () => {

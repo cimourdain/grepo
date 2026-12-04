@@ -4,7 +4,7 @@
     inspecting the local repositories folder;
   - Github: the login to GitHub, to use its API (second tab);
   - Rules: the naming rules (the repository name displayed in the Repos page), the tags rules and
-    the tag colors;
+    the tag styles;
   - View: the view styling configurations of the Repos page (font size, item width) and the
     Repos presets (the sidebar's lines);
   - Theme: the color theme, included or custom;

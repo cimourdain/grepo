@@ -19,7 +19,7 @@ const data: ExchangeData = {
       { search: 'web', tags: ['web'], target: 'name' },
       { search: '/work/', tags: ['work'], target: 'path' }
     ],
-    tagColors: { web: '#336699' }
+    tagStyles: { web: { background: '#336699' } }
   },
   view: {
     views: {

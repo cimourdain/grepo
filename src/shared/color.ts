@@ -1,5 +1,5 @@
 /**
- * Small color helpers shared by the VS Code workspace colors and the tag colors.
+ * Small color helpers shared by the VS Code workspace colors and the tag styles.
  *
  * @example
  * hslToHex(0, 1, 0.5) // '#FF0000'

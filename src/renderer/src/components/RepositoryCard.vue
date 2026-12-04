@@ -92,10 +92,7 @@
         v-for="tag in repository.tags"
         :key="tag"
         class="repository-card-tag"
-        :style="{
-          background: tagColors(tag, tagColorOverrides).background,
-          color: tagColors(tag, tagColorOverrides).foreground
-        }"
+        :style="tagCss(tag, tagStyles)"
       >
         {{ tag }}
       </li>
@@ -158,7 +155,7 @@ import { defaultAttributes, type ViewAttributes } from '../../../shared/repo-vie
 import { ref } from 'vue'
 
 import GitMergeIcon from './icons/GitMergeIcon.vue'
-import { tagColors } from '../../../shared/tag-colors'
+import { tagCss, type TagStyle } from '../../../shared/tag-styles'
 import type { Repository } from '../../../shared/repository'
 import {
   repositoryActionLabels,
@@ -174,7 +171,7 @@ withDefaults(
     /** Which attributes the card shows; all by default. */
     attributes?: ViewAttributes
     /** The colors chosen for tags in Settings, by tag; the others get an automatic color. */
-    tagColorOverrides?: Record<string, string>
+    tagStyles?: Record<string, TagStyle>
     /** The local repositories paths (settings): stripped from the path the card shows. */
     basePaths?: string[]
     /** Whether the user is logged in to GitHub: the pull requests button needs it. */
@@ -182,7 +179,7 @@ withDefaults(
   }>(),
   {
     attributes: () => defaultAttributes(),
-    tagColorOverrides: () => ({}),
+    tagStyles: () => ({}),
     basePaths: () => [],
     githubLoggedIn: false
   }

@@ -36,7 +36,7 @@ beforeEach(() => {
       { path: '/w/web', github: { org: 'example', name: 'web' }, hasCircleci: false }
     ]
   })
-  api.getRepoRules.mockResolvedValue({ tagColors: { backend: '#336699' } })
+  api.getRepoRules.mockResolvedValue({ tagStyles: { backend: { background: '#336699' } } })
   api.getSavedPullRequests.mockResolvedValue({
     query: 'is:pr saved',
     searchedAt: '2026-01-01T10:00:00Z',

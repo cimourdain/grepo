@@ -176,13 +176,13 @@ describe('rules parsing and validation', () => {
         { search: 'c', tags: ['y'], target: 'org-name' },
         { search: 'd', tags: ['z'], target: 'name' }
       ],
-      tagColors: { x: '#ABCDEF' }
+      tagStyles: { x: { background: '#ABCDEF' } }
     })
     expect(parseRepoRules(null)).toEqual({
       namingRules: [],
       branchRules: [],
       tagRules: [],
-      tagColors: {}
+      tagStyles: {}
     })
   })
 
@@ -195,7 +195,7 @@ describe('rules parsing and validation', () => {
       namingRules: [pay],
       branchRules: [],
       tagRules: [{ search: 'x', tags: ['t'], target: 'name' as const }],
-      tagColors: {}
+      tagStyles: {}
     }
     expect(validateRepoRules(ok)).toBe('')
     expect(validateRepoRules({ ...ok, namingRules: [{ ...pay, search: '(' }] })).toMatch(

@@ -9,12 +9,12 @@
  *   "app": "grepo", "format": 1, "exportedAt": "…",
  *   "includesLocalPaths": true,
  *   "localReposPaths": ["/home/me/code"],
- *   "rules": { "namingRules": [], "tagRules": [], "tagColors": {} },
+ *   "rules": { "namingRules": [], "tagRules": [], "tagStyles": {} },
  *   "view": { "views": { "views": [], "defaultId": "default" }, "presets": [] }
  * }
  * ```
  *
- * It holds the local repositories paths, the rules (naming and tags, with the tag colors) and the
+ * It holds the local repositories paths, the rules (naming and tags, with the tag styles) and the
  * settings of the View tab (the view styling configurations and the presets). It holds no secret:
  * the GitHub token is never exported.
  *

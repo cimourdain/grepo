@@ -14,7 +14,8 @@
 
   The rules are saved after a short pause once they are valid (a search query that is a valid
   regular expression, an image chosen, tags given); what keeps them from being saved is said under
-  the rules. The Repos page then shows the new names, tags and tag colors at once.
+  the rules. The Repos page then shows the new names, tags and tag styles at once.
+  Each tag of a tag rule has a button styling it (`TagStyleDialog`).
 -->
 <template>
   <section class="settings-tab">
@@ -251,35 +252,16 @@
               spellcheck="false"
               :aria-label="`Tag rule ${index + 1} tags`"
             />
-            <span
-              v-for="tag in splitTags(rule.tags)"
-              :key="tag"
-              class="tag-color"
-              :title="`Color of the tag ${tag}`"
-            >
-              <span
-                class="tag-color-chip"
-                :style="{
-                  background: tagColors(tag, tagColorDrafts).background,
-                  color: tagColors(tag, tagColorDrafts).foreground
-                }"
-                >{{ tag }}</span
-              >
-              <input
-                type="color"
-                :value="tagColors(tag, tagColorDrafts).background.toLowerCase()"
-                :aria-label="`Color of the tag ${tag}`"
-                @input="
-                  tagColorDrafts[tag] = ($event.target as HTMLInputElement).value.toUpperCase()
-                "
-              />
+            <span v-for="tag in splitTags(rule.tags)" :key="tag" class="tag-color">
+              <span class="tag-color-chip" :style="tagCss(tag, tagStyleDrafts)">{{ tag }}</span>
               <button
-                v-if="tag in tagColorDrafts"
                 type="button"
-                :aria-label="`Automatic color for ${tag}`"
-                @click="delete tagColorDrafts[tag]"
+                class="tag-style-button"
+                :aria-label="`Style of the tag ${tag}`"
+                :title="`Style of the tag ${tag}`"
+                @click="styledTag = tag"
               >
-                Auto
+                <BrushIcon />
               </button>
             </span>
             <span class="rule-moves">
@@ -341,15 +323,20 @@
               v-else
               :key="tag"
               class="tag-color-chip"
-              :style="{
-                background: tagColors(tag, tagColorDrafts).background,
-                color: tagColors(tag, tagColorDrafts).foreground
-              }"
+              :style="tagCss(tag, tagStyleDrafts)"
               >{{ tag }}</span
             >
           </p>
         </div>
       </section>
+
+      <TagStyleDialog
+        v-if="styledTag !== null"
+        :tag="styledTag"
+        :styles="tagStyleDrafts"
+        @update="setTagStyle(styledTag, $event)"
+        @close="styledTag = null"
+      />
 
       <AutoSaveStatus :status="autoSave.status.value" :message="autoSave.message.value" />
       <p v-if="loadError" class="settings-message settings-message--error" role="alert">
@@ -363,8 +350,10 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
 import { useAutoSave } from '../../settings/use-auto-save'
-import { tagColors } from '../../../../shared/tag-colors'
+import { tagCss, type TagStyle } from '../../../../shared/tag-styles'
+import BrushIcon from '../icons/BrushIcon.vue'
 import AutoSaveStatus from './AutoSaveStatus.vue'
+import TagStyleDialog from './TagStyleDialog.vue'
 import type { IpcApi } from '../../../../shared/ipc-contract'
 import {
   applyNamingRules,
@@ -391,7 +380,9 @@ const api: IpcApi | undefined = (window as { api?: IpcApi }).api
 const namingRules = ref<NamingRule[]>([])
 const branchRules = ref<NamingRule[]>([])
 const tagRules = ref<TagRuleDraft[]>([])
-const tagColorDrafts = reactive<Record<string, string>>({})
+const tagStyleDrafts = ref<Record<string, TagStyle>>({})
+/** The tag whose style dialog is open. */
+const styledTag = ref<string | null>(null)
 const testTarget = ref<TagRuleTarget>('name')
 const testValue = ref('')
 const sampleName = ref('')
@@ -454,6 +445,19 @@ function move<T>(list: T[], index: number, offset: -1 | 1): void {
   list.splice(index + offset, 0, rule!)
 }
 
+/**
+ * Gives a tag the chosen style; an empty one brings back the default.
+ *
+ * @param tag - the tag.
+ * @param style - what is chosen.
+ */
+function setTagStyle(tag: string, style: TagStyle): void {
+  const others = Object.entries(tagStyleDrafts.value).filter(([name]) => name !== tag)
+  tagStyleDrafts.value = Object.fromEntries(
+    Object.keys(style).length > 0 ? [...others, [tag, style]] : others
+  )
+}
+
 /** Adds an empty naming rule. */
 function addNamingRule(): void {
   namingRules.value.push({ search: '', type: 'text', value: '' })
@@ -514,9 +518,11 @@ function currentRules(): RepoRules {
       tags: splitTags(rule.tags),
       target: rule.target
     })),
-    // Only the tags the rules still give keep their color.
-    tagColors: Object.fromEntries(
-      Object.entries(tagColorDrafts).filter(([tag]) => allTags.value.includes(tag))
+    // Only the tags the rules still give keep their style. Plain copies, to cross the IPC boundary.
+    tagStyles: Object.fromEntries(
+      Object.entries(tagStyleDrafts.value)
+        .filter(([tag]) => allTags.value.includes(tag))
+        .map(([tag, style]) => [tag, { ...style }])
     )
   }
 }
@@ -533,7 +539,7 @@ onMounted(async () => {
     const rules = await api.getRepoRules()
     namingRules.value = rules.namingRules
     branchRules.value = rules.branchRules
-    Object.assign(tagColorDrafts, rules.tagColors)
+    tagStyleDrafts.value = rules.tagStyles
     tagRules.value = rules.tagRules.map((rule) => ({
       search: rule.search,
       tags: rule.tags.join(', '),
@@ -601,18 +607,8 @@ onMounted(async () => {
   font-family: ui-monospace, monospace;
 }
 
-.tag-tester h5,
-.tag-colors h5 {
+.tag-tester h5 {
   margin: 8px 0 0;
-}
-
-.tag-color-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .tag-color {
@@ -627,23 +623,9 @@ onMounted(async () => {
   font-size: 0.85em;
 }
 
-.tag-color input[type='color'] {
-  width: 32px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: none;
-  cursor: pointer;
-}
-
-.tag-color button {
-  padding: 2px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 5px;
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  cursor: pointer;
+.rule .tag-style-button {
+  display: flex;
+  padding: 4px 6px;
 }
 
 .rule-target {

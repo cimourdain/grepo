@@ -32,7 +32,7 @@ beforeEach(() => {
     namingRules: [{ search: '^shop', type: 'text', value: 'G' }],
     branchRules: [],
     tagRules: [{ search: 'web', tags: ['web'], target: 'name' }],
-    tagColors: {}
+    tagStyles: {}
   })
   api.saveRepoRules.mockResolvedValue({ success: true })
   api.getRepoViews.mockResolvedValue({
@@ -174,7 +174,7 @@ describe('RulesSettings', () => {
       namingRules: [{ search: '^shop', type: 'text', value: 'G' }],
       branchRules: [],
       tagRules: [{ search: 'web', tags: ['web', 'ui'], target: 'name' }],
-      tagColors: {}
+      tagStyles: {}
     })
 
     api.saveRepoRules.mockClear()

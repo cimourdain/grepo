@@ -355,7 +355,7 @@
         :repository="repository"
         :selected="selection.has(repository.path)"
         :attributes="attributes"
-        :tag-color-overrides="tagColorOverrides"
+        :tag-styles="tagStyles"
         :base-paths="basePaths"
         :github-logged-in="githubLoggedIn"
         @toggle="toggle(repository.path)"
@@ -369,6 +369,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import type { TagStyle } from '../../../shared/tag-styles'
 import { parseRepositoriesQuery } from '../../../shared/github-pull-requests'
 import type { IpcApi } from '../../../shared/ipc-contract'
 import {
@@ -461,7 +462,7 @@ const viewConfig = ref<RepoViews>({ views: [{ ...DEFAULT_VIEW }], defaultId: DEF
 /** The id of the view in use; empty: the default view. */
 const viewId = ref('')
 /** The colors chosen for tags in Settings. */
-const tagColorOverrides = ref<Record<string, string>>({})
+const tagStyles = ref<Record<string, TagStyle>>({})
 /** Whether the user is logged in to GitHub (the cards' pull requests button needs it). */
 const githubLoggedIn = ref(false)
 const attributes = ref<ViewAttributes>(defaultAttributes())
@@ -598,13 +599,13 @@ async function loadBasePaths(): Promise<void> {
   }
 }
 
-/** Reads the tag colors defined in Settings. */
-async function loadTagColors(): Promise<void> {
+/** Reads the tag styles defined in Settings. */
+async function loadTagStyles(): Promise<void> {
   if (!api) return
   try {
-    tagColorOverrides.value = (await api.getRepoRules()).tagColors
+    tagStyles.value = (await api.getRepoRules()).tagStyles
   } catch {
-    // The colors showing stay.
+    // The styles showing stay.
   }
 }
 
@@ -666,7 +667,7 @@ onMounted(async () => {
     loadRepositories(),
     loadPresets(),
     loadViews(),
-    loadTagColors(),
+    loadTagStyles(),
     loadBasePaths(),
     loadGithubLogin()
   ])
@@ -706,7 +707,7 @@ watch(visible, (repositories) => {
 const refreshOnFocus = (): void => {
   void loadRepositories()
   void loadViews()
-  void loadTagColors()
+  void loadTagStyles()
   void loadBasePaths()
   void loadGithubLogin()
 }

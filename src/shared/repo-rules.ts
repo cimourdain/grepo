@@ -14,7 +14,7 @@
  * ]) // [{ type: 'text', text: 'Shop Pay Pay Landingpage' }]
  * tagsOf(repository, [{ search: '-web$', tags: ['frontend'], target: 'name' }]) // ['frontend']
  */
-import { isHexColor } from './tag-colors'
+import { parseTagStyles, type TagStyle } from './tag-styles'
 import type { Repository } from './repository'
 
 /** A naming rule. */
@@ -57,8 +57,8 @@ export interface RepoRules {
   /** The rules building the branch name the cards show, as the naming rules do for a name. */
   branchRules: NamingRule[]
   tagRules: TagRule[]
-  /** The colors (`#RRGGBB`) chosen for tags, by tag; the others get an automatic color. */
-  tagColors: Record<string, string>
+  /** The styles chosen for tags, by tag; what isn't chosen keeps its default. */
+  tagStyles: Record<string, TagStyle>
 }
 
 /** A piece of a clean name. */
@@ -72,7 +72,7 @@ export const NO_RULES: Readonly<RepoRules> = {
   namingRules: [],
   branchRules: [],
   tagRules: [],
-  tagColors: {}
+  tagStyles: {}
 }
 
 /** The longest a rule's search or value is. */
@@ -171,17 +171,11 @@ export function parseRepoRules(value: unknown): RepoRules {
       })
     }
   }
-  const tagColors: Record<string, string> = {}
-  if (typeof raw.tagColors === 'object' && raw.tagColors !== null) {
-    for (const [tag, color] of Object.entries(raw.tagColors)) {
-      if (isHexColor(color)) tagColors[tag] = color.toUpperCase()
-    }
-  }
   return {
     namingRules: parseNamingRules(raw.namingRules),
     branchRules: parseNamingRules(raw.branchRules),
     tagRules,
-    tagColors
+    tagStyles: parseTagStyles(raw.tagStyles, raw.tagColors)
   }
 }
 
