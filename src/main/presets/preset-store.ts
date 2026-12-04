@@ -14,6 +14,7 @@ import {
   PRESET_SIDEBAR_NAME_MAX_LENGTH,
   type RepositoryPreset
 } from '../../shared/repository-presets'
+import { parseSearchMode } from '../../shared/lazy-search'
 import { parsePullRequestRange } from '../../shared/repo-pull-request-filter'
 import { parseSort } from '../../shared/repo-sorting'
 import { parseViewAttributes } from '../../shared/repo-views'
@@ -29,6 +30,7 @@ import { readJsonFile, writeJsonFile } from '../config/json-file'
 function filterFields(filter: PresetFilter): PresetFilter {
   return {
     search: String(filter?.search ?? ''),
+    searchMode: parseSearchMode(filter?.searchMode),
     tagFilter: parseTagFilter(filter?.tagFilter),
     orgFilter: parseTagFilter(filter?.orgFilter),
     viewId: typeof filter?.viewId === 'string' ? filter.viewId : '',

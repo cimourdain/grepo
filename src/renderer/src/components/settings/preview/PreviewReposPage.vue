@@ -2,6 +2,7 @@
 <template>
   <div class="mock-repos">
     <div class="row">
+      <span class="button">Rx</span>
       <span class="field field--focus">Search</span>
       <span class="button button--primary">Run</span>
       <span class="button button--hover">Sort</span>

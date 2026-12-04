@@ -10,6 +10,7 @@ describe('repository presets', () => {
     expect(parsePreset({ name: ' Web ', search: '-web$' })).toEqual({
       name: 'Web',
       search: '-web$',
+      searchMode: 'regex',
       tagFilter: {},
       orgFilter: {},
       viewId: '',
@@ -35,6 +36,7 @@ describe('repository presets', () => {
     const preset = {
       name: 'A b',
       search: '',
+      searchMode: 'regex' as const,
       tagFilter: {},
       orgFilter: {},
       viewId: '',

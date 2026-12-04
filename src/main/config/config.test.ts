@@ -96,6 +96,7 @@ describe('PresetStore', () => {
     expect(
       store.save('Web', {
         search: '-web$',
+        searchMode: 'regex',
         tagFilter: { ui: 'only' },
         orgFilter: {},
         viewId: '',
@@ -109,6 +110,7 @@ describe('PresetStore', () => {
     expect(
       store.save('Api', {
         search: '-api$',
+        searchMode: 'regex',
         tagFilter: {},
         orgFilter: {},
         viewId: '',
@@ -122,6 +124,7 @@ describe('PresetStore', () => {
     expect(
       store.update('Web', {
         search: '^web',
+        searchMode: 'regex',
         tagFilter: { ui: 'exclude', bad: 'maybe' as never },
         orgFilter: {},
         viewId: '',
@@ -145,6 +148,7 @@ describe('PresetStore', () => {
 
     store.save('Sorted', {
       search: '',
+      searchMode: 'regex',
       tagFilter: {},
       orgFilter: {},
       viewId: '',
@@ -159,6 +163,7 @@ describe('PresetStore', () => {
 
     store.save('Web', {
       search: 'again',
+      searchMode: 'regex',
       tagFilter: {},
       orgFilter: {},
       viewId: '',
@@ -177,6 +182,7 @@ describe('PresetStore', () => {
     expect(
       store.save('  ', {
         search: 'x',
+        searchMode: 'regex',
         tagFilter: {},
         orgFilter: {},
         viewId: '',
@@ -190,6 +196,7 @@ describe('PresetStore', () => {
     expect(
       store.update('nope', {
         search: 'x',
+        searchMode: 'regex',
         tagFilter: {},
         orgFilter: {},
         viewId: '',

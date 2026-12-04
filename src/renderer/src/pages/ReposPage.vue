@@ -3,8 +3,12 @@
   of Settings → General) as a grid of cards (`RepositoryCard`).
 
   Above the grid, the toolbar is in two columns:
-  - left (left aligned, a fixed 65% of the page width): the search field filtering on the repositories' names, a regular
-    expression (`filterRepositories`; an invalid one says why and filters nothing); the "Select All" link
+  - left (left aligned, a fixed 65% of the page width): the search mode button, switching between
+    the two modes and showing the one in use ("regex" icon or microscope; each mode keeps its own
+    text while the page is open), then the search field: in the regex mode, a regular expression
+    filtering on the repositories' names (`filterRepositories`; an invalid one says why and filters
+    nothing); in the lazy mode, a multi-line text whose references to repositories (links,
+    `org/name`, names) are the results (`findReferencedRepositories`); the "Select All" link
     ("Unselect all" once any repository is selected) selecting or unselecting every repository the
     search shows, followed, only while something is selected, by the selected count; the action menu ("Open in Github", "Open in
     Circleci", "Open in VSCode", "Open in All") and the Run button running it on the selection;
@@ -17,7 +21,7 @@
     the sort order, a list of criteria (name, pull request count), each with a direction and a
     place; then the preset icon buttons (floppy disk: save and update, bin:
     delete); on Repos itself (not a preset's page) a broom icon after the floppy disk resets
-    the search, filters, sort order, view and attributes. A preset keeps the search, the filters (tags, orgs, pull request counts), the sort order, the view and the attributes; its page
+    the search, filters, sort order, view and attributes. A preset keeps the search and its mode, the filters (tags, orgs, pull request counts), the sort order, the view and the attributes; its page
     (`/repos/preset/<name>`) opens with them. Presets are managed in Settings → View.
 
   Each action reports what it did under the toolbar: repositories it had to skip (no GitHub
@@ -32,9 +36,29 @@
 
     <div class="repos-toolbar">
       <div class="repos-toolbar-left">
-        <label class="repos-search">
+        <button
+          type="button"
+          class="repos-search-mode"
+          :aria-label="searchModeHint"
+          :title="searchModeHint"
+          @click="toggleSearchMode"
+        >
+          <RegexIcon v-if="searchMode === 'regex'" />
+          <MicroscopeIcon v-else />
+        </button>
+        <label class="repos-search" :class="{ 'repos-search--lazy': searchMode === 'lazy' }">
           <span class="visually-hidden">Filter repositories</span>
+          <textarea
+            v-if="searchMode === 'lazy'"
+            v-model="search"
+            class="repos-search-input"
+            rows="6"
+            placeholder="Paste any text naming repositories: a ticket, pull request or CircleCI links, names…"
+            spellcheck="false"
+            aria-label="Filter repositories"
+          ></textarea>
           <input
+            v-else
             v-model="search"
             type="text"
             class="repos-search-input"
@@ -372,11 +396,8 @@ import { useRoute, useRouter } from 'vue-router'
 import type { TagStyle } from '../../../shared/tag-styles'
 import { parseRepositoriesQuery } from '../../../shared/github-pull-requests'
 import type { IpcApi } from '../../../shared/ipc-contract'
-import {
-  filterRepositories,
-  type Repository,
-  type RepositoryInventory
-} from '../../../shared/repository'
+import { searchRepositories, type SearchMode } from '../../../shared/lazy-search'
+import type { Repository, RepositoryInventory } from '../../../shared/repository'
 import {
   repositoryActionLabels,
   repositoryActions,
@@ -391,6 +412,8 @@ import {
 import FilterGroup from '../components/FilterGroup.vue'
 import BroomIcon from '../components/icons/BroomIcon.vue'
 import FilterIcon from '../components/icons/FilterIcon.vue'
+import MicroscopeIcon from '../components/icons/MicroscopeIcon.vue'
+import RegexIcon from '../components/icons/RegexIcon.vue'
 import SaveIcon from '../components/icons/SaveIcon.vue'
 import TrashIcon from '../components/icons/TrashIcon.vue'
 import SortIcon from '../components/icons/SortIcon.vue'
@@ -438,6 +461,9 @@ const router = useRouter()
 const inventory = ref<RepositoryInventory | null>(null)
 const loadError = ref(false)
 const search = ref('')
+const searchMode = ref<SearchMode>('regex')
+/** The text of the mode not in use, given back when switching to it. */
+const otherSearch = ref('')
 const selection = ref(new Set<string>())
 const bulkAction = ref<RepositoryActionChoice>('github')
 const running = ref(false)
@@ -455,8 +481,31 @@ const presetName = computed<string | null>(() =>
 )
 
 const filtered = computed(() =>
-  filterRepositories(inventory.value?.repositories ?? [], search.value)
+  searchRepositories(inventory.value?.repositories ?? [], search.value, searchMode.value)
 )
+const searchModeHint = computed(() =>
+  searchMode.value === 'regex'
+    ? 'Search mode: regular expression. Switch to lazy search'
+    : 'Search mode: lazy search. Switch to regular expression'
+)
+
+/** Switches the search mode, each keeping its own text. */
+function toggleSearchMode(): void {
+  searchMode.value = searchMode.value === 'regex' ? 'lazy' : 'regex'
+  ;[search.value, otherSearch.value] = [otherSearch.value, search.value]
+}
+
+/**
+ * Shows a search, dropping the text kept for the other mode.
+ *
+ * @param text - the search text.
+ * @param mode - how it is read.
+ */
+function setSearch(text: string, mode: SearchMode): void {
+  search.value = text
+  searchMode.value = mode
+  otherSearch.value = ''
+}
 const tagFilter = ref<TagFilter>({})
 const viewConfig = ref<RepoViews>({ views: [{ ...DEFAULT_VIEW }], defaultId: DEFAULT_VIEW.id })
 /** The id of the view in use; empty: the default view. */
@@ -482,7 +531,7 @@ function applyRepositoriesFromRoute(): void {
   const keys = parseRepositoriesQuery(route.query.repos)
   repositoryKeys.value = keys
   if (keys.length > 0 && presetName.value === null) {
-    search.value = ''
+    setSearch('', searchMode.value)
     tagFilter.value = {}
     orgFilter.value = {}
     pullRequestRange.value = { ...NO_PULL_REQUEST_RANGE }
@@ -494,7 +543,7 @@ function applyRepositoriesFromRoute(): void {
  * view and attributes (the Repos page only: a preset's page has its own state).
  */
 function resetPage(): void {
-  search.value = ''
+  setSearch('', 'regex')
   tagFilter.value = {}
   orgFilter.value = {}
   pullRequestRange.value = { ...NO_PULL_REQUEST_RANGE }
@@ -633,7 +682,7 @@ async function loadRepositories(): Promise<void> {
 /** Shows the state the Repos page had before (its own, never a preset's), else the defaults. */
 function restoreMainState(): void {
   const state = loadMainPageState()
-  search.value = state?.search ?? ''
+  setSearch(state?.search ?? '', state?.searchMode ?? 'regex')
   tagFilter.value = { ...state?.tagFilter }
   orgFilter.value = { ...state?.orgFilter }
   viewId.value = state?.viewId ?? ''
@@ -652,7 +701,7 @@ function applyPresetFromRoute(): void {
   if (presetName.value === null) return restoreMainState()
   const preset = presets.value.find((other) => other.name === presetName.value)
   if (preset) {
-    search.value = preset.search
+    setSearch(preset.search, preset.searchMode)
     tagFilter.value = { ...preset.tagFilter }
     orgFilter.value = { ...preset.orgFilter }
     viewId.value = preset.viewId
@@ -686,6 +735,7 @@ watch(presets, () => {
 watch(
   () => ({
     search: search.value,
+    searchMode: searchMode.value,
     tagFilter: tagFilter.value,
     orgFilter: orgFilter.value,
     viewId: viewId.value,
@@ -786,6 +836,7 @@ function currentFilter(): PresetFilter {
   // Plain copies: a reactive proxy can't cross the IPC boundary (it isn't structured-cloneable).
   return {
     search: search.value,
+    searchMode: searchMode.value,
     tagFilter: { ...tagFilter.value },
     orgFilter: { ...orgFilter.value },
     viewId: currentView.value.id,
@@ -982,6 +1033,26 @@ async function deletePreset(): Promise<void> {
 .repos-search {
   flex: 1 1 240px;
   min-width: 200px;
+}
+
+/* A text to read takes the whole row. */
+.repos-search--lazy {
+  flex-basis: calc(100% - 50px);
+}
+
+textarea.repos-search-input {
+  display: block;
+  resize: vertical;
+}
+
+.repos-search-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  width: 34px;
+  height: 34px;
+  padding: 0;
 }
 
 .repos-search-input {

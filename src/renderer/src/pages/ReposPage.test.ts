@@ -92,6 +92,7 @@ beforeEach(() => {
     {
       name: 'Shop',
       search: '^shop',
+      searchMode: 'regex',
       tagFilter: {},
       orgFilter: {},
       viewId: 'default',
@@ -131,6 +132,35 @@ describe('ReposPage', () => {
       'VSCode',
       'All'
     ])
+  })
+
+  it('switches to the lazy search of a text, each mode keeping its own text', async () => {
+    const { wrapper } = await mountPage()
+    const mode = wrapper.find('.repos-search-mode')
+    const field = (): HTMLInputElement =>
+      wrapper.find('.repos-search-input').element as HTMLInputElement
+    await wrapper.find('.repos-search-input').setValue('^tools')
+    await mode.trigger('click')
+    expect(field().tagName).toBe('TEXTAREA')
+    expect(field().value).toBe('')
+    expect(mode.attributes('aria-label')).toContain('lazy search')
+    await wrapper
+      .find('.repos-search-input')
+      .setValue('Fix (\nhttps://github.com/example/shop-web/pull/3 and shop-api')
+    expect(wrapper.findAll('.repository-card')).toHaveLength(2)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+
+    await mode.trigger('click')
+    expect(field().value).toBe('^tools')
+    expect(wrapper.findAll('.repository-card')).toHaveLength(1)
+    await mode.trigger('click')
+    expect(field().value).toContain('shop-api')
+
+    await wrapper.find('button[aria-label="Save preset"]').trigger('click')
+    await wrapper.find('input[aria-label="Preset name"]').setValue('Ticket')
+    await wrapper.find('.repos-preset-form').trigger('submit')
+    await flushPromises()
+    expect(api.savePreset.mock.calls[0]![1]).toMatchObject({ searchMode: 'lazy' })
   })
 
   it('filters with a regular expression and flags an invalid one', async () => {
@@ -197,6 +227,7 @@ describe('ReposPage', () => {
       {
         name: 'Web apps',
         search: '-web$',
+        searchMode: 'regex',
         tagFilter: {},
         orgFilter: {},
         viewId: 'default',
@@ -211,6 +242,7 @@ describe('ReposPage', () => {
     await flushPromises()
     expect(api.savePreset).toHaveBeenCalledWith('Web apps', {
       search: '-web$',
+      searchMode: 'regex',
       tagFilter: {},
       orgFilter: {},
       viewId: 'default',
@@ -230,6 +262,7 @@ describe('ReposPage', () => {
     await wrapper.findAll('.repos-preset-button')[0]!.trigger('click')
     expect(api.updatePreset).toHaveBeenCalledWith('Shop', {
       search: '^shop-web',
+      searchMode: 'regex',
       tagFilter: {},
       orgFilter: {},
       viewId: 'default',
@@ -279,6 +312,7 @@ describe('ReposPage', () => {
       {
         name: 'Back',
         search: '',
+        searchMode: 'regex',
         tagFilter: { backend: 'only' },
         orgFilter: {},
         viewId: 'default',
@@ -293,6 +327,7 @@ describe('ReposPage', () => {
     await flushPromises()
     expect(api.savePreset).toHaveBeenCalledWith('Back', {
       search: '',
+      searchMode: 'regex',
       tagFilter: { backend: 'only' },
       orgFilter: {},
       viewId: 'default',
@@ -342,6 +377,7 @@ describe('ReposPage', () => {
       {
         name: 'Not acme',
         search: '',
+        searchMode: 'regex',
         tagFilter: {},
         orgFilter: { acme: 'exclude' },
         viewId: 'default',
@@ -356,6 +392,7 @@ describe('ReposPage', () => {
     await flushPromises()
     expect(api.savePreset).toHaveBeenCalledWith('Not acme', {
       search: '',
+      searchMode: 'regex',
       tagFilter: {},
       orgFilter: { acme: 'exclude' },
       viewId: 'default',
@@ -419,6 +456,7 @@ describe('ReposPage', () => {
       {
         name: 'Compact',
         search: '',
+        searchMode: 'regex',
         tagFilter: {},
         orgFilter: {},
         viewId: 'compact',
@@ -433,6 +471,7 @@ describe('ReposPage', () => {
     await flushPromises()
     expect(api.savePreset).toHaveBeenCalledWith('Compact', {
       search: '',
+      searchMode: 'regex',
       tagFilter: {},
       orgFilter: {},
       viewId: 'compact',
@@ -593,9 +632,14 @@ describe('ReposPage', () => {
     expect(columns).toEqual(['repos-toolbar-left', 'repos-toolbar-right'])
     const names = (selector: string): string[] =>
       [...wrapper.find(selector).element.children].map((child) => child.className.split(' ')[0]!)
-    expect(names('.repos-toolbar-left')).toEqual(['repos-search', 'repos-select-all'])
+    expect(names('.repos-toolbar-left')).toEqual([
+      'repos-search-mode',
+      'repos-search',
+      'repos-select-all'
+    ])
     await wrapper.find('.repository-card-select').setValue(true)
     expect(names('.repos-toolbar-left')).toEqual([
+      'repos-search-mode',
       'repos-search',
       'repos-select-all',
       'repos-action-menu'
@@ -646,6 +690,7 @@ describe('ReposPage', () => {
       {
         name: 'Tag only',
         search: '',
+        searchMode: 'regex',
         tagFilter: { backend: 'only' },
         orgFilter: {},
         viewId: 'default',
@@ -685,6 +730,7 @@ describe('ReposPage', () => {
       {
         name: 'Shop',
         search: '^shop-api',
+        searchMode: 'regex',
         tagFilter: { backend: 'only' },
         orgFilter: { acme: 'exclude' },
         viewId: 'compact',

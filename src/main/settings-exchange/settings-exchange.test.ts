@@ -59,6 +59,7 @@ describe('SettingsExchange', () => {
     const presets = new PresetStore(stores.location)
     presets.save('P', {
       search: 's',
+      searchMode: 'regex',
       tagFilter: { t: 'only' },
       orgFilter: {},
       viewId: 'c',
@@ -82,6 +83,7 @@ describe('SettingsExchange', () => {
     const location = new ConfigLocation(join(home, 'target'))
     new PresetStore(location).save('Old', {
       search: '',
+      searchMode: 'regex',
       tagFilter: {},
       orgFilter: {},
       viewId: '',
