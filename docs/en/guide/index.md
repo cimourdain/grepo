@@ -10,8 +10,11 @@ Download the installer for your system from the assets of the [latest release](h
 
 1. Download `Grepo-<version>.AppImage` from the latest release.
 2. Make it executable: `chmod +x Grepo-<version>.AppImage`.
-3. Run it: `./Grepo-<version>.AppImage`.
-4. To install it, copy the file where you keep your applications (for example `~/Applications/`) and run it from there. Replacing the file with a newer one keeps your settings, which live in `~/.config/grepo`.
+3. Rename it and move it to your applications folder, for example `~/.local/bin`: `mkdir -p ~/.local/bin && mv Grepo-<version>.AppImage ~/.local/bin/grepo`.
+4. Ensure that folder is in your `PATH` (`echo $PATH` shows it; if it isn't there, add `export PATH="$HOME/.local/bin:$PATH"` to your shell's profile, such as `~/.bashrc` or `~/.zshrc`, and open a new terminal).
+5. Run `grepo` in a terminal. From its first start, Grepo is also in your desktop's applications list, so you can start it from there.
+
+To update by hand, replace `~/.local/bin/grepo` with the newer file, made executable. Your settings, which live in `~/.config/grepo`, are kept.
 
 ### Windows
 
@@ -26,7 +29,18 @@ Paths can be written in the Windows way (`C:\Sites\repos`, `C:/Sites/repos` or `
 1. Download from the latest release the disk image of your processor: `Grepo-<version>-arm64.dmg` for Apple Silicon (M1 and later), `Grepo-<version>-x64.dmg` for Intel. **Apple menu → About This Mac** tells which one you have.
 2. Open the disk image and drag **Grepo** to the **Applications** folder.
 3. The app isn't notarized by Apple, so macOS blocks its first start. Try to open it, then go to **System Settings → Privacy & Security** and choose **Open Anyway**. If macOS offers no such button, run `xattr -dr com.apple.quarantine /Applications/Grepo.app` in a terminal.
-4. To update, replace the app in **Applications**. Your settings live in `~/Library/Application Support/grepo`: wherever this guide says `~/.config/grepo`, read that folder.
+4. To also start it from a terminal, create a `grepo` command in your applications folder for commands, for example `~/.local/bin`:
+
+   ```sh
+   mkdir -p ~/.local/bin
+   printf '#!/bin/sh\nexec open -a Grepo\n' > ~/.local/bin/grepo
+   chmod +x ~/.local/bin/grepo
+   ```
+
+5. Ensure that folder is in your `PATH` (`echo $PATH` shows it; if it isn't there, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` and open a new terminal).
+6. Run `grepo` in a terminal, or start **Grepo** from the **Applications** folder, Launchpad or Spotlight.
+
+To update, replace the app in **Applications**. Your settings live in `~/Library/Application Support/grepo`: wherever this guide says `~/.config/grepo`, read that folder.
 
 The macOS build hasn't been tested much yet: if something misbehaves there, please report it.
 
