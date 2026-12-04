@@ -1,12 +1,16 @@
-# Grepo user guide
+# Grepo Install Guide
 
 Grepo lists the git repositories of your workspace and opens them where you work.
 
-## Installation
-
 Download the file for your system from the assets of the [latest release](https://github.com/cimourdain/grepo/releases/latest) (earlier versions are in the [releases](https://github.com/cimourdain/grepo/releases)). Nothing is built on your computer. The files aren't signed with a developer certificate. Each system below has the steps to follow by hand, then a script doing them from a terminal.
 
-### Linux
+## Pre-requisites
+
+- **git**, to clone repositories from the Github tab, with an SSH key GitHub knows (cloning goes through SSH).
+- The **`code` command** of VS Code in the `PATH`, for the VSCode action.
+- A web browser, for the Github and Circleci actions.
+
+## Linux
 
 1. Ensure your folder for commands, for example `~/.local/bin`, is in your `PATH` (`echo $PATH` shows it; if it isn't there, add `export PATH="$HOME/.local/bin:$PATH"` to your shell's profile, such as `~/.bashrc` or `~/.zshrc`, and open a new terminal).
 2. Create that folder if needed: `mkdir -p ~/.local/bin`. If it already holds a `grepo` that you want to replace, quit Grepo first.
@@ -79,17 +83,17 @@ grepo
 
 To update by hand, quit Grepo, then run the install script again, or follow steps 3 and 4 with the newer file. Your settings, which live in `~/.config/grepo`, are kept.
 
-### Windows
+## Windows
 
 Choose the **portable** executable, which installs nothing, or the **installer**. Quit Grepo first if you are replacing a version.
 
-#### Portable
+### Portable
 
 1. Download `Grepo-<version>-portable.exe`.
 2. Save it as `grepo.exe` in a folder of its own, for example `%LOCALAPPDATA%\grepo-portable`.
 3. Run `grepo.exe`.
 
-#### Installer
+### Installer
 
 1. Download `Grepo-Setup-<version>.exe`.
 2. Run it and choose the installation folder.
@@ -176,7 +180,7 @@ To update, quit Grepo, then run the install script again or follow the steps abo
 
 Paths can be written in the Windows way (`C:\Sites\repos`, `C:/Sites/repos` or `\\server\share`) or the POSIX way. The Windows build hasn't been tested much yet: if something misbehaves there, please report it.
 
-### macOS
+## macOS
 
 1. Ensure your folder for commands, for example `~/.local/bin`, is in your `PATH` (`echo $PATH` shows it; if it isn't there, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` and open a new terminal).
 2. Download the disk image of your processor: `Grepo-<version>-arm64.dmg` for Apple Silicon (M1 and later), `Grepo-<version>-x64.dmg` for Intel. **Apple menu → About This Mac** tells which one you have.
@@ -285,33 +289,3 @@ To update, quit Grepo, then run the install script again, or follow steps 2 and 
 The macOS build hasn't been tested much yet: if something misbehaves there, please report it.
 
 To build Grepo from its source code instead, see [Local usage](../contributing/local-usage.md).
-
-### What Grepo needs on the computer
-
-- **git**, to clone repositories from the Github tab, with an SSH key GitHub knows (cloning goes through SSH).
-- The **`code` command** of VS Code in the `PATH`, for the VSCode action.
-- A web browser, for the Github and Circleci actions.
-
-### Coming from Gaviv
-
-Grepo was named Gaviv before. At its first start, Grepo copies your former configuration (`~/.config/gaviv`: settings, presets, rules, views and the saved GitHub inspections) to `~/.config/grepo`, once, and leaves the former folder untouched. Your GitHub token isn't copied (it is encrypted with a keyring entry named after the app): log in again in the Github tab.
-
-## First start
-
-1. Open **Settings → General**.
-2. Check the **Local repositories paths** (default `${HOME}`, your home folder: with no configuration yet, everything under it, up to three folders deep, is inspected. Narrow it to the folder holding your repositories to make the inspection faster). You can add several folders with **Add a path**; all are inspected together. Grepo looks for repositories up to three folders below it, so repositories grouped by team (`code/team/<repository>`) are found. `~`, `$HOME` and `${HOME}` are understood.
-3. Click **Refresh** (under the paths). Run it again whenever you clone or remove a repository.
-
-   ![Settings → General: the local repositories paths and the configuration path](./images/settings-general.png)
-
-4. Open **Repos**.
-
-Under **Updates**, **Check for new releases every (hours)** sets how often Grepo asks GitHub for a new release in the background (default 12, from 1 to 168; empty: never). It also checks when it starts.
-
-The **Local configuration path** (default `${HOME}/.config/grepo`) is where Grepo saves `settings.json`, `repositories.json`, `presets.json` and `github-auth.json`. Choosing another folder copies the existing files there (without overwriting files it already holds). The choice itself is remembered in `location.json` of the default folder.
-
-Settings has no Save button: each form saves **by itself**, a moment after you stop typing, once what you typed is valid. A line under the form says "Saved.", or "Not saved yet: …" with the reason when an input is invalid (nothing is saved until it is fixed). The configuration path is the one exception to the pause: it is saved when you leave its field or press Enter, because saving moves the configuration to the new folder.
-
-## What next
-
-The pages and features are described in [Grepo features](./features.md): the Repos page (search, filters, views, actions, presets), the About page, the Settings tabs, the GitHub organizations, teams and repositories, the import and export, the views and the rules.
