@@ -44,7 +44,7 @@ export function decorateInventory(
     repositories: inventory.repositories.map((repository) => {
       const withImages = (parts: NamePart[]): NamePart[] =>
         parts.map((part) =>
-          part.type === 'image' ? { ...part, src: images.load(part.path) } : part
+          part.type === 'image' ? { ...part, src: images.load(part.path, part.remote) } : part
         )
       const cleanParts = withImages(applyNamingRules(repository.folderName, rules.namingRules))
       const branch = branchOf(repository.path)
@@ -94,7 +94,7 @@ export function decoratePullRequests(
     return {
       ...pullRequest,
       nameParts: applyNamingRules(folderName, rules.namingRules).map((part) =>
-        part.type === 'image' ? { ...part, src: images.load(part.path) } : part
+        part.type === 'image' ? { ...part, src: images.load(part.path, part.remote) } : part
       ),
       tags: tagsOf(
         {

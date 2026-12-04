@@ -36,7 +36,9 @@ import { GithubAuthStore } from './github/github-auth-store'
 import { registerIpcHandlers } from './ipc/register'
 import { PresetStore } from './presets/preset-store'
 import { ImageLoader } from './repositories/image-loader'
+import { RemoteImages } from './repositories/remote-images'
 import { RepositoryStore } from './repositories/repository-store'
+import { resizeImage } from './repositories/resize-image'
 import { RulesStore } from './repositories/rules-store'
 import { ViewsStore } from './repositories/views-store'
 import { CustomThemesStore } from './themes/custom-themes-store'
@@ -192,7 +194,14 @@ void app.whenReady().then(() => {
     runGit,
     views,
     themes,
-    images: new ImageLoader(home),
+    images: new ImageLoader(
+      home,
+      new RemoteImages(
+        join(app.getPath('userData'), 'remote-images'),
+        (input, init) => fetch(input, init),
+        resizeImage
+      )
+    ),
     presets,
     exchange: new SettingsExchange({ settings, rules, views, presets, themes }),
     github: new GithubAuthStore(location, {

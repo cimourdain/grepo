@@ -2,8 +2,8 @@
   The Rules tab of Settings, three parts saved together, by themselves (no Save button):
 
   - Naming rules: define the repository name displayed in the repositories page. Each rule has a search query (a regular
-    expression, case-insensitive) and a replacement, a text (`$1`… are the query's groups) or an
-    image file (chosen with the file dialog). Rules apply in order, each on the result of the
+    expression, case-insensitive) and a replacement, a text (`$1`… are the query's groups), a local
+    image file (chosen with the file dialog) or a remote image (its https address). Rules apply in order, each on the result of the
     previous one. A "Try a name" field shows the result for any repository name (an image shows as
     ⟨image⟩).
     Naming rules always apply to the repository's name (without its org).
@@ -65,18 +65,31 @@
             <span aria-hidden="true">→</span>
             <select v-model="rule.type" :aria-label="`Naming rule ${index + 1} replacement type`">
               <option value="text">Text</option>
-              <option value="image">Image</option>
+              <option value="image">Local Image</option>
+              <option value="remote-image">Remote Image</option>
             </select>
             <input
               v-model="rule.value"
               type="text"
               class="rule-value"
-              :placeholder="rule.type === 'image' ? 'Image path' : 'Replacement text'"
+              :placeholder="valuePlaceholders[rule.type]"
               spellcheck="false"
               :aria-label="`Naming rule ${index + 1} replacement`"
             />
-            <template v-if="rule.type === 'image'">
-              <button type="button" @click="browse(rule)">Browse…</button>
+            <template v-if="rule.type !== 'text'">
+              <button v-if="rule.type === 'image'" type="button" @click="browse(rule)">
+                Browse…
+              </button>
+              <button
+                v-else
+                type="button"
+                class="rule-image-reload"
+                title="Download the image again"
+                :disabled="!isRemoteImageUrl(rule.value) || reloading.has(rule.value)"
+                @click="reload(rule.value)"
+              >
+                {{ reloading.has(rule.value) ? 'Reloading…' : 'Reload' }}
+              </button>
               <img
                 v-if="previews[rule.value]"
                 :src="previews[rule.value]!"
@@ -85,6 +98,12 @@
               />
               <span v-else-if="rule.value" class="rule-image-missing" title="Image not readable"
                 >?</span
+              >
+              <span
+                v-if="rule.type === 'remote-image' && reloadFailures.has(rule.value)"
+                class="rule-image-missing"
+                role="alert"
+                >The download failed.</span
               >
             </template>
             <span class="rule-moves">
@@ -151,18 +170,31 @@
             <span aria-hidden="true">→</span>
             <select v-model="rule.type" :aria-label="`Branch rule ${index + 1} replacement type`">
               <option value="text">Text</option>
-              <option value="image">Image</option>
+              <option value="image">Local Image</option>
+              <option value="remote-image">Remote Image</option>
             </select>
             <input
               v-model="rule.value"
               type="text"
               class="rule-value"
-              :placeholder="rule.type === 'image' ? 'Image path' : 'Replacement text'"
+              :placeholder="valuePlaceholders[rule.type]"
               spellcheck="false"
               :aria-label="`Branch rule ${index + 1} replacement`"
             />
-            <template v-if="rule.type === 'image'">
-              <button type="button" @click="browse(rule)">Browse…</button>
+            <template v-if="rule.type !== 'text'">
+              <button v-if="rule.type === 'image'" type="button" @click="browse(rule)">
+                Browse…
+              </button>
+              <button
+                v-else
+                type="button"
+                class="rule-image-reload"
+                title="Download the image again"
+                :disabled="!isRemoteImageUrl(rule.value) || reloading.has(rule.value)"
+                @click="reload(rule.value)"
+              >
+                {{ reloading.has(rule.value) ? 'Reloading…' : 'Reload' }}
+              </button>
               <img
                 v-if="previews[rule.value]"
                 :src="previews[rule.value]!"
@@ -171,6 +203,12 @@
               />
               <span v-else-if="rule.value" class="rule-image-missing" title="Image not readable"
                 >?</span
+              >
+              <span
+                v-if="rule.type === 'remote-image' && reloadFailures.has(rule.value)"
+                class="rule-image-missing"
+                role="alert"
+                >The download failed.</span
               >
             </template>
             <span class="rule-moves">
@@ -347,7 +385,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 
 import { useAutoSave } from '../../settings/use-auto-save'
 import { tagCss, type TagStyle } from '../../../../shared/tag-styles'
@@ -357,6 +395,7 @@ import TagStyleDialog from './TagStyleDialog.vue'
 import type { IpcApi } from '../../../../shared/ipc-contract'
 import {
   applyNamingRules,
+  isRemoteImageUrl,
   splitTags,
   validateRepoRules,
   tagRuleTargetLabels,
@@ -376,6 +415,16 @@ interface TagRuleDraft {
 
 /** The main-process API, absent outside the desktop app. */
 const api: IpcApi | undefined = (window as { api?: IpcApi }).api
+
+/** What the replacement field of each type asks for. */
+const valuePlaceholders: Record<NamingRule['type'], string> = {
+  text: 'Replacement text',
+  image: 'Image path',
+  'remote-image': 'Image address (https://…)'
+}
+
+/** The pause after typing an image address before it is downloaded (ms). */
+const REMOTE_DELAY_MS = 600
 
 const namingRules = ref<NamingRule[]>([])
 const branchRules = ref<NamingRule[]>([])
@@ -469,34 +518,73 @@ function addBranchRule(): void {
 }
 
 /**
- * Reads an image rule's file, to show it.
+ * Reads an image rule's file or address, to show it.
  *
- * @param path - the image's path.
+ * @param path - the image's path or address.
+ * @param remote - whether it is an address.
  */
-async function loadPreview(path: string): Promise<void> {
+async function loadPreview(path: string, remote: boolean): Promise<void> {
   if (!api || path.trim() === '' || path in previews) return
   previews[path] = null
   try {
-    previews[path] = await api.loadImage(path)
+    previews[path] = await api.loadImage(path, remote)
   } catch {
     previews[path] = null
   }
 }
 
-// An image path typed or chosen shows its image.
-watch(
-  () =>
-    [...namingRules.value, ...branchRules.value]
-      .filter((rule) => rule.type === 'image')
-      .map((rule) => rule.value),
-  (paths) => {
-    for (const path of paths) {
-      delete previews[path]
-      void loadPreview(path)
+/** Every image rule's type and value. */
+const imageRules = (): Array<[boolean, string]> =>
+  [...namingRules.value, ...branchRules.value]
+    .filter((rule) => rule.type !== 'text')
+    .map((rule) => [rule.type === 'remote-image', rule.value])
+
+let remoteTimer: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * Shows the images of the rules: local files at once, addresses once their typing pauses, so that
+ * a partial address isn't asked for.
+ */
+function showImages(): void {
+  clearTimeout(remoteTimer)
+  const load = (remote: boolean): void => {
+    for (const [isRemote, value] of imageRules()) {
+      if (isRemote !== remote) continue
+      delete previews[value]
+      void loadPreview(value, remote)
     }
-  },
-  { flush: 'post' }
-)
+  }
+  load(false)
+  remoteTimer = setTimeout(() => load(true), REMOTE_DELAY_MS)
+}
+
+// An image path or address typed or chosen shows its image.
+watch(() => JSON.stringify(imageRules()), showImages, { flush: 'post' })
+
+onBeforeUnmount(() => clearTimeout(remoteTimer))
+
+/** The addresses being downloaded again, and those whose last reload failed. */
+const reloading = reactive(new Set<string>())
+const reloadFailures = reactive(new Set<string>())
+
+/**
+ * Downloads a remote image again; the one shown stays when it fails.
+ *
+ * @param url - the image's address.
+ */
+async function reload(url: string): Promise<void> {
+  reloading.add(url)
+  reloadFailures.delete(url)
+  try {
+    const image = await api?.reloadImage(url)
+    if (image) previews[url] = image
+    else reloadFailures.add(url)
+  } catch {
+    reloadFailures.add(url)
+  } finally {
+    reloading.delete(url)
+  }
+}
 
 /**
  * Opens the file dialog and sets the rule's image.
@@ -545,9 +633,6 @@ onMounted(async () => {
       tags: rule.tags.join(', '),
       target: rule.target
     }))
-    for (const rule of [...rules.namingRules, ...rules.branchRules]) {
-      if (rule.type === 'image') void loadPreview(rule.value)
-    }
   } catch {
     loadError.value = 'The rules couldn’t be read.'
   }

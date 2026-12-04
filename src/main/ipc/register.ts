@@ -90,14 +90,17 @@ export interface Services {
 export function registerIpcHandlers(services: Services): void {
   const { settings, repositories, presets, github, location, home, rules, images } = services
   /** The saved repositories with the clean names and tags the rules give. */
-  const decorated = (): ReturnType<RepositoryStore['read']> =>
-    decorateInventory(
+  const decorated = async (): Promise<ReturnType<RepositoryStore['read']>> => {
+    const current = rules.read()
+    await images.prefetch(current)
+    return decorateInventory(
       repositories.read(),
-      rules.read(),
+      current,
       images,
       undefined,
       services.pullRequests.read().pullRequests
     )
+  }
 
   ipcMain.handle(IpcChannel.GetWindowChrome, (event) =>
     windowChromeOf(
@@ -192,11 +195,11 @@ export function registerIpcHandlers(services: Services): void {
 
   ipcMain.handle(IpcChannel.GetRepositories, () => decorated())
 
-  ipcMain.handle(IpcChannel.RefreshRepositories, () => {
+  ipcMain.handle(IpcChannel.RefreshRepositories, async () => {
     try {
       const inventory = scanRepositories(settings.expandedLocalReposPaths())
       repositories.write(inventory)
-      return { success: true, inventory: decorated() }
+      return { success: true, inventory: await decorated() }
     } catch (error) {
       return { success: false, message: error instanceof Error ? error.message : String(error) }
     }
@@ -243,8 +246,12 @@ export function registerIpcHandlers(services: Services): void {
       : await dialog.showOpenDialog(options)
     return result.canceled ? null : (result.filePaths[0] ?? null)
   })
-  ipcMain.handle(IpcChannel.LoadImage, (_event, path: unknown) =>
-    typeof path === 'string' ? images.load(path) : null
+  ipcMain.handle(IpcChannel.LoadImage, (_event, path: unknown, remote: unknown) => {
+    if (typeof path !== 'string') return null
+    return remote === true ? images.fetch(path) : images.load(path)
+  })
+  ipcMain.handle(IpcChannel.ReloadImage, (_event, url: unknown) =>
+    typeof url === 'string' ? images.reload(url) : null
   )
 
   ipcMain.handle(IpcChannel.GetGithubLogin, () => github.state())
@@ -275,13 +282,13 @@ export function registerIpcHandlers(services: Services): void {
       error instanceof GithubApiError || error instanceof Error ? error.message : String(error)
   })
 
-  ipcMain.handle(IpcChannel.GetSavedPullRequests, () => {
+  ipcMain.handle(IpcChannel.GetSavedPullRequests, async () => {
     const saved = services.pullRequests.read()
     return {
       ...saved,
       pullRequests: decoratePullRequests(
         saved.pullRequests,
-        decorated().repositories,
+        (await decorated()).repositories,
         rules.read(),
         images
       )
@@ -299,7 +306,7 @@ export function registerIpcHandlers(services: Services): void {
         total,
         pullRequests: decoratePullRequests(
           pullRequests,
-          decorated().repositories,
+          (await decorated()).repositories,
           rules.read(),
           images
         )
