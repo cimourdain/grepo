@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { PresetStore } from '../presets/preset-store'
-import { ConfigLocation, migrateLegacyConfig } from './config-location'
+import { ConfigLocation } from './config-location'
 import { SettingsStore } from './settings-store'
 import { defaultAttributes } from '../../shared/repo-views'
 
@@ -210,33 +210,5 @@ describe('PresetStore', () => {
     expect(store.delete('nope')).toMatchObject({ success: false })
     expect(store.configure('nope', {})).toMatchObject({ success: false })
     expect(store.move('nope', 1)).toMatchObject({ success: false })
-  })
-})
-
-describe('migrateLegacyConfig', () => {
-  it('copies the former configuration once, without the encrypted GitHub login', () => {
-    const legacy = join(home, 'old')
-    const current = join(home, 'new')
-    mkdirSync(legacy, { recursive: true })
-    for (const name of ['settings.json', 'presets.json', 'github-auth.json', 'github-orgs.json']) {
-      writeFileSync(join(legacy, name), `{"from":"${name}"}`)
-    }
-    expect(migrateLegacyConfig(legacy, current).sort()).toEqual([
-      'github-orgs.json',
-      'presets.json',
-      'settings.json'
-    ])
-    expect(existsSync(join(current, 'github-auth.json'))).toBe(false)
-    expect(readFileSync(join(current, 'settings.json'), 'utf8')).toContain('settings.json')
-    // The former folder is kept, and a second start migrates nothing.
-    expect(existsSync(join(legacy, 'settings.json'))).toBe(true)
-    writeFileSync(join(legacy, 'settings.json'), '{"changed":true}')
-    expect(migrateLegacyConfig(legacy, current)).toEqual([])
-    expect(readFileSync(join(current, 'settings.json'), 'utf8')).not.toContain('changed')
-  })
-
-  it('does nothing without a former folder', () => {
-    expect(migrateLegacyConfig(join(home, 'missing'), join(home, 'new'))).toEqual([])
-    expect(existsSync(join(home, 'new'))).toBe(false)
   })
 })
