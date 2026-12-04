@@ -1,7 +1,7 @@
 /**
  * Registers the main process's IPC handlers: one per channel of `src/shared/ipc-contract.ts`.
  * Everything the renderer sends is untrusted and checked here: an action only runs on
- * repositories the last inspection found, and a theme must be an included one.
+ * repositories the last inspection found, and a theme must be an included or saved custom one.
  *
  * @example
  * registerIpcHandlers(services)
@@ -12,9 +12,12 @@ import { join } from 'node:path'
 import { BrowserWindow, dialog, ipcMain } from 'electron'
 
 import {
+  customThemeNameOf,
+  customThemeSelection,
+  DEFAULT_COLOR_THEME,
   expandPath,
   isAbsolutePath,
-  parseColorTheme,
+  parseThemeSelection,
   validateUpdateCheckHours
 } from '../../shared/app-settings'
 import { enabledTeams } from '../../shared/github-orgs'
@@ -50,6 +53,7 @@ import type { ImageLoader } from '../repositories/image-loader'
 import type { RepositoryStore } from '../repositories/repository-store'
 import type { RulesStore } from '../repositories/rules-store'
 import type { ViewsStore } from '../repositories/views-store'
+import type { CustomThemesStore } from '../themes/custom-themes-store'
 import { scanRepositories } from '../repositories/scan-repositories'
 import type { AppUpdates } from '../updates/app-updates'
 
@@ -61,6 +65,7 @@ export interface Services {
   repositories: RepositoryStore
   rules: RulesStore
   views: ViewsStore
+  themes: CustomThemesStore
   images: ImageLoader
   presets: PresetStore
   github: GithubAuthStore
@@ -155,10 +160,34 @@ export function registerIpcHandlers(services: Services): void {
   })
 
   ipcMain.handle(IpcChannel.SetColorTheme, (_event, theme: unknown) => {
-    const parsed = parseColorTheme(theme)
-    if (!parsed) return { success: false, message: 'This theme does not exist.' }
+    const parsed = parseThemeSelection(theme)
+    const custom = parsed && customThemeNameOf(parsed)
+    if (!parsed || (custom !== null && !services.themes.list().some((t) => t.name === custom))) {
+      return { success: false, message: 'This theme does not exist.' }
+    }
     settings.write({ colorTheme: parsed })
     return { success: true }
+  })
+
+  ipcMain.handle(IpcChannel.ListCustomThemes, () => services.themes.list())
+  ipcMain.handle(IpcChannel.CreateCustomTheme, (_event, theme: unknown) => {
+    try {
+      return services.themes.create(theme)
+    } catch (error) {
+      return { success: false, message: error instanceof Error ? error.message : String(error) }
+    }
+  })
+  ipcMain.handle(IpcChannel.DeleteCustomTheme, (_event, name: unknown) => {
+    try {
+      if (typeof name !== 'string') throw new Error('This theme does not exist.')
+      services.themes.delete(name)
+      if (settings.read().colorTheme === customThemeSelection(name)) {
+        settings.write({ colorTheme: DEFAULT_COLOR_THEME })
+      }
+      return { success: true }
+    } catch (error) {
+      return { success: false, message: error instanceof Error ? error.message : String(error) }
+    }
   })
 
   ipcMain.handle(IpcChannel.GetRepositories, () => decorated())
@@ -323,7 +352,10 @@ export function registerIpcHandlers(services: Services): void {
       // Local paths are included unless the page says `false`.
       const includeLocalPaths =
         (request as { includeLocalPaths?: unknown } | null)?.includeLocalPaths !== false
-      const file = services.exchange.export(exportTime, includeLocalPaths)
+      // Custom themes are left out unless the page says `true`.
+      const includeCustomThemes =
+        (request as { includeCustomThemes?: unknown } | null)?.includeCustomThemes === true
+      const file = services.exchange.export(exportTime, includeLocalPaths, includeCustomThemes)
       writeFileSync(chosen.filePath, `${JSON.stringify(file, null, 2)}\n`)
       return { status: 'done', path: chosen.filePath, summary: summarize(file) }
     } catch (error) {

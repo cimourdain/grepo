@@ -18,6 +18,9 @@
  * settings of the View tab (the view styling configurations and the presets). It holds no secret:
  * the GitHub token is never exported.
  *
+ * The custom themes are exported only when asked, as `customThemes`. Importing them adds them to the
+ * current ones: nothing is replaced.
+ *
  * The settings that depend on this computer's local paths (the local repositories paths, and the
  * tag rules tested on the local path) can be left out of an export (`includesLocalPaths: false`),
  * to share the rest with another computer. Importing such a file keeps this computer's own.
@@ -30,6 +33,8 @@ import { expandPath, isAbsolutePath } from './app-settings'
 import { parseRepoRules, validateRepoRules, type RepoRules, type TagRule } from './repo-rules'
 import { parsePreset, type RepositoryPreset } from './repository-presets'
 import { parseRepoViews, validateRepoViews, type RepoViews } from './repo-views'
+import { parseCustomTheme } from './themes/custom-theme'
+import type { ThemeDefinition } from './themes/theme-definition'
 
 /** The format's name in the file, and its version. */
 export const EXPORT_APP = 'grepo'
@@ -50,6 +55,8 @@ export interface ExchangeData {
     views: RepoViews
     presets: RepositoryPreset[]
   }
+  /** The custom themes; absent when not exported. */
+  customThemes?: ThemeDefinition[]
 }
 
 /** The file's content. */
@@ -69,6 +76,7 @@ export interface ExchangeSummary {
   tagRules: number
   views: number
   presets: number
+  customThemes: number
 }
 
 /** The result of reading an import file. */
@@ -146,7 +154,8 @@ export function summarize(data: ExchangeData): ExchangeSummary {
     namingRules: data.rules.namingRules.length,
     tagRules: data.rules.tagRules.length,
     views: data.view.views.views.length,
-    presets: data.view.presets.length
+    presets: data.view.presets.length,
+    customThemes: data.customThemes?.length ?? 0
   }
 }
 
@@ -207,8 +216,19 @@ export function parseExportFile(value: unknown, home = '/home'): ParsedExport {
     }
   }
 
-  return {
-    success: true,
-    data: { includesLocalPaths, localReposPaths: paths, rules, view: { views, presets } }
+  const data: ExchangeData = {
+    includesLocalPaths,
+    localReposPaths: paths,
+    rules,
+    view: { views, presets }
   }
+  if (raw.customThemes !== undefined) {
+    if (!Array.isArray(raw.customThemes)) return fail('The custom themes are invalid.')
+    const themes = raw.customThemes.map(parseCustomTheme)
+    const invalid = themes.indexOf(null)
+    if (invalid >= 0) return fail(`The custom theme number ${invalid + 1} is invalid.`)
+    data.customThemes = themes as ThemeDefinition[]
+  }
+
+  return { success: true, data }
 }

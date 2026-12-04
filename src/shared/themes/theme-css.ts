@@ -1,9 +1,9 @@
 /**
  * Writes an included theme as CSS: `themeVariablesCss` for the renderer to
- * apply, `themeSourceOf` as the commented code a new custom theme starts from.
+ * apply, `themeSourceOf` as the commented CSS the advanced mode of a new custom theme starts from.
  *
  * @example
- * themeVariablesCss(includedThemes.dark) // ':root {\n  color-scheme: dark;\n  --color-background: #11131a;\n…'
+ * themeVariablesCss(includedThemes.light) // ':root {\n  color-scheme: light;\n  --color-background: #f4f5f9;\n…'
  */
 import type { ThemeDefinition } from './included-themes'
 import { themeTokenGroups, themeTokens } from './theme-tokens'
@@ -20,7 +20,7 @@ export function themeVariablesCss(theme: ThemeDefinition): string {
 }
 
 /**
- * Writes a theme as readable SCSS, valid as a custom theme's definition.
+ * Writes a theme as readable CSS, valid as a custom theme's definition.
  *
  * @param theme - the theme.
  * @returns the code, with a comment above each group of variables.
@@ -28,7 +28,7 @@ export function themeVariablesCss(theme: ThemeDefinition): string {
 export function themeSourceOf(theme: ThemeDefinition): string {
   const groups = themeTokenGroups.map((group) =>
     [
-      `  // ${group.label}`,
+      `  /* ${group.label} */`,
       ...Object.keys(group.tokens).map((token) => `  ${token}: ${theme.values[token]};`)
     ].join('\n')
   )

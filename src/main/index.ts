@@ -39,6 +39,7 @@ import { ImageLoader } from './repositories/image-loader'
 import { RepositoryStore } from './repositories/repository-store'
 import { RulesStore } from './repositories/rules-store'
 import { ViewsStore } from './repositories/views-store'
+import { CustomThemesStore } from './themes/custom-themes-store'
 import { AppUpdates, canSelfInstall } from './updates/app-updates'
 import { electronInstaller } from './updates/electron-installer'
 import { isExternalLinkAllowed } from './window/external-links'
@@ -175,6 +176,7 @@ void app.whenReady().then(() => {
   const rules = new RulesStore(location)
   const views = new ViewsStore(location)
   const presets = new PresetStore(location)
+  const themes = new CustomThemesStore(location)
   registerIpcHandlers({
     home,
     location,
@@ -189,9 +191,10 @@ void app.whenReady().then(() => {
     githubFetch: (input, init) => fetch(input, init),
     runGit,
     views,
+    themes,
     images: new ImageLoader(home),
     presets,
-    exchange: new SettingsExchange({ settings, rules, views, presets }),
+    exchange: new SettingsExchange({ settings, rules, views, presets, themes }),
     github: new GithubAuthStore(location, {
       // The asynchronous API: the synchronous one is deprecated.
       isEncryptionAvailable: () => safeStorage.isAsyncEncryptionAvailable(),

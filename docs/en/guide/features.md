@@ -188,9 +188,18 @@ Rules apply when the repositories are read: no need to inspect the repositories 
 
 ### Settings: Themes
 
-**Settings → Theme** changes the look of the application. Pick one of the included themes (Light, Catppuccin, Gruvbox, Nord and Tokyo Night families, each with its variants) from the gallery of previews: it is applied at once and remembered for the next start.
+**Settings → Theme** changes the look of the application. Pick one of the included themes (Light, Catppuccin, Gruvbox, Nord and Tokyo Night families, each with its variants) from the gallery: it is applied at once and remembered for the next start. Each theme is previewed on a mock of the app, with made-up data, whose **Repos**, **Pull requests** and **Settings** buttons change the page shown; click the theme's name or its preview to choose it.
 
 ![Settings → Theme: the gallery of included themes](./images/settings-theme.png)
+
+**Create a theme** makes your own, starting from the values of the selected theme. Give it a name and set its colors in one of two modes:
+
+- **Basic**: a color scheme (light or dark) and a color picker per variable. The color scheme changes none of these colors: it sets how the controls drawn by the system look (checkboxes, radio buttons, drop-down lists), so choose the one matching your background. The Settings page preview shows it.
+- **Advanced**: the CSS variables written in a text area, with the collapsible **Available variables** documentation. Colors are hex or `rgb()` / `rgba()`; a variable you remove keeps its starting value. A mistake is said under the text area, and you can create the theme or go back to Basic once it is fixed.
+
+Beside the fields, the same preview as in the gallery follows every change: title bar, sidebar, scrollbar and page, hover and selected states included. When you change a color that the page shown doesn’t use, the preview moves to a page that does. **Create theme** saves it and applies it. Your themes appear after the included ones, each with a **Delete** button (deleting the selected one brings back the default theme). A theme can't be edited: create a new one from it, then delete the old one.
+
+![Creating a custom theme](./images/settings-theme-form.png)
 
 The application with the **Catppuccin Mocha** theme:
 
@@ -210,6 +219,7 @@ The application with the **Nord Polar Night** theme:
 
 - **Export settings…** asks where to save, then writes a JSON file (named `grepo-settings-<date>-<time>.json` by default, for example `grepo-settings-20260131-090507.json`: the local date and time of the export, so successive exports don't overwrite each other) holding the **local repositories paths**, the **rules** (naming rules, tags rules and tag colors) and the **settings of the View tab** (the view styling configurations, with the default view, and the presets). It holds no secret: the GitHub token is never exported.
   The option **Include the settings based on local paths** (ticked by default) can be unticked to leave out what depends on the computer's own folders: the **local repositories paths** and the **tag rules tested on the local path**. Use it to share your rules and views with another computer. **Importing** such a file keeps that computer's own local repositories paths and its tag rules on the local path (they stay after the imported tag rules); the imported file's other settings replace the current ones.
+  The option **Include the custom themes** (unticked by default) adds your [custom themes](#settings-themes). **Importing** them **adds** them to yours: one whose name is already used gets a number suffix, such as `Mine (2)`.
 - **Choose a file…** reads such a file and checks it, saying what it holds. Nothing changes until you click **Import and replace my settings**, because an import **replaces** the current paths, rules, views and presets. A file with an invalid part (a bad regular expression, a relative path, a duplicated view name…) or that isn't a Grepo file is refused whole, with the reason. The other tabs show the imported values right away.
 
 ![Settings → Import/Export](./images/settings-import-export.png)

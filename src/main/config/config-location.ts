@@ -21,6 +21,7 @@ export const CONFIG_FILES = [
   'presets.json',
   'repo-rules.json',
   'repo-views.json',
+  'custom-themes.json',
   'github-auth.json',
   'github-orgs.json',
   'github-repositories.json',

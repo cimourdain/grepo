@@ -3,7 +3,7 @@
  * typed `IpcApi` the preload script exposes as `window.api`. It is the single source of truth
  * for both sides.
  */
-import type { AppSettingsView, ColorTheme } from './app-settings'
+import type { AppSettingsView, ThemeSelection } from './app-settings'
 import type { AvailableUpdate, UpdateCheck } from './app-update'
 import type {
   CloneResult,
@@ -24,12 +24,16 @@ import type { ExchangeSummary } from './settings-exchange'
 import type { RepoViews } from './repo-views'
 import type { RepoRules } from './repo-rules'
 import type { RepositoryInventory } from './repository'
+import type { ThemeDefinition } from './themes/theme-definition'
 
 /** The invoke channels. */
 export const IpcChannel = {
   GetSettings: 'settings:get',
   SaveGeneralSettings: 'settings:save-general',
   SetColorTheme: 'settings:set-color-theme',
+  ListCustomThemes: 'themes:list',
+  CreateCustomTheme: 'themes:create',
+  DeleteCustomTheme: 'themes:delete',
   GetRepositories: 'repositories:get',
   RefreshRepositories: 'repositories:refresh',
   RunRepositoryAction: 'repositories:run-action',
@@ -97,6 +101,8 @@ export interface ExportOptions {
    * repositories paths and the tag rules tested on the local path (default: yes).
    */
   includeLocalPaths: boolean
+  /** Whether it includes the custom themes (default: no). */
+  includeCustomThemes: boolean
 }
 
 /** The answer of an export or import step. */
@@ -131,7 +137,12 @@ export interface PresetConfiguration {
 export interface IpcApi {
   getSettings: () => Promise<AppSettingsView>
   saveGeneralSettings: (request: GeneralSettingsRequest) => Promise<Outcome>
-  setColorTheme: (theme: ColorTheme) => Promise<Outcome>
+  setColorTheme: (theme: ThemeSelection) => Promise<Outcome>
+  listCustomThemes: () => Promise<ThemeDefinition[]>
+  /** Saves a new custom theme; refused when its name is used. */
+  createCustomTheme: (theme: ThemeDefinition) => Promise<Outcome>
+  /** Removes a custom theme; if it was selected, the default theme is selected. */
+  deleteCustomTheme: (name: string) => Promise<Outcome>
   /** Reads the repositories saved by the last inspection. */
   getRepositories: () => Promise<RepositoryInventory>
   /** Inspects the local repositories folder and saves what it finds. */

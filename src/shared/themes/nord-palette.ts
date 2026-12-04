@@ -8,7 +8,7 @@
  * - Snow Storm is the light base, with Polar Night text. It only has three
  *   colors, so its darker surfaces mix `nord4` with `nord3`.
  * - Frost only holds accents: this theme is Polar Night with its surfaces tinted
- *   by `nord10`, for a colder look, and `nord8` and `nord7` leading.
+ *   by `nord10`, for a colder look, and `nord8` leading.
  * - Aurora only holds accents too: this theme is Polar Night led by `nord15`.
  *
  * @example
@@ -47,18 +47,13 @@ const polarNight: ThemePalette = {
   surface0: nord.nord2,
   surface1: nord.nord3,
   surface2: nord.nord3,
-  overlay1: nord.nord3,
   subtext0: nord.nord4,
   subtext1: nord.nord5,
   text: nord.nord6,
   blue: nord.nord8,
-  sapphire: nord.nord9,
-  teal: nord.nord7,
   green: nord.nord14,
   yellow: nord.nord13,
-  peach: nord.nord12,
-  red: nord.nord11,
-  mauve: nord.nord15
+  red: nord.nord11
 }
 
 /** Tints a Polar Night color with `nord10`. */
@@ -76,18 +71,13 @@ export const nordPalettes: Readonly<
     surface0: nord.nord4,
     surface1: mixedColor(nord.nord3, nord.nord4, 0.2),
     surface2: mixedColor(nord.nord3, nord.nord4, 0.4),
-    overlay1: nord.nord3,
     subtext0: nord.nord3,
     subtext1: nord.nord2,
     text: nord.nord0,
     blue: nord.nord10,
-    sapphire: nord.nord9,
-    teal: nord.nord7,
     green: nord.nord14,
     yellow: nord.nord13,
-    peach: nord.nord12,
-    red: nord.nord11,
-    mauve: nord.nord15
+    red: nord.nord11
   },
   frost: {
     ...polarNight,
@@ -96,13 +86,10 @@ export const nordPalettes: Readonly<
     crust: frosted(nord.nord0),
     surface0: frosted(nord.nord2),
     surface1: frosted(nord.nord3),
-    surface2: frosted(nord.nord3),
-    sapphire: nord.nord7
+    surface2: frosted(nord.nord3)
   },
   aurora: {
     ...polarNight,
-    blue: nord.nord15,
-    sapphire: nord.nord12,
-    mauve: nord.nord8
+    blue: nord.nord15
   }
 }

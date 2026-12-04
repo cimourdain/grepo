@@ -2,8 +2,8 @@
  * The theme's variables: every CSS custom property the renderer's styles read
  * for a color, grouped and described. It is the single list of what a theme can
  * set: the included themes define all of them (`./included-themes.ts`), a custom
- * theme is checked against it (`src/main/themes/compile-theme-source.ts`), and
- * the documentation lists it (`docs/en/contributing/theme.md`).
+ * theme is checked against it (`./custom-theme.ts`), and the form creating one
+ * lists it (`ThemeVariablesHelp.vue`).
  *
  * @example
  * themeTokens.includes('--color-text') // true
@@ -44,9 +44,9 @@ export const themeTokenGroups: readonly ThemeTokenGroup[] = [
       '--color-text': 'Main text.',
       '--color-text-secondary': 'Text of controls and less prominent content.',
       '--color-text-muted': 'Hints, labels and secondary details.',
-      '--color-text-subtle': 'The faintest text: separators, timestamps and placeholders.',
-      '--color-on-accent': 'Text on a solid status or accent color.',
-      '--color-on-solid': 'Marks and text on a strong color or the adult rating tag.'
+      '--color-on-accent': 'Text of primary buttons.',
+      '--color-on-solid':
+        'The check mark of a filter checkbox, and the close button under the pointer.'
     }
   },
   {
@@ -59,58 +59,32 @@ export const themeTokenGroups: readonly ThemeTokenGroup[] = [
   {
     label: 'Success',
     tokens: {
-      '--color-success': 'Positive text and tags: watched, succeeded.',
-      '--color-success-soft': 'Text on the success surface.',
-      '--color-success-surface': 'Background of positive tags and buttons.',
-      '--color-success-border': 'Border of positive buttons.',
-      '--color-success-strong': 'Strong positive mark: an "only" filter checkbox.'
+      '--color-success': 'Positive text: saved, cloned.',
+      '--color-success-soft': 'Text of a successful pull request status.',
+      '--color-success-surface': 'Background of positive badges.',
+      '--color-success-strong': 'An “only” filter checkbox.'
     }
   },
   {
     label: 'Warning',
     tokens: {
-      '--color-warning': 'Cautionary text and tags: in progress, unknown.',
-      '--color-warning-surface': 'Background of cautionary tags.'
+      '--color-warning': 'Cautionary text: missing items and problems.',
+      '--color-warning-surface': 'Background of cautionary badges.'
     }
   },
   {
     label: 'Danger',
     tokens: {
-      '--color-danger': 'Errors, and destructive or negative text.',
-      '--color-danger-soft': 'Text on the danger surfaces.',
-      '--color-danger-surface': 'Background of alerts and destructive buttons.',
-      '--color-danger-surface-strong': 'Background of negative tags: not watched, unread.',
-      '--color-danger-border': 'Border of alerts and destructive buttons.',
-      '--color-danger-strong': 'Strong negative mark: an "exclude" filter checkbox.'
+      '--color-danger': 'Errors and invalid fields.',
+      '--color-danger-soft': 'Text of a failed pull request status.',
+      '--color-danger-surface': 'Background of a failed pull request status.',
+      '--color-danger-strong':
+        'An “exclude” filter checkbox, and the close button under the pointer.'
     }
   },
   {
-    label: 'Special',
+    label: 'Shadow',
     tokens: {
-      '--color-special': 'Planned or unstarted items.',
-      '--color-special-surface': 'Background of the planned tag.'
-    }
-  },
-  {
-    label: 'Media types',
-    tokens: {
-      '--color-type-anime': 'The anime label of a card.',
-      '--color-type-manga': 'The manga label of a card.'
-    }
-  },
-  {
-    label: 'Parental ratings',
-    tokens: {
-      '--color-rating-7': 'The tag of content rated 7+.',
-      '--color-rating-16': 'The tag of content rated 16+.',
-      '--color-rating-adult': 'The tag of adult content.'
-    }
-  },
-  {
-    label: 'Overlays',
-    tokens: {
-      '--color-hero-overlay-start': 'Top of the veil over a serie page background image.',
-      '--color-hero-overlay-end': 'Bottom of the veil over a serie page background image.',
       '--color-shadow': 'Shadow of floating panels.'
     }
   },

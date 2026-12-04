@@ -6,8 +6,8 @@
  * in `base` and `mantle`, elements in the `surface` colors, text in `text` and the
  * `subtext` colors, links in `blue`, statuses in `green`, `yellow` and `red`.
  *
- * Roles the guide doesn't cover (a tag's background, a border in a status color)
- * are tints: a palette color mixed over `base`.
+ * Roles the guide doesn't cover (a tag's background) are tints: a palette color
+ * mixed over `base`.
  *
  * The guide puts legibility first, and allows deviating for it. So a color used
  * for text, or under text as a solid tag, is `legible`: it stays exactly the
@@ -29,18 +29,13 @@ export type ThemePaletteColor =
   | 'surface0'
   | 'surface1'
   | 'surface2'
-  | 'overlay1'
   | 'subtext0'
   | 'subtext1'
   | 'text'
   | 'blue'
-  | 'sapphire'
-  | 'teal'
   | 'green'
   | 'yellow'
-  | 'peach'
   | 'red'
-  | 'mauve'
 
 /** A palette: its colors, by role. */
 export type ThemePalette = Readonly<Record<ThemePaletteColor, string>>
@@ -55,7 +50,6 @@ const TINT_AMOUNT = 0.15
 export type PaletteRole =
   | { kind: 'color'; color: ThemePaletteColor }
   | { kind: 'tint'; color: ThemePaletteColor; over: ThemePaletteColor; amount: number }
-  | { kind: 'alpha'; color: ThemePaletteColor; opacity: number }
   | { kind: 'shadow' }
   /** The same color in every palette. */
   | { kind: 'fixed'; value: string }
@@ -110,7 +104,6 @@ export const paletteRoles: Readonly<Record<string, PaletteRole>> = {
   '--color-text': color('text'),
   '--color-text-secondary': legibleText('subtext1', ['base', 'mantle', 'surface0']),
   '--color-text-muted': legibleText('subtext0', ['base', 'mantle']),
-  '--color-text-subtle': legibleText('overlay1', ['base', 'mantle'], 3),
   '--color-on-accent': color('base'),
   '--color-on-solid': color('base'),
   '--color-accent': status('blue'),
@@ -118,25 +111,13 @@ export const paletteRoles: Readonly<Record<string, PaletteRole>> = {
   '--color-success': status('green'),
   '--color-success-soft': color('text'),
   '--color-success-surface': tint('green', TINT_AMOUNT),
-  '--color-success-border': tint('green', 0.5),
   '--color-success-strong': status('green'),
   '--color-warning': status('yellow'),
   '--color-warning-surface': tint('yellow', TINT_AMOUNT),
   '--color-danger': status('red'),
   '--color-danger-soft': color('text'),
   '--color-danger-surface': tint('red', TINT_AMOUNT),
-  '--color-danger-surface-strong': tint('red', 0.25),
-  '--color-danger-border': tint('red', 0.5),
   '--color-danger-strong': status('red'),
-  '--color-special': status('mauve'),
-  '--color-special-surface': tint('mauve', TINT_AMOUNT),
-  '--color-type-anime': status('sapphire'),
-  '--color-type-manga': status('peach'),
-  '--color-rating-7': status('teal'),
-  '--color-rating-16': status('peach'),
-  '--color-rating-adult': status('mauve'),
-  '--color-hero-overlay-start': { kind: 'alpha', color: 'base', opacity: 0.72 },
-  '--color-hero-overlay-end': { kind: 'alpha', color: 'base', opacity: 0.95 },
   '--color-shadow': { kind: 'shadow' },
   '--color-pull-request-surface': { kind: 'fixed', value: '#fff3b0' },
   '--color-on-pull-request-surface': { kind: 'fixed', value: '#000000' },
@@ -253,8 +234,6 @@ function roleValue(
       return mixedColor(palette[role.color], palette[role.over], role.amount)
     case 'legible':
       return legibleColor(role, palette, colorScheme)
-    case 'alpha':
-      return `rgba(${channelsOf(palette[role.color]).join(', ')}, ${role.opacity})`
     case 'fixed':
       return role.value
     case 'shadow':
@@ -278,8 +257,6 @@ export function describePaletteRole(role: PaletteRole): string {
       return `${role.color} ${Math.round(role.amount * 100)}% over ${role.over}`
     case 'legible':
       return `${role.color}*`
-    case 'alpha':
-      return `${role.color} at ${Math.round(role.opacity * 100)}%`
     case 'fixed':
       return role.value
     case 'shadow':
