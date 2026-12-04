@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.5.0](https://github.com/cimourdain/grepo/compare/grepo-v0.4.0...grepo-v0.5.0) (2026-12-04)
+
+
+### :rocket: Features
+
+* **repos:** find the repositories referred to in a pasted text ([8cab44f](https://github.com/cimourdain/grepo/commit/8cab44f500aaa17cbeb378d7f04d394267bda464))
+
+
+### :recycle: Refactoring
+
+* remove the migration of the Gaviv configuration ([00afa62](https://github.com/cimourdain/grepo/commit/00afa62fd1bdc4b963c7569eaee7aa55d0b612bd))
+
+
+### :memo: Documentation
+
+* split the features into a group of pages ([773c96b](https://github.com/cimourdain/grepo/commit/773c96b9389f0adeac04e1bd9e525e89402a5a3d))
+* split the install guide from a new Usage page ([c16c468](https://github.com/cimourdain/grepo/commit/c16c4683ab727286389df132579a8461b0a41755))
+
+
+### :construction_worker: CI
+
+* link the documentation from the release notes ([ee4c293](https://github.com/cimourdain/grepo/commit/ee4c293d01d3842d0f5fe084df7f613461076d1f))
+
 ## [0.4.0](https://github.com/cimourdain/grepo/compare/grepo-v0.3.0...grepo-v0.4.0) (2026-12-04)
 
 
