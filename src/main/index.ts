@@ -24,7 +24,7 @@ import { createTray, installDesktopIntegration } from './desktop/desktop-integra
 import { appFlavor } from './desktop/app-flavor'
 import { guiPath } from './desktop/gui-path'
 import { linuxWindowClass } from './desktop/linux-desktop-entry'
-import { ConfigLocation, LEGACY_APP_NAME, migrateLegacyConfig } from './config/config-location'
+import { ConfigLocation } from './config/config-location'
 import { SettingsStore } from './config/settings-store'
 import { GithubRepositoriesStore } from './github/github-repositories-store'
 import { PullRequestSettingsStore } from './github/pull-request-settings-store'
@@ -171,8 +171,6 @@ void app.whenReady().then(() => {
   const home = homedir()
   const appData = app.getPath('appData')
   const configDir = join(appData, 'grepo')
-  // The app was renamed: bring the configuration of its former name along, once.
-  migrateLegacyConfig(join(appData, LEGACY_APP_NAME), configDir)
   const location = new ConfigLocation(home, configDir)
   const settings = new SettingsStore(location, home)
   const rules = new RulesStore(location)

@@ -29,34 +29,6 @@ export const CONFIG_FILES = [
   'github-pull-request-settings.json'
 ] as const
 
-/** The name the app had before it was renamed Grepo: its configuration folder is migrated. */
-export const LEGACY_APP_NAME = 'gaviv'
-
-/**
- * Copies the configuration of the app's former name to the current folder, once: when the former
- * folder exists and the current one holds no configuration yet. The GitHub login isn't copied: its
- * token is encrypted with a keyring entry named after the app, which the new name can't read, so
- * the user logs in again. Nothing is deleted from the former folder.
- *
- * @param legacyDir - the former configuration folder.
- * @param currentDir - the current configuration folder.
- * @returns the names of the files copied.
- */
-export function migrateLegacyConfig(legacyDir: string, currentDir: string): string[] {
-  if (!existsSync(legacyDir) || existsSync(join(currentDir, 'settings.json'))) return []
-  const copied: string[] = []
-  for (const name of [...CONFIG_FILES, 'location.json']) {
-    if (name === 'github-auth.json') continue
-    const from = join(legacyDir, name)
-    const to = join(currentDir, name)
-    if (!existsSync(from) || existsSync(to)) continue
-    mkdirSync(currentDir, { recursive: true })
-    copyFileSync(from, to)
-    copied.push(name)
-  }
-  return copied
-}
-
 export class ConfigLocation {
   /** The folder used when the user didn't choose one. */
   readonly defaultDir: string
