@@ -2,7 +2,8 @@
 # into a version bump + CHANGELOG.md entry; merging that PR tags and publishes the GitHub release.
 # See https://github.com/googleapis/release-please for the full workflow.
 #
-# When a push creates a release (the release PR was just merged), the `build-linux`,
+# When a push creates a release (the release PR was just merged), a link to the documentation site is added
+# to its notes, and the `build-linux`,
 # `build-windows` (on a Windows runner) and `build-macos` (on a macOS runner) jobs build the packages
 # from the release's tag and attach them to that release: `Grepo-<version>.AppImage`,
 # `Grepo-Setup-<version>.exe`, `Grepo-<version>-portable.exe`, `Grepo-<version>-arm64.dmg` and
@@ -42,6 +43,29 @@ jobs:
         with:
           config-file: .release/release-please-config.json
           manifest-file: .release/release-please-manifest.json
+
+  # release-please writes the notes from the commits only: a link to the documentation is added to them. A job of
+  # its own, so that a failure here doesn't keep the packages from being built.
+  release-notes:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Link the documentation in the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+          DOCS_URL: https://cimourdain.github.io/grepo/
+        run: |
+          {
+            gh release view "$TAG_NAME" --json body --jq .body
+            printf '\n'
+            printf '💡 See the [documentation](%s) for detailed installation instructions and how to use the application.\n' "$DOCS_URL"
+          } > release-notes.md
+          gh release edit "$TAG_NAME" --notes-file release-notes.md
 
   build-linux:
     needs: release-please
