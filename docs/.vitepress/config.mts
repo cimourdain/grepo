@@ -70,7 +70,7 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
     },
     themeConfig: {
       nav: [
-        { text: 'Guide', link: '/guide/', activeMatch: '/guide/' },
+        { text: 'Guide', link: '/guide/install', activeMatch: '/guide/' },
         { text: 'Contributing', link: '/contributing/', activeMatch: '/contributing/' }
       ],
       socialLinks: [{ icon: 'github', link: 'https://github.com/cimourdain/grepo' }],
@@ -81,7 +81,8 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
             base: '/guide/',
             collapsed: false,
             items: [
-              { text: 'Installation and first start', link: 'index' },
+              { text: 'Installation', link: 'install' },
+              { text: 'Usage', link: 'usage' },
               { text: 'Features', link: 'features' }
             ]
           }

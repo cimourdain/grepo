@@ -8,7 +8,7 @@ hero:
   actions:
     - theme: brand
       text: Installation
-      link: /guide/
+      link: /guide/install
     - theme: alt
       text: Features
       link: /guide/features
