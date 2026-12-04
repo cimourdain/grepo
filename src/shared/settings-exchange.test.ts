@@ -66,7 +66,8 @@ describe('settings exchange file', () => {
       namingRules: 1,
       tagRules: 2,
       views: 1,
-      presets: 1
+      presets: 1,
+      customThemes: 0
     })
   })
 

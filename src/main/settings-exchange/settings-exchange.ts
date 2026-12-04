@@ -19,6 +19,7 @@ import type { SettingsStore } from '../config/settings-store'
 import type { PresetStore } from '../presets/preset-store'
 import type { RulesStore } from '../repositories/rules-store'
 import type { ViewsStore } from '../repositories/views-store'
+import type { CustomThemesStore } from '../themes/custom-themes-store'
 
 /** The stores holding what is exchanged. */
 export interface ExchangeStores {
@@ -26,13 +27,14 @@ export interface ExchangeStores {
   rules: RulesStore
   views: ViewsStore
   presets: PresetStore
+  themes: CustomThemesStore
 }
 
 export class SettingsExchange {
   /** @param stores - the stores holding the settings. */
   constructor(private readonly stores: ExchangeStores) {}
 
-  /** The settings as they are now. */
+  /** The settings as they are now, without the custom themes. */
   current(): ExchangeData {
     return {
       includesLocalPaths: true,
@@ -48,15 +50,19 @@ export class SettingsExchange {
    * @param now - the current time.
    * @param includeLocalPaths - whether the file holds the local-path based settings (the local
    * repositories paths and the tag rules on the local path).
+   * @param includeCustomThemes - whether the file holds the custom themes.
    */
-  export(now: Date, includeLocalPaths = true): ExportFile {
-    return buildExportFile(this.current(), now, includeLocalPaths)
+  export(now: Date, includeLocalPaths = true, includeCustomThemes = false): ExportFile {
+    const data = this.current()
+    if (includeCustomThemes) data.customThemes = this.stores.themes.list()
+    return buildExportFile(data, now, includeLocalPaths)
   }
 
   /**
    * Replaces the settings with an imported file's (already checked by `parseExportFile`). A file
    * without the local-path based settings keeps this computer's: its local repositories paths and
-   * its tag rules on the local path, which stay after the imported tag rules.
+   * its tag rules on the local path, which stay after the imported tag rules. The file's custom themes
+   * are added to the current ones, a used name getting a number suffix.
    *
    * @param data - the checked data.
    * @throws when a store refuses a part.
@@ -76,5 +82,6 @@ export class SettingsExchange {
     this.stores.presets.replaceAll(data.view.presets)
     if (data.includesLocalPaths)
       this.stores.settings.write({ localReposPaths: data.localReposPaths })
+    if (data.customThemes?.length) this.stores.themes.addAll(data.customThemes)
   }
 }

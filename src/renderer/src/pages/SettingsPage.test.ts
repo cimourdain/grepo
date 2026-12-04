@@ -39,7 +39,7 @@ describe('SettingsPage', () => {
     await router.push('/settings')
     const wrapper = mount(SettingsPage, { global: { plugins: [router] } })
     await flushPromises()
-    expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).toEqual([
+    expect(wrapper.findAll('.page-tab[role="tab"]').map((tab) => tab.text())).toEqual([
       'General',
       'Github',
       'Rules',

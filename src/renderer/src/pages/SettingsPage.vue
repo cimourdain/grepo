@@ -7,7 +7,7 @@
     the tag colors;
   - View: the view styling configurations of the Repos page (font size, item width) and the
     Repos presets (the sidebar's lines);
-  - Theme: the color theme;
+  - Theme: the color theme, included or custom;
   - Import/Export (last tab): export the local repositories paths, the rules and the View
     settings to a JSON file, and import such a file.
   Every form saves by itself once valid: there is no Save button.
@@ -24,7 +24,7 @@
         <ViewsSettings :key="generation" />
         <ViewSettings :key="generation" />
       </template>
-      <template #theme><ThemeSettings /></template>
+      <template #theme><ThemeSettings :key="generation" /></template>
       <template #import-export>
         <ImportExportSettings @imported="generation++" />
       </template>

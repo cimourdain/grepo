@@ -16,7 +16,8 @@ const summary = {
   namingRules: 1,
   tagRules: 3,
   views: 1,
-  presets: 4
+  presets: 4,
+  customThemes: 0
 }
 
 beforeEach(() => {
@@ -96,7 +97,10 @@ describe('ImportExportSettings', () => {
     expect((box.element as HTMLInputElement).checked).toBe(true)
     await wrapper.find('section[aria-label="Export"] button').trigger('click')
     await flushPromises()
-    expect(api.exportSettings).toHaveBeenLastCalledWith({ includeLocalPaths: true })
+    expect(api.exportSettings).toHaveBeenLastCalledWith({
+      includeLocalPaths: true,
+      includeCustomThemes: false
+    })
 
     await box.setValue(false)
     api.exportSettings.mockResolvedValue({
@@ -106,9 +110,31 @@ describe('ImportExportSettings', () => {
     })
     await wrapper.find('section[aria-label="Export"] button').trigger('click')
     await flushPromises()
-    expect(api.exportSettings).toHaveBeenLastCalledWith({ includeLocalPaths: false })
+    expect(api.exportSettings).toHaveBeenLastCalledWith({
+      includeLocalPaths: false,
+      includeCustomThemes: false
+    })
     expect(wrapper.find('section[aria-label="Export"] .settings-message').text()).toContain(
       'no local-path settings'
     )
+  })
+
+  it('leaves custom themes out unless ticked, and says how many were written', async () => {
+    api.exportSettings.mockResolvedValue({
+      status: 'done',
+      path: '/tmp/out.json',
+      summary: { ...summary, customThemes: 2 }
+    })
+    const wrapper = mount(ImportExportSettings)
+    const box = wrapper.find('input[aria-label="Include custom themes"]')
+    expect((box.element as HTMLInputElement).checked).toBe(false)
+    await box.setValue(true)
+    await wrapper.find('section[aria-label="Export"] button').trigger('click')
+    await flushPromises()
+    expect(api.exportSettings).toHaveBeenLastCalledWith({
+      includeLocalPaths: true,
+      includeCustomThemes: true
+    })
+    expect(wrapper.text()).toContain('2 custom themes')
   })
 })

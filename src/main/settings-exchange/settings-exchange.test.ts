@@ -9,7 +9,9 @@ import { SettingsStore } from '../config/settings-store'
 import { PresetStore } from '../presets/preset-store'
 import { RulesStore } from '../repositories/rules-store'
 import { ViewsStore } from '../repositories/views-store'
+import { CustomThemesStore } from '../themes/custom-themes-store'
 import { SettingsExchange } from './settings-exchange'
+import { includedThemes } from '../../shared/themes/included-themes'
 
 let home: string
 let source: SettingsExchange
@@ -22,7 +24,8 @@ function exchangeIn(folder: string): SettingsExchange {
     settings: new SettingsStore(location, folder),
     rules: new RulesStore(location),
     views: new ViewsStore(location),
-    presets: new PresetStore(location)
+    presets: new PresetStore(location),
+    themes: new CustomThemesStore(location)
   })
 }
 
@@ -127,5 +130,28 @@ describe('SettingsExchange', () => {
       { search: 'web', tags: ['web'], target: 'name' },
       { search: '/target/', tags: ['target-only'], target: 'path' } // kept
     ])
+  })
+
+  it('exports custom themes only when asked, and adds imported ones under new names', () => {
+    const theme = { ...includedThemes.light, name: 'Mine' }
+    new CustomThemesStore(new ConfigLocation(join(home, 'source'))).create(theme)
+    const targetThemes = new CustomThemesStore(new ConfigLocation(join(home, 'target')))
+    targetThemes.create(theme)
+
+    expect(source.export(new Date())).not.toHaveProperty('customThemes')
+    const file = JSON.parse(JSON.stringify(source.export(new Date(), false, true)))
+    const parsed = parseExportFile(file)
+    expect(parsed.success).toBe(true)
+    if (parsed.success) {
+      target.apply(parsed.data)
+      target.apply(parsed.data)
+    }
+    expect(targetThemes.list().map((t) => t.name)).toEqual(['Mine', 'Mine (2)', 'Mine (3)'])
+
+    file.customThemes[0].values['--color-text'] = 'red; }'
+    expect(parseExportFile(file)).toEqual({
+      success: false,
+      message: 'The custom theme number 1 is invalid.'
+    })
   })
 })

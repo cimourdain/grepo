@@ -119,6 +119,6 @@ describe('describePaletteRole', () => {
     expect(describePaletteRole(paletteRoles['--color-background']!)).toBe('base')
     expect(describePaletteRole(paletteRoles['--color-accent-surface']!)).toBe('blue 15% over base')
     expect(describePaletteRole(paletteRoles['--color-warning']!)).toBe('yellow*')
-    expect(describePaletteRole(paletteRoles['--color-hero-overlay-end']!)).toBe('base at 95%')
+    expect(describePaletteRole(paletteRoles['--color-pull-request-surface']!)).toBe('#fff3b0')
   })
 })

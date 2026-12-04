@@ -30,9 +30,42 @@ export const colorThemes = [
 /** An included color theme. */
 export type ColorTheme = (typeof colorThemes)[number]
 
+/** The selected theme: an included one, or a custom one by its name (`custom:<name>`). */
+export type ThemeSelection = ColorTheme | `custom:${string}`
+
+const CUSTOM_THEME_PREFIX = 'custom:'
+
+/** @param name - a custom theme's name. */
+export function customThemeSelection(name: string): ThemeSelection {
+  return `${CUSTOM_THEME_PREFIX}${name}`
+}
+
+/**
+ * @param selection - the selected theme.
+ * @returns the name of the custom theme it designates, `null` for an included one.
+ */
+export function customThemeNameOf(selection: ThemeSelection): string | null {
+  return selection.startsWith(CUSTOM_THEME_PREFIX)
+    ? selection.slice(CUSTOM_THEME_PREFIX.length)
+    : null
+}
+
+/**
+ * Reads a theme selection. Whether a custom theme of that name exists isn't checked.
+ *
+ * @param value - the value (untrusted).
+ * @returns the selection, `null` when it isn't one.
+ */
+export function parseThemeSelection(value: unknown): ThemeSelection | null {
+  if (typeof value === 'string' && value.startsWith(CUSTOM_THEME_PREFIX)) {
+    return value.length > CUSTOM_THEME_PREFIX.length ? (value as ThemeSelection) : null
+  }
+  return parseColorTheme(value)
+}
+
 /** The settings the user edits, saved in the configuration folder. */
 export interface AppSettings {
-  colorTheme: ColorTheme
+  colorTheme: ThemeSelection
   /** Where the local repositories are (one or several folders), scanned by the Refresh button. */
   localReposPaths: string[]
   /** How often new releases are looked for (hours); `null`: never. */

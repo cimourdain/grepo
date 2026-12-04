@@ -5,9 +5,11 @@
     rules (naming rules, tags rules and tag colors) and the settings of the View tab (the view
     styling configurations and the presets). It holds no secret: the GitHub token isn't exported.
     The "Include the settings based on local paths" option (ticked by default) leaves out the local
-    repositories paths and the tag rules tested on the local path.
+    repositories paths and the tag rules tested on the local path. "Include the custom themes"
+    (unticked by default) adds the custom themes.
   - Import: asks for such a file and checks it, saying what it holds; nothing changes until the
-    user confirms, as an import replaces the current paths, rules, views and presets (a file made
+    user confirms, as an import replaces the current paths, rules, views and presets (custom themes
+    are added, a used name getting a number suffix; a file made
     without the local-path settings keeps this computer's own). An invalid
     file is refused whole, with the reason. Emits `imported` once applied, so the other tabs read
     their settings again.
@@ -33,6 +35,10 @@
         The local repositories paths and the tag rules tested on the local path. Untick it to share
         the rest with another computer: importing such a file keeps that computer’s own.
       </p>
+      <label class="export-option">
+        <input v-model="includeCustomThemes" type="checkbox" aria-label="Include custom themes" />
+        Include the custom themes
+      </label>
       <button type="button" class="settings-button" :disabled="busy" @click="exportSettings">
         Export settings…
       </button>
@@ -46,7 +52,8 @@
       <p class="settings-hint">
         Load a file exported by Grepo. Importing replaces your current local repositories paths,
         rules, views and presets. A file exported without the local-path settings keeps your local
-        repositories paths and your tag rules on the local path.
+        repositories paths and your tag rules on the local path. Its custom themes are added to
+        yours; one with a used name gets a number suffix.
       </p>
       <button type="button" class="settings-button" :disabled="busy" @click="chooseFile">
         Choose a file…
@@ -102,6 +109,8 @@ interface Outcome {
 
 /** Whether the export holds the settings based on local paths (by default, yes). */
 const includeLocalPaths = ref(true)
+/** Whether the export holds the custom themes (by default, no). */
+const includeCustomThemes = ref(false)
 const busy = ref(false)
 const errorMessage = ref('')
 const exported = ref<Outcome | null>(null)
@@ -123,7 +132,8 @@ function describe(summary: ExchangeSummary): string {
     plural(summary.namingRules, 'naming rule'),
     plural(summary.tagRules, 'tag rule'),
     plural(summary.views, 'view'),
-    plural(summary.presets, 'preset')
+    plural(summary.presets, 'preset'),
+    ...(summary.customThemes ? [plural(summary.customThemes, 'custom theme')] : [])
   ].join(', ')
 }
 
@@ -157,7 +167,11 @@ async function run(
 async function exportSettings(): Promise<void> {
   exported.value = null
   const result = await run(
-    (api) => api.exportSettings({ includeLocalPaths: includeLocalPaths.value }),
+    (api) =>
+      api.exportSettings({
+        includeLocalPaths: includeLocalPaths.value,
+        includeCustomThemes: includeCustomThemes.value
+      }),
     'The settings couldn’t be exported.'
   )
   if (result?.status === 'done') exported.value = { path: result.path, summary: result.summary }

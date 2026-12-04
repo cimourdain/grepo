@@ -9,7 +9,7 @@ import {
   DEFAULT_COLOR_THEME,
   DEFAULT_UPDATE_CHECK_HOURS,
   expandPath,
-  parseColorTheme,
+  parseThemeSelection,
   validateUpdateCheckHours,
   type AppSettings,
   type AppSettingsView
@@ -36,7 +36,7 @@ export class SettingsStore {
   read(): AppSettings {
     const raw = readJsonFile<Record<string, unknown>>(this.location.file('settings.json'), {})
     return {
-      colorTheme: parseColorTheme(raw.colorTheme) ?? DEFAULT_COLOR_THEME,
+      colorTheme: parseThemeSelection(raw.colorTheme) ?? DEFAULT_COLOR_THEME,
       localReposPaths: this.readPaths(raw),
       // A saved `null` means never; anything never saved or not understood is the default.
       updateCheckHours:
