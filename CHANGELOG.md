@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.4.0](https://github.com/cimourdain/grepo/compare/grepo-v0.3.0...grepo-v0.4.0) (2026-12-04)
+
+
+### :rocket: Features
+
+* **rules:** replace names with images from the web ([a44688e](https://github.com/cimourdain/grepo/commit/a44688e84f7f70d6e86f08e03444de6e26a979fe))
+* **rules:** style tags with their colors and border ([d51fac5](https://github.com/cimourdain/grepo/commit/d51fac54e2f7019c18631d8a2c799b73915be15d))
+* tell local builds and development runs apart from releases ([a51c727](https://github.com/cimourdain/grepo/commit/a51c72765312e81a81886c56b4493bf0a1c3eb09))
+* **theme:** create custom themes, previewed on mock pages of the app ([d8bf19b](https://github.com/cimourdain/grepo/commit/d8bf19bd0f1463912994dec2d7b79af58d84bcb5))
+
+
+### :memo: Documentation
+
+* add install scripts for each system to the guide ([d30ae9f](https://github.com/cimourdain/grepo/commit/d30ae9f4c71387d9d133dc803a552e01d9778d86))
+* explain how to start Grepo from a terminal on Linux and macOS ([4bdb749](https://github.com/cimourdain/grepo/commit/4bdb7496732cca02634421c91e055ecb5d07e1e5))
+* link to the GitHub repository from the top menu ([0760612](https://github.com/cimourdain/grepo/commit/076061288cc5770c12202eba765990fb050e840a))
+* require theme previews and variables to follow UI changes ([8ac432d](https://github.com/cimourdain/grepo/commit/8ac432da13b06011e32cd4448d3294fefe6b24d8))
+
+
+### :construction_worker: CI
+
+* build the packages after a merge only for releases ([105eb2a](https://github.com/cimourdain/grepo/commit/105eb2af5f3f9ab5914a464680f5e3ffb3a4ba58))
+
 ## [0.3.0](https://github.com/cimourdain/grepo/compare/grepo-v0.2.0...grepo-v0.3.0) (2026-12-03)
 
 
