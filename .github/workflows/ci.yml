@@ -8,9 +8,8 @@
 # - A pull request from a branch that isn't a release-please one: every check.
 # - A pull request from a release-please branch (its name starts with `release-please`): no check,
 #   it only bumps the version and the changelog.
-# - A push to `main`: every check, always. The release itself (the build and upload of the
-#   packages) is the job of release.yml, which only runs it when the push merged a release pull
-#   request.
+# - A push to `main`: lint, type check and tests, but no build. Packages are built after a merge
+#   only by release.yml, when the push merged a release pull request.
 name: CI
 
 on:
@@ -65,7 +64,7 @@ jobs:
         run: pnpm test
 
   build-linux:
-    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -85,7 +84,7 @@ jobs:
   # Built on a Windows runner: electron-builder's NSIS target needs Wine to build from Linux
   # ("wine is required"), which a Windows runner doesn't.
   build-win:
-    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
     runs-on: windows-latest
     defaults:
       run:
@@ -109,7 +108,7 @@ jobs:
 
   # Built on a macOS runner: the disk images need macOS's own tools.
   build-mac:
-    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4

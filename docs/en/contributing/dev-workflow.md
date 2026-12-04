@@ -17,7 +17,7 @@ The rules are those of `@commitlint/config-conventional` (`commitlint.config.cjs
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`, in parallel jobs: lint (ESLint and Markdown lint), type check, tests, and the Linux build (`pnpm build:linux`, on an Ubuntu runner), the macOS build (`pnpm build:mac`, on a macOS runner) and the Windows build (`pnpm build:win`, on a Windows runner: electron-builder's NSIS target needs Wine to build from Linux), whose files are kept as a workflow artifact for seven days to try them; nothing is published). A pull request from a release-please branch skips them: it only bumps the version and the changelog.
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`, in parallel jobs: lint (ESLint and Markdown lint), type check, tests, and the Linux build (`pnpm build:linux`, on an Ubuntu runner), the macOS build (`pnpm build:mac`, on a macOS runner) and the Windows build (`pnpm build:win`, on a Windows runner: electron-builder's NSIS target needs Wine to build from Linux), whose files are kept as a workflow artifact for seven days to try them; nothing is published). A push to `main` runs the lint, type check and test jobs only: after a merge, packages are built only by the release workflow, when a release pull request was merged. A pull request from a release-please branch skips every job: it only bumps the version and the changelog.
 
 ## Releases
 
