@@ -20,4 +20,9 @@ Settings has no Save button: each form saves **by itself**, a moment after you s
 
 ## What next
 
-The pages and features are described in [Grepo features](./features.md): the Repos page (search, filters, views, actions, presets), the About page, the Settings tabs, the GitHub organizations, teams and repositories, the import and export, the views and the rules.
+The features are described page by page:
+
+- [Repositories](./features/repositories.md): the search, filters, sort, views, actions and presets;
+- [Pull Requests](./features/pull-requests.md): the pull requests found by a GitHub search;
+- [Settings](./features/settings.md): the local folders, GitHub, the rules, views, themes, import and export;
+- [About](./features/about.md): the version and the updates.

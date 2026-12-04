@@ -21,7 +21,7 @@ Before considering any change complete:
 1. The change is covered by tests.
 2. `make tests`, `make lint`, `make typecheck` and `make build-system-unpacked` all pass, and `make build-docs` when the documentation changed (it fails on a dead link).
 3. The documentation in `docs/en/` is updated to reflect the change.
-4. A new or changed user-facing feature is reflected in [docs/en/guide/features.md](./docs/en/guide/features.md) and the [README](./README.md).
+4. A new or changed user-facing feature is reflected in the pages of [docs/en/guide/features/](./docs/en/guide/features/) and the [README](./README.md).
 5. A change to the code architecture, the IPC contract or the saved files updates [docs/en/contributing/architecture.md](./docs/en/contributing/architecture.md).
 6. A change to the theme variables updates [docs/en/contributing/theme.md](./docs/en/contributing/theme.md).
 7. A change to a feature's UI or UX regenerates its screenshots in `docs/en/guide/images/` (mock data, never real repositories or tokens), and the pages showing them stay accurate.

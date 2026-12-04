@@ -176,7 +176,7 @@ In `setup` mode, start Grepo from the Start menu or the desktop shortcut.
 
 :::
 
-To update, quit Grepo, then run the install script again or follow the steps above with the newer file. The installed version also updates from the [About page](./features.md#about).
+To update, quit Grepo, then run the install script again or follow the steps above with the newer file. The installed version also updates from the [About page](./features/about.md).
 
 Paths can be written in the Windows way (`C:\Sites\repos`, `C:/Sites/repos` or `\\server\share`) or the POSIX way. The Windows build hasn't been tested much yet: if something misbehaves there, please report it.
 

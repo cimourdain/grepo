@@ -82,8 +82,18 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
             collapsed: false,
             items: [
               { text: 'Installation', link: 'install' },
-              { text: 'Usage', link: 'usage' },
-              { text: 'Features', link: 'features' }
+              { text: 'Usage', link: 'usage' }
+            ]
+          },
+          {
+            text: 'Features',
+            base: '/guide/features/',
+            collapsed: false,
+            items: [
+              { text: 'Repositories', link: 'repositories' },
+              { text: 'Pull Requests', link: 'pull-requests' },
+              { text: 'Settings', link: 'settings' },
+              { text: 'About', link: 'about' }
             ]
           }
         ],
