@@ -11,7 +11,7 @@ hero:
       link: /guide/install
     - theme: alt
       text: Features
-      link: /guide/features
+      link: /guide/features/repositories
     - theme: alt
       text: Contributing
       link: /contributing/
