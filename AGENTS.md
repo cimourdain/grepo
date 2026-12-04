@@ -25,3 +25,5 @@ Before considering any change complete:
 5. A change to the code architecture, the IPC contract or the saved files updates [docs/en/contributing/architecture.md](./docs/en/contributing/architecture.md).
 6. A change to the theme variables updates [docs/en/contributing/theme.md](./docs/en/contributing/theme.md).
 7. A change to a feature's UI or UX regenerates its screenshots in `docs/en/guide/images/` (mock data, never real repositories or tokens), and the pages showing them stay accurate.
+8. A new page adds its preview for the themes: a mock page in `src/renderer/src/components/settings/preview/`, listed in `preview-pages.ts`, with its button's test updated.
+9. A style change updates, where needed, the theme previews of that folder (so they still look like the pages) and the custom theme variables (`src/shared/themes/theme-tokens.ts`, the included themes and `palette-theme.ts`): components read colors from variables only, and no variable is left unused or shown by no preview.
