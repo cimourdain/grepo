@@ -70,7 +70,7 @@ beforeEach(() => {
     namingRules: [],
     branchRules: [],
     tagRules: [],
-    tagColors: { frontend: '#336699' }
+    tagStyles: { frontend: { background: '#336699' } }
   })
   api.getRepoViews.mockResolvedValue({
     views: [

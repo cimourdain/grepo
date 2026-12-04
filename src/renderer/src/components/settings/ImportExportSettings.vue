@@ -2,7 +2,7 @@
   The Import/Export tab of Settings.
 
   - Export: asks where to save, then writes a JSON file holding the local repositories paths, the
-    rules (naming rules, tags rules and tag colors) and the settings of the View tab (the view
+    rules (naming rules, tags rules and tag styles) and the settings of the View tab (the view
     styling configurations and the presets). It holds no secret: the GitHub token isn't exported.
     The "Include the settings based on local paths" option (ticked by default) leaves out the local
     repositories paths and the tag rules tested on the local path. "Include the custom themes"

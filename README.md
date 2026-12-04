@@ -5,7 +5,7 @@ Desktop app for Linux, Windows and macOS (Electron, Vue 3, TypeScript) to manage
 ![The Repos page, with mock data](docs/en/guide/images/repos-grid.png)
 
 - 🔎 **Your whole workspace at a glance**: Grepo finds every local git repository, shows them as a grid, and lets you search, filter and sort them in an instant.
-- 🏷️ **Repositories that organize themselves**: rename and tag them automatically from their names, orgs and paths: no more cryptic folder names.
+- 🏷️ **Repositories that organize themselves**: rename and tag them automatically from their names, orgs and paths: no more cryptic folder names. Style each tag your way: background, text and border.
 - 🚀 **One click, anywhere**: jump to a repository on GitHub, CircleCI or VS Code, or open a whole selection at once.
 - ☁️ **Your GitHub account, in sync**: see the repositories your teams own and clone the missing ones without leaving the app.
 - 🔀 **Your pull requests, one search away**: list the pull requests awaiting your review or made by you, refresh them in the background, and see them as counts on your repositories.

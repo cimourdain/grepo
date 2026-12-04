@@ -93,10 +93,7 @@
               v-for="tag in pullRequest.tags"
               :key="tag"
               class="pull-request-tag"
-              :style="{
-                background: tagColors(tag, tagColorOverrides).background,
-                color: tagColors(tag, tagColorOverrides).foreground
-              }"
+              :style="tagCss(tag, tagStyles)"
             >
               {{ tag }}
             </li>
@@ -134,7 +131,7 @@ import {
   type FoundPullRequest,
   type ListedPullRequest
 } from '../../../shared/github-pull-requests'
-import { tagColors } from '../../../shared/tag-colors'
+import { tagCss, type TagStyle } from '../../../shared/tag-styles'
 import type { IpcApi } from '../../../shared/ipc-contract'
 import type { Repository } from '../../../shared/repository'
 import {
@@ -149,7 +146,7 @@ const api: IpcApi | undefined = (window as { api?: IpcApi }).api
 const query = ref(DEFAULT_PULL_REQUESTS_QUERY)
 const pullRequests = ref<ListedPullRequest[]>([])
 /** The colors chosen for tags in Settings, by tag. */
-const tagColorOverrides = ref<Record<string, string>>({})
+const tagStyles = ref<Record<string, TagStyle>>({})
 const total = ref(0)
 const loading = ref(false)
 /** Whether the list comes from a search run on this page (else from the saved result). */
@@ -231,7 +228,7 @@ onMounted(async () => {
       return
     }
     localRepositories.value = (await api.getRepositories()).repositories
-    tagColorOverrides.value = (await api.getRepoRules()).tagColors
+    tagStyles.value = (await api.getRepoRules()).tagStyles
   } catch {
     // Without the local repositories, the lines just have no local buttons.
   }

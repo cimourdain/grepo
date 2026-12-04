@@ -47,7 +47,7 @@ describe('SettingsExchange', () => {
       namingRules: [{ search: '^x', type: 'text', value: 'X' }],
       branchRules: [],
       tagRules: [{ search: 'y', tags: ['t'], target: 'path' }],
-      tagColors: { t: '#112233' }
+      tagStyles: { t: { background: '#112233' } }
     })
     new ViewsStore(stores.location).write({
       views: [
@@ -105,7 +105,7 @@ describe('SettingsExchange', () => {
         { search: 'web', tags: ['web'], target: 'name' },
         { search: '/source/', tags: ['source-only'], target: 'path' }
       ],
-      tagColors: {}
+      tagStyles: {}
     })
     const targetLocation = new ConfigLocation(join(home, 'target'))
     new SettingsStore(targetLocation, join(home, 'target')).write({
@@ -114,7 +114,7 @@ describe('SettingsExchange', () => {
     new RulesStore(targetLocation).write({
       namingRules: [],
       tagRules: [{ search: '/target/', tags: ['target-only'], target: 'path' }],
-      tagColors: {}
+      tagStyles: {}
     })
 
     const file = JSON.parse(JSON.stringify(source.export(new Date(), false)))
