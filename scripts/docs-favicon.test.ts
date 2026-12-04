@@ -49,6 +49,15 @@ describe('documentation favicon and name', () => {
   })
 })
 
+describe('documentation top menu', () => {
+  it('links to the GitHub repository with its icon', () => {
+    const site = config({ command: 'build', mode: 'production' })
+    expect(site.themeConfig).toMatchObject({
+      socialLinks: [{ icon: 'github', link: 'https://github.com/cimourdain/grepo' }]
+    })
+  })
+})
+
 describe('CI', () => {
   it('builds releases: no workflow asks for a local build', () => {
     for (const name of readdirSync(resolve('.github/workflows'))) {
