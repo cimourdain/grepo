@@ -11,7 +11,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, Menu, Tray } from 'electron'
 
+import { appDisplayName } from '../../shared/app-identity'
 import { appIconPath, loadTrayIcon } from './app-icon'
+import { appFlavor } from './app-flavor'
 import { installedBySystemPackage, installLinuxDesktopEntry } from './linux-desktop-entry'
 
 /** What the tray's menu and click do. */
@@ -29,7 +31,7 @@ export function installDesktopIntegration(): void {
     const packaged = app.isPackaged
     // A .deb or .rpm installs the entry itself: the AppImage alone writes its own.
     const dataDirs = (process.env['XDG_DATA_DIRS'] || '/usr/local/share:/usr/share').split(':')
-    if (packaged && !appImage && installedBySystemPackage(dataDirs)) return
+    if (packaged && !appImage && installedBySystemPackage(dataDirs, appFlavor())) return
     installLinuxDesktopEntry({
       dataHome,
       command: appImage
@@ -38,7 +40,8 @@ export function installDesktopIntegration(): void {
           ? [process.execPath]
           : [process.execPath, app.getAppPath()],
       icon: readFileSync(appIconPath()),
-      listed: packaged
+      listed: packaged,
+      flavor: appFlavor()
     })
   } catch (error) {
     console.warn('Desktop entry not written:', error instanceof Error ? error.message : error)
@@ -54,10 +57,11 @@ export function installDesktopIntegration(): void {
  */
 export function createTray(actions: TrayActions): Tray {
   const tray = new Tray(loadTrayIcon())
-  tray.setToolTip('Grepo')
+  const name = appDisplayName(appFlavor())
+  tray.setToolTip(name)
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Open Grepo', click: actions.onOpen },
+      { label: `Open ${name}`, click: actions.onOpen },
       { type: 'separator' },
       { label: 'Quit', click: actions.onQuit }
     ])

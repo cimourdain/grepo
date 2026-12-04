@@ -1,6 +1,6 @@
 # Builds the documentation site (VitePress, from docs/en/): every pull request touching it, so a
 # dead link is caught before merging, and every push to main, which also deploys it to GitHub
-# Pages (a manual run deploys too).
+# Pages (a manual run deploys too). The app's icon and name count as part of it (favicon, title).
 #
 # GitHub's Settings → Pages → Source must be set to "GitHub Actions". The site is served under
 # `/<repository>/`: `DOCS_BASE` tells VitePress (docs/.vitepress/config.mts).
@@ -10,16 +10,20 @@ on:
   push:
     branches: [main]
     paths:
-      - "docs/**"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/docs.yml"
-      - ".release/release-please-manifest.json"
+      - 'docs/**'
+      - 'resources/app-icon.svg'
+      - 'src/shared/app-identity.ts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/docs.yml'
+      - '.release/release-please-manifest.json'
   pull_request:
     paths:
-      - "docs/**"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/docs.yml"
-      - ".release/release-please-manifest.json"
+      - 'docs/**'
+      - 'resources/app-icon.svg'
+      - 'src/shared/app-identity.ts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/docs.yml'
+      - '.release/release-please-manifest.json'
   workflow_dispatch:
 
 permissions:

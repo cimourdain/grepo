@@ -1,0 +1,16 @@
+# The packaging of a local build (`make build-*`): electron-builder.yml, with the light blue icon
+# and the name the system shows suffixed. File and folder names stay the same.
+extends: ./electron-builder.yml
+linux:
+  icon: resources/app-icon-local.png
+  desktop:
+    Name: Grepo - Local Build
+    StartupWMClass: grepo-local
+win:
+  icon: resources/app-icon-local.png
+nsis:
+  shortcutName: Grepo - Local Build
+mac:
+  icon: resources/app-icon-local.png
+  extendInfo:
+    CFBundleDisplayName: Grepo - Local Build

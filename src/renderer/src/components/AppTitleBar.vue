@@ -15,7 +15,7 @@
     :class="{ 'app-title-bar--inset': chrome && !chrome.drawsControls }"
   >
     <img :src="appIcon" alt="" class="app-title-bar-icon" />
-    <span class="app-title-bar-name">Grepo</span>
+    <span class="app-title-bar-name">{{ appName }}</span>
     <div v-if="chrome?.drawsControls" class="app-title-bar-controls">
       <button
         type="button"
@@ -57,8 +57,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 
-import appIcon from '../../../../resources/app-icon.svg'
 import type { IpcApi, WindowChrome, WindowControl } from '../../../shared/ipc-contract'
+import { appIcon, appName } from '../app-identity'
 
 /** The main-process API, absent outside the desktop app. */
 const api: IpcApi | undefined = (window as { api?: IpcApi }).api

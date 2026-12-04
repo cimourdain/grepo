@@ -11,8 +11,13 @@ const appVersion = (
   JSON.parse(readFileSync(resolve('package.json'), 'utf8')) as { version: string }
 ).version
 
+// A local build is marked as such (see `src/shared/app-identity.ts`). The Makefile sets the
+// variable; the CI runs the pnpm scripts without it, so what it builds is a release.
+const flags = { __LOCAL_BUILD__: JSON.stringify(process.env['GREPO_BUILD'] === 'local') }
+
 export default defineConfig({
   main: {
+    define: flags,
     plugins: [externalizeDepsPlugin()]
   },
   preload: {
@@ -21,7 +26,7 @@ export default defineConfig({
     plugins: []
   },
   renderer: {
-    define: { __APP_VERSION__: JSON.stringify(appVersion) },
+    define: { ...flags, __APP_VERSION__: JSON.stringify(appVersion) },
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src')

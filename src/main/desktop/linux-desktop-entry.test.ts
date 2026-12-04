@@ -51,6 +51,19 @@ describe('desktop entry', () => {
     expect(readFileSync(entry, 'utf8')).toContain('Exec=/opt/Grepo')
   })
 
+  it.each([
+    ['local', 'grepo-local', 'Grepo - Local Build'],
+    ['dev', 'grepo-dev', 'Grepo - DEV']
+  ] as const)('gives a %s app its own entry, name and icon', (flavor, id, name) => {
+    const icon = new Uint8Array([1])
+    installLinuxDesktopEntry({ dataHome: folder, command: ['/src'], icon, listed: false, flavor })
+    const text = readFileSync(join(folder, 'applications', `${id}.desktop`), 'utf8')
+    expect(text).toContain(`Name=${name}`)
+    expect(text).toContain(`StartupWMClass=${id}`)
+    expect(text).toContain(`${id}.png`)
+    expect(existsSync(join(folder, 'applications', 'grepo.desktop'))).toBe(false)
+  })
+
   it('knows when a system package installed the app', () => {
     expect(installedBySystemPackage([folder])).toBe(false)
     mkdirSync(join(folder, 'applications'))
