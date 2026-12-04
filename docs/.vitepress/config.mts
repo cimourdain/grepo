@@ -73,6 +73,7 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
         { text: 'Guide', link: '/guide/', activeMatch: '/guide/' },
         { text: 'Contributing', link: '/contributing/', activeMatch: '/contributing/' }
       ],
+      socialLinks: [{ icon: 'github', link: 'https://github.com/cimourdain/grepo' }],
       sidebar: {
         '/guide/': [
           {
