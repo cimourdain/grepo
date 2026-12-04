@@ -30,6 +30,7 @@ const data: ExchangeData = {
       {
         name: 'Web',
         search: '-web$',
+        searchMode: 'regex',
         tagFilter: { web: 'only' },
         orgFilter: {},
         viewId: 'default',

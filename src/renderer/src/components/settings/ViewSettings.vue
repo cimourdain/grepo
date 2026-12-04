@@ -1,7 +1,7 @@
 <!--
   The View tab of Settings: the Repos presets in the order of the sidebar, each with a toggle
   showing it in the sidebar or not, buttons moving it up or down, an optional sidebar name (empty:
-  the preset's own name), its search text, and a delete button (asking for confirmation inline).
+  the preset's own name), its search text (the first line of a lazy search's), and a delete button (asking for confirmation inline).
   Each change is saved at once through the main process and the shared list is read again, so the
   sidebar follows. A refused change is said under the list.
 -->
@@ -23,7 +23,7 @@
       >
         <div class="preset-heading">
           <span class="preset-name">{{ preset.name }}</span>
-          <code class="preset-search">{{ preset.search || '(empty search)' }}</code>
+          <code class="preset-search">{{ presetSearchLabel(preset) }}</code>
         </div>
         <div class="preset-controls">
           <label class="preset-toggle">
@@ -88,7 +88,10 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 
 import type { IpcApi, Outcome } from '../../../../shared/ipc-contract'
-import { PRESET_SIDEBAR_NAME_MAX_LENGTH } from '../../../../shared/repository-presets'
+import {
+  PRESET_SIDEBAR_NAME_MAX_LENGTH,
+  type RepositoryPreset
+} from '../../../../shared/repository-presets'
 import { loadPresets, presets } from '../../presets/preset-client'
 
 /** The sidebar name being typed for each preset, by preset name. */
@@ -98,6 +101,20 @@ const errorMessage = ref('')
 const toDelete = ref<string | null>(null)
 
 onMounted(loadPresets)
+
+/**
+ * Writes a preset's search on one line.
+ *
+ * @param preset - the preset.
+ */
+function presetSearchLabel({ search, searchMode }: RepositoryPreset): string {
+  if (search.trim() === '') return '(empty search)'
+  if (searchMode === 'regex') return search
+  const [first = '', ...more] = search.trim().split('\n')
+  const shown =
+    first.length > 60 ? `${first.slice(0, 60)}…` : more.length > 0 ? `${first} …` : first
+  return `Lazy: ${shown}`
+}
 
 // Each draft starts at the saved sidebar name, whenever the presets are read.
 watch(

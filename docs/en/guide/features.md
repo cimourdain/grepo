@@ -10,9 +10,28 @@ Each card shows the **displayed name** as its title (dashes and underscores beco
 
 ### Filter
 
-The search field filters on the displayed name, the real name and the folder name, case-insensitively, as a **regular expression**: `^shop-.*-(web|bff)$`, `pay|pricing`. An invalid expression is flagged and filters nothing.
+The button before the search field switches between two **search modes** and shows the one in use. Each mode keeps its own text while you stay on the page.
+
+#### Regular expression
+
+The default mode (the _regex_ icon). The search field filters on the displayed name, the real name and the folder name, case-insensitively, as a **regular expression**: `^shop-.*-(web|bff)$`, `pay|pricing`. An invalid expression is flagged and filters nothing.
 
 ![The search field filtering on the regular expression pay|pricing](./images/repos-search.png)
+
+#### Lazy search
+
+The microscope icon. Paste any text, on as many lines as you like, such as the description of a ticket: the page shows the repositories it refers to, case-insensitively.
+
+| In the text                                                               | Repositories shown                                                                 |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| A GitHub link or git address (repository, pull request, file, clone URL…) | The one of that org and name                                                       |
+| A CircleCI link to a pipeline, workflow or job, with any query arguments  | The one of that org and name (nothing else in the link counts, such as the branch) |
+| `org/name`, with the org of one of your repositories                      | The one of that org and name                                                       |
+| A name alone (the GitHub name or the folder's)                            | Every repository of that name, whatever its org                                    |
+
+The path of a link to another site is read too, not its query arguments. A repository named like a common word (`tools`, `docs`) is shown whenever the text uses that word. References to repositories you haven't cloned are ignored, as are CircleCI links that identify the project by identifiers instead of its org and name (`app.circleci.com/pipelines/circleci/<id>/<id>`). The other filters still apply to the result.
+
+![The lazy search showing the repositories a pasted ticket refers to](./images/repos-lazy-search.png)
 
 ### Org and tags filters
 
@@ -35,7 +54,7 @@ The eye icon next to the filter opens the **View** menu:
 
 ### Actions
 
-The toolbar above the cards is in two columns. On the left, aligned to the left, a fixed 65% of the page width: the search, the **Select All** link, then, only while at least one repository is selected, the selected count, the **action menu** ("Open in Github", "Open in Circleci", "Open in VSCode", "Open in All") and the **Run** button. On the right, aligned to the right: the **Filter**, **Sort** and **View** menus, then the preset buttons.
+The toolbar above the cards is in two columns. On the left, aligned to the left, a fixed 65% of the page width: the search mode button and the search, the **Select All** link, then, only while at least one repository is selected, the selected count, the **action menu** ("Open in Github", "Open in Circleci", "Open in VSCode", "Open in All") and the **Run** button. On the right, aligned to the right: the **Filter**, **Sort** and **View** menus, then the preset buttons.
 
 Each card has the buttons **Github**, **Circleci**, **VSCode** and **All** for that repository only. To act on several, tick their checkboxes (the **Select All** link selects every displayed repository, and reads **Unselect all** as soon as any is selected: one click unselects them all), choose the action in the menu and click **Run**.
 
@@ -56,7 +75,7 @@ A repository an action can't apply to (no GitHub remote, no `.circleci/`) is ski
 
 The Repos page keeps **its own** search, filters, view and shown attributes: opening a preset's page (from the sidebar) shows the preset's, never touches the Repos page's, and coming back to Repos gives yours back (as long as the window stays open). Changes made while visiting a preset aren't saved, unless you update the preset.
 
-On the Repos page itself (not a preset's page), a **broom** icon after the floppy disk (**Reset**) clears the search and every filter, restores the default sort order (by name), the default view configuration and the default attributes. The preset buttons are icons next to the Filter and View menus: the floppy disk (**Save preset**) names the current search, org filter, tag filter, pull request count filter, sort order, view configuration and shown attributes as a preset, which then appears under Repos in the sidebar. A preset's page opens with all of those; the floppy disk again (**Update preset**) replaces them with the current ones and the bin (**Delete preset**) removes it, after a confirmation.
+On the Repos page itself (not a preset's page), a **broom** icon after the floppy disk (**Reset**) clears the search and every filter, restores the default sort order (by name), the default view configuration and the default attributes. The preset buttons are icons next to the Filter and View menus: the floppy disk (**Save preset**) names the current search (with its mode), org filter, tag filter, pull request count filter, sort order, view configuration and shown attributes as a preset, which then appears under Repos in the sidebar. A preset's page opens with all of those; the floppy disk again (**Update preset**) replaces them with the current ones and the bin (**Delete preset**) removes it, after a confirmation.
 
 ![Naming a preset with the floppy disk icon](./images/repos-save-preset.png)
 

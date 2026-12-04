@@ -6,9 +6,10 @@
  * It lives as long as the window; only presets are saved on disk.
  *
  * @example
- * saveMainPageState({ search: 'shop', tagFilter: {}, orgFilter: {}, viewId: '', attributes, sort })
+ * saveMainPageState({ search: 'shop', searchMode: 'regex', tagFilter: {}, orgFilter: {}, viewId: '', attributes, sort })
  * loadMainPageState()?.search // 'shop'
  */
+import type { SearchMode } from '../../../shared/lazy-search'
 import type { TagFilter } from '../../../shared/repository-presets'
 import type { PullRequestRange } from '../../../shared/repo-pull-request-filter'
 import type { SortCriterion } from '../../../shared/repo-sorting'
@@ -17,6 +18,7 @@ import type { ViewAttributes } from '../../../shared/repo-views'
 /** The state of the page. */
 export interface PageState {
   search: string
+  searchMode: SearchMode
   tagFilter: TagFilter
   orgFilter: TagFilter
   /** The id of the view in use; empty: the default view. */

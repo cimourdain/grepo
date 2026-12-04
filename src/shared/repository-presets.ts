@@ -5,6 +5,7 @@
  * @example
  * presetRoute('Web apps') // '/repos/preset/Web%20apps'
  */
+import { parseSearchMode, type SearchMode } from './lazy-search'
 import { parsePullRequestRange, type PullRequestRange } from './repo-pull-request-filter'
 import { parseSort, type SortCriterion } from './repo-sorting'
 import { parseViewAttributes, type ViewAttributes } from './repo-views'
@@ -21,6 +22,8 @@ export type TagFilter = Record<string, 'only' | 'exclude'>
 /** What a preset saves of the Repos page: its search text and its tag filter. */
 export interface PresetFilter {
   search: string
+  /** How the search text is read. */
+  searchMode: SearchMode
   tagFilter: TagFilter
   /** The orgs it shows or hides. */
   orgFilter: TagFilter
@@ -52,8 +55,10 @@ export function parseTagFilter(value: unknown): TagFilter {
 export interface RepositoryPreset {
   /** Its unique name. */
   name: string
-  /** The search text (a regular expression) the Repos page filters on. */
+  /** The search text the Repos page filters on. */
   search: string
+  /** How the search text is read. */
+  searchMode: SearchMode
   /** The tags it shows or hides. */
   tagFilter: TagFilter
   /** The orgs it shows or hides. */
@@ -87,6 +92,7 @@ export function parsePreset(value: unknown): RepositoryPreset | null {
   return {
     name,
     search: raw.search,
+    searchMode: parseSearchMode(raw.searchMode),
     tagFilter: parseTagFilter(raw.tagFilter),
     orgFilter: parseTagFilter(raw.orgFilter),
     viewId: typeof raw.viewId === 'string' ? raw.viewId : '',
