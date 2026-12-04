@@ -186,6 +186,19 @@ describe('rules parsing and validation', () => {
     })
   })
 
+  it('keeps remote images, which need an https address', () => {
+    const rule = { search: 'shop', type: 'remote-image' as const, value: 'https://a.test/i.png' }
+    const rules = parseRepoRules({ namingRules: [rule] })
+    expect(rules.namingRules).toEqual([rule])
+    expect(validateRepoRules(rules)).toBe('')
+    expect(applyNamingRules('shop', rules.namingRules)).toEqual([
+      { type: 'image', path: rule.value, remote: true, src: null }
+    ])
+    for (const value of ['', 'http://a.test/i.png', '/home/me/i.png']) {
+      expect(validateRepoRules({ ...rules, namingRules: [{ ...rule, value }] })).toMatch(/https/)
+    }
+  })
+
   it('splits tags typed with commas', () => {
     expect(splitTags('a, b ,,a')).toEqual(['a', 'b'])
   })

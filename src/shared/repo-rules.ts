@@ -3,7 +3,7 @@
  *
  * - **Naming rules** build a repository's clean name. Each rule is a regular expression
  *   (case-insensitive) searched in the folder name and replaced by a text (`$1`… are the
- *   expression's groups) or by an image. Rules apply in order, each on the result of the previous
+ *   expression's groups) or by an image, a local file or one at an `https:` address. Rules apply in order, each on the result of the previous
  *   one; then dashes and underscores separate the words, each starting with a capital letter.
  * - **Tag rules** give tags: a rule whose expression matches its target (the repository's name,
  *   `org/name`, org or local path) gives all of its tags.
@@ -21,8 +21,11 @@ import type { Repository } from './repository'
 export interface NamingRule {
   /** The regular expression searched in the name. */
   search: string
-  /** What replaces a match: a text, or an image (`value` is then the image file's path). */
-  type: 'text' | 'image'
+  /**
+   * What replaces a match: a text, a local image (`value` is then the file's path) or a remote
+   * one (`value` is then its `https:` address).
+   */
+  type: 'text' | 'image' | 'remote-image'
   value: string
 }
 
@@ -64,8 +67,11 @@ export interface RepoRules {
 /** A piece of a clean name. */
 export type NamePart =
   | { type: 'text'; text: string }
-  /** `src` is the image as a data URL, `null` when the file can't be read. */
-  | { type: 'image'; path: string; src: string | null }
+  /**
+   * `path` is a file's path, or an address when `remote`; `src` is the image as a data URL,
+   * `null` when it can't be read.
+   */
+  | { type: 'image'; path: string; remote?: true; src: string | null }
 
 /** The rules of a first start: none. */
 export const NO_RULES: Readonly<RepoRules> = {
@@ -82,6 +88,19 @@ const MAX_FIELD_LENGTH = 300
 const IMAGE_START = ''
 const IMAGE_END = ''
 const IMAGE_TOKEN = new RegExp(`^${IMAGE_START}(\\d+)${IMAGE_END}$`)
+
+/**
+ * Tells whether a value is an address a remote image can be downloaded from.
+ *
+ * @param value - the value.
+ */
+export function isRemoteImageUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
 
 /**
  * Compiles a rule's search.
@@ -123,7 +142,7 @@ function parseNamingRules(value: unknown): NamingRule[] {
     if (typeof raw?.search !== 'string' || typeof raw.value !== 'string') continue
     rules.push({
       search: raw.search.slice(0, MAX_FIELD_LENGTH),
-      type: raw.type === 'image' ? 'image' : 'text',
+      type: raw.type === 'image' || raw.type === 'remote-image' ? raw.type : 'text',
       value: raw.value.slice(0, MAX_FIELD_LENGTH)
     })
   }
@@ -209,6 +228,9 @@ export function validateRepoRules(rules: RepoRules): string {
       if (rule.type === 'image' && rule.value.trim() === '') {
         return `${label} ${index + 1}: choose an image.`
       }
+      if (rule.type === 'remote-image' && !isRemoteImageUrl(rule.value)) {
+        return `${label} ${index + 1}: give the image’s https:// address.`
+      }
     }
   }
   for (const [index, rule] of rules.tagRules.entries()) {
@@ -233,16 +255,16 @@ export function applyNamingRules(
   options: { words?: boolean } = {}
 ): NamePart[] {
   const words = options.words ?? true
-  const images: string[] = []
+  const images: NamingRule[] = []
   let name = folderName
   for (const rule of rules) {
     const pattern = compile(rule.search)
     if (!pattern) continue
-    if (rule.type === 'image') {
+    if (rule.type !== 'text') {
       if (!pattern.test(name)) continue
       // Spaces around the marker keep the image apart from its neighbours' words.
       const marker = ` ${IMAGE_START}${images.length}${IMAGE_END} `
-      images.push(rule.value)
+      images.push(rule)
       name = name.replace(pattern, () => marker)
     } else {
       name = name.replace(pattern, rule.value)
@@ -260,7 +282,9 @@ export function applyNamingRules(
     const image = IMAGE_TOKEN.exec(word)
     if (image) {
       flush()
-      parts.push({ type: 'image', path: images[Number(image[1])]!, src: null })
+      const { type, value } = images[Number(image[1])]!
+      const remote = type === 'remote-image' ? { remote: true as const } : {}
+      parts.push({ type: 'image', path: value, ...remote, src: null })
     } else {
       pending.push(words ? word.charAt(0).toUpperCase() + word.slice(1) : word)
     }

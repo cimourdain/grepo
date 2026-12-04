@@ -49,6 +49,7 @@ export const IpcChannel = {
   SaveRepoViews: 'views:save',
   PickImage: 'rules:pick-image',
   LoadImage: 'rules:load-image',
+  ReloadImage: 'rules:reload-image',
   GetWindowChrome: 'window:get-chrome',
   ApplyWindowControl: 'window:apply-control',
   ExportSettings: 'exchange:export',
@@ -171,8 +172,13 @@ export interface IpcApi {
   saveRepoViews: (views: RepoViews) => Promise<Outcome>
   /** Opens a file dialog to choose an image; `null` when cancelled. */
   pickImage: () => Promise<string | null>
-  /** Reads an image file as a data URL, `null` when it can't be shown. */
-  loadImage: (path: string) => Promise<string | null>
+  /**
+   * Reads an image file, or with `remote` an `https:` address (downloaded once), as a data URL;
+   * `null` when it can't be shown.
+   */
+  loadImage: (path: string, remote?: boolean) => Promise<string | null>
+  /** Downloads an address's image again; `null` when it fails (the previous one is kept). */
+  reloadImage: (url: string) => Promise<string | null>
   getWindowChrome: () => Promise<WindowChrome>
   applyWindowControl: (control: WindowControl) => Promise<void>
   /** Follows the main process sending the page to an address; returns what stops following. */
