@@ -8,11 +8,11 @@ Read [docs/en/contributing/code-patterns.md](./docs/en/contributing/code-pattern
 
 ## Rust and Tauri
 
-Read [src/backend/AGENT.md](./src/backend/AGENT.md) before changing anything in `src/backend/`: it holds the Rust, rustdoc and Tauri rules.
+Read [backend/AGENT.md](./backend/AGENT.md) before changing anything in `backend/`: it holds the Rust, rustdoc and Tauri rules.
 
 ## Build and Test
 
-Read [docs/en/contributing/local-usage.md](./docs/en/contributing/local-usage.md) before building or testing. Use the Makefile targets (`make install`, `make tests`, `make lint`, `make typecheck`, `make run-dev`): they select the right Node version through nvm.
+Read [docs/en/contributing/local-usage.md](./docs/en/contributing/local-usage.md) before building or testing. Use the Task commands (`task install`, `task tests`, `task lint`, `task typecheck`, `task run-dev`): the same on Linux, Windows and macOS. The repository's root holds no tool of a stack: `frontend/` (Node, pnpm), `backend/` (Rust, Cargo) and `docs/` (Node, pnpm) each own theirs, so never add a `package.json`, a lint or a build configuration at the root.
 
 ## Commit Messages
 
@@ -23,11 +23,11 @@ Read [docs/en/contributing/dev-workflow.md](./docs/en/contributing/dev-workflow.
 Before considering any change complete:
 
 1. The change is covered by tests.
-2. `make tests`, `make lint`, `make typecheck` and `make build-system-unpacked` all pass, and `make build-docs` when the documentation changed (it fails on a dead link).
+2. `task tests`, `task lint`, `task typecheck` and `task build-system-unpacked` all pass, and `task build-docs` when the documentation changed (it fails on a dead link).
 3. The documentation in `docs/en/` is updated to reflect the change.
 4. A new or changed user-facing feature is reflected in the pages of [docs/en/guide/features/](./docs/en/guide/features/) and the [README](./README.md).
 5. A change to the code architecture, the IPC contract or the saved files updates [docs/en/contributing/architecture.md](./docs/en/contributing/architecture.md).
 6. A change to the theme variables updates [docs/en/contributing/theme.md](./docs/en/contributing/theme.md).
 7. A change to a feature's UI or UX regenerates its screenshots in `docs/en/guide/images/` (mock data, never real repositories or tokens), and the pages showing them stay accurate.
-8. A new page adds its preview for the themes: a mock page in `src/renderer/src/components/settings/preview/`, listed in `preview-pages.ts`, with its button's test updated.
-9. A style change updates, where needed, the theme previews of that folder (so they still look like the pages) and the custom theme variables (`src/shared/themes/theme-tokens.ts`, the included themes and `palette-theme.ts`): components read colors from variables only, and no variable is left unused or shown by no preview.
+8. A new page adds its preview for the themes: a mock page in `frontend/src/renderer/src/components/settings/preview/`, listed in `preview-pages.ts`, with its button's test updated.
+9. A style change updates, where needed, the theme previews of that folder (so they still look like the pages) and the custom theme variables (`frontend/src/shared/themes/theme-tokens.ts`, the included themes and `palette-theme.ts`): components read colors from variables only, and no variable is left unused or shown by no preview.

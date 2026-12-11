@@ -1,0 +1,6 @@
+# Checked-out text files end their lines with LF on every system (Windows included), so
+# that the shell scripts, the Rust sources and the snapshots read the same everywhere.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary

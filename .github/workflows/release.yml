@@ -7,15 +7,15 @@
 # `build-windows` (on a Windows runner) and `build-macos` (on a macOS runner) jobs build the packages
 # from the release's tag and attach them to that release: `Grepo-<version>.AppImage`,
 # `Grepo-Setup-<version>.exe`, `Grepo-<version>-portable.exe`, `Grepo-<version>-arm64.dmg` and
-# `Grepo-<version>-x64.dmg` (`scripts/collect-artifacts.mjs` names them after Tauri builds them).
+# `Grepo-<version>-x64.dmg` (`frontend/scripts/collect-artifacts.mjs` names them after Tauri builds them).
 # They run in this workflow, gated on release-please's `release_created` output, because a release
 # created with the default GITHUB_TOKEN does not trigger other workflows' `release` events. Their
 # setup is shared with the checks (ci.yml) in .github/actions/setup-build. The packages are not
 # signed with a developer certificate (the macOS app only ad hoc).
 #
 # Releases are configured by files, read from the repository: .release/release-please-config.json
-# (release type, package name and the emoji-prefixed CHANGELOG sections per Conventional Commits
-# type) and .release/release-please-manifest.json (the last released version). In this manifest
+# (release type, package name, the files holding the version and the emoji-prefixed CHANGELOG
+# sections per Conventional Commits type) and .release/release-please-manifest.json (the last released version). In this manifest
 # mode, the `release_created` / `tag_name` outputs describe the root package (`.`).
 #
 # The repository's Settings → Actions → General → Workflow permissions must allow GitHub Actions
@@ -82,7 +82,7 @@ jobs:
           rust: 'true'
 
       - name: Build the AppImage
-        run: pnpm build:linux
+        run: task build-linux BUILD_FLAVOR=release
 
       - name: Attach the AppImage to the release
         env:
@@ -111,7 +111,7 @@ jobs:
           rust: 'true'
 
       - name: Build the installer and the portable executable
-        run: pnpm build:win
+        run: task build-win BUILD_FLAVOR=release
 
       - name: Attach the installer and the portable executable to the release
         env:
@@ -136,7 +136,7 @@ jobs:
           rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - name: Build the disk images
-        run: pnpm build:mac
+        run: task build-mac BUILD_FLAVOR=release
 
       - name: Attach the disk images to the release
         env:

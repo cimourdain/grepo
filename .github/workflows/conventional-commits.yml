@@ -1,5 +1,5 @@
 # Rejects pull requests containing commits that don't follow https://www.conventionalcommits.org/
-# — see commitlint.config.cjs for the exact rule set (`@commitlint/config-conventional`).
+# — see .github/commitlint.config.cjs for the exact rule set (`@commitlint/config-conventional`).
 # Conventional commit messages are what release-please (release.yml) parses to compute version
 # bumps and changelog entries.
 name: Conventional Commits
@@ -24,3 +24,5 @@ jobs:
 
       - name: Lint PR commits
         uses: wagoid/commitlint-github-action@v6
+        with:
+          configFile: .github/commitlint.config.cjs

@@ -1,15 +1,13 @@
-# Checks the code: ESLint and the Markdown lint, rustfmt and Clippy, the type check, the test suites
-# (Vitest and cargo), and the Linux, Windows and macOS builds (`pnpm build:linux`, `build:win`,
-# `build:mac`: type check, bundle the page and build the app with Tauri), so a change that breaks
-# one of them is caught before merging. The jobs run in parallel. The built
-# files are kept as a workflow artifact for a few days to try them; they are never published (the
-# release workflow does that).
+# Checks the code: ESLint and the Markdown lint, rustfmt, Clippy and rustdoc, the type check and the
+# test suites (Vitest and cargo). The jobs run in parallel.
 #
 # - A pull request from a branch that isn't a release-please one: every check.
 # - A pull request from a release-please branch (its name starts with `release-please`): no check,
 #   it only bumps the version and the changelog.
-# - A push to `main`: lint, type check and tests, but no build. Packages are built after a merge
-#   only by release.yml, when the push merged a release pull request.
+# - A push to `main`: every check.
+#
+# No package is built here: the Linux, Windows and macOS packages are built only by release.yml,
+# when a release pull request was merged.
 name: CI
 
 on:
@@ -34,12 +32,12 @@ jobs:
 
       - uses: ./.github/actions/setup-build
 
-      # `pnpm lint` fixes the files (eslint --fix): CI only checks them.
+      # `task lint` fixes the files (eslint --fix): CI only checks them.
       - name: ESLint
-        run: pnpm exec eslint .
+        run: task frontend:lint FIX=false
 
       - name: Markdown lint
-        run: pnpm lint:md
+        run: task docs:lint
 
   # rustfmt, Clippy and rustdoc, which need the Rust toolchain and, on Linux, Tauri's system libraries.
   lint-rust:
@@ -52,12 +50,8 @@ jobs:
         with:
           rust: 'true'
 
-      # The page's bundle is embedded in the app: `tauri build` makes it, Clippy needs it to exist.
-      - name: Bundle the page
-        run: pnpm build:renderer
-
       - name: rustfmt, Clippy and rustdoc
-        run: pnpm lint:rust
+        run: task backend:lint
 
   typecheck:
     if: ${{ !startsWith(github.head_ref, 'release-please') }}
@@ -69,12 +63,8 @@ jobs:
         with:
           rust: 'true'
 
-      # `cargo check` needs the page's bundle to exist, as the app embeds it.
-      - name: Bundle the page
-        run: pnpm build:renderer
-
       - name: Type check (tsc, vue-tsc, cargo check)
-        run: pnpm typecheck
+        run: task typecheck
 
   test:
     if: ${{ !startsWith(github.head_ref, 'release-please') }}
@@ -86,76 +76,5 @@ jobs:
         with:
           rust: 'true'
 
-      - name: Bundle the page
-        run: pnpm build:renderer
-
       - name: Tests (Vitest, then cargo test)
-        run: pnpm test
-
-  build-linux:
-    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-build
-        with:
-          rust: 'true'
-
-      - name: Build the AppImage
-        run: pnpm build:linux
-
-      - name: Keep the AppImage
-        uses: actions/upload-artifact@v4
-        with:
-          name: grepo-linux
-          path: dist/Grepo-*.AppImage
-          retention-days: 7
-
-  # Built on a Windows runner: Tauri's NSIS installer is made on Windows.
-  build-win:
-    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-build
-        with:
-          rust: 'true'
-
-      - name: Build the installer and the portable executable
-        run: pnpm build:win
-
-      - name: Keep the installer and the portable executable
-        uses: actions/upload-artifact@v4
-        with:
-          name: grepo-windows
-          path: |
-            dist/Grepo-Setup-*.exe
-            dist/Grepo-*-portable.exe
-          retention-days: 7
-
-  # Built on a macOS runner: the disk images need macOS's own tools, for both processors.
-  build-mac:
-    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-build
-        with:
-          rust: 'true'
-          rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
-
-      - name: Build the disk images
-        run: pnpm build:mac
-
-      - name: Keep the disk images
-        uses: actions/upload-artifact@v4
-        with:
-          name: grepo-macos
-          path: dist/Grepo-*.dmg
-          retention-days: 7
+        run: task tests

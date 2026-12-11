@@ -1,0 +1,164 @@
+# The commands of the repository, the same on Linux, Windows and macOS: `task <name>` (see
+# https://taskfile.dev/installation/). The root holds no tool of a stack: each folder owns its own,
+#
+#   frontend/   the page (Vue 3, TypeScript): pnpm, Vite, Vitest, ESLint, Prettier
+#   backend/    the app (Rust, Tauri 2): cargo
+#   docs/       the documentation site (VitePress) and the Markdown lint: pnpm
+#
+# and has a Taskfile of its own, whose tasks are reachable from here as `frontend:test`,
+# `backend:lint`, `docs:build`... The tasks below run them together. `task` alone lists them.
+# docs/en/contributing/local-usage.md explains the requirements and the installation per system.
+version: '3'
+
+vars:
+  # What `build-*` and `build-docs` make: `local` is named "Grepo - Local Build" with a light blue
+  # icon, so that it can't be mistaken for an installed release; the CI passes
+  # `BUILD_FLAVOR=release`: plain name, purple icon.
+  BUILD_FLAVOR: local
+  # `task lint FIX=false` (the CI) only reports what ESLint can fix.
+  FIX: 'true'
+
+includes:
+  frontend:
+    taskfile: frontend/Taskfile.yml
+    dir: frontend
+  backend:
+    taskfile: backend/Taskfile.yml
+    dir: backend
+    vars:
+      BUILD_FLAVOR: '{{.BUILD_FLAVOR}}'
+  docs:
+    taskfile: docs/Taskfile.yml
+    dir: docs
+    vars:
+      BUILD_FLAVOR: '{{.BUILD_FLAVOR}}'
+
+tasks:
+  default:
+    silent: true
+    cmds:
+      - task --list
+
+  doctor:
+    desc: 'Show the tools the other tasks need, and their versions.'
+    cmds:
+      - cmd: node --version
+        ignore_error: true
+      - cmd: pnpm --version
+        ignore_error: true
+      - cmd: cargo --version
+        ignore_error: true
+      - cmd: cargo tauri --version
+        ignore_error: true
+      - cmd: git --version
+        ignore_error: true
+      - 'echo "A command above that failed is missing - see docs/en/contributing/local-usage.md."'
+
+  install:
+    desc: 'Install the dependencies of the page, the docs and the app (pnpm install, cargo fetch, the Tauri CLI).'
+    cmds:
+      - task: frontend:install
+      - task: docs:install
+      - task: backend:install
+
+  ## Dev workflow
+
+  tests:
+    desc: 'Run every test (Vitest, then cargo test).'
+    cmds:
+      - task: frontend:test
+      - task: backend:test
+
+  lint:
+    desc: 'Lint everything (ESLint, Markdown lint, rustfmt, Clippy, rustdoc). FIX=false only reports.'
+    cmds:
+      - task: frontend:lint
+        vars: { FIX: '{{.FIX}}' }
+      - task: docs:lint
+      - task: backend:lint
+
+  typecheck:
+    desc: 'Type check everything (tsc, vue-tsc, cargo check).'
+    cmds:
+      - task: frontend:typecheck
+      - task: backend:typecheck
+
+  format:
+    desc: 'Format the files (Prettier, rustfmt).'
+    cmds:
+      - task: frontend:format
+      - task: backend:format
+
+  run-dev:
+    desc: 'Run the app in development (hot-reloading page, rebuilt app). The first build takes minutes.'
+    cmds:
+      - task: backend:dev
+
+  docs-dev:
+    desc: 'Serve the documentation site with hot reload, at http://localhost:5173.'
+    cmds:
+      - task: docs:dev
+
+  ## Build and run the builds
+
+  build-system-unpacked:
+    desc: "Build the app's executable for this system, without a package (backend/target/release/grepo)."
+    cmds:
+      - task: typecheck
+      - task: backend:build
+
+  build-linux:
+    desc: 'Build the Linux AppImage, dist/Grepo-<version>.AppImage. On Linux.'
+    platforms: [linux]
+    cmds:
+      - task: typecheck
+      - task: backend:package-linux
+      - node frontend/scripts/collect-artifacts.mjs linux
+
+  run-build-linux:
+    desc: 'Build the AppImage, then run it detached from the terminal. On Linux.'
+    platforms: [linux]
+    cmds:
+      - task: build-linux
+      - node frontend/scripts/run-build.mjs linux
+
+  build-win:
+    desc: 'Build the Windows installer and portable executable, in dist/. On Windows.'
+    platforms: [windows]
+    cmds:
+      - task: typecheck
+      - task: backend:package-win
+      - node frontend/scripts/collect-artifacts.mjs win
+
+  run-build-win:
+    desc: 'Build the Windows packages, then start the portable executable. On Windows.'
+    platforms: [windows]
+    cmds:
+      - task: build-win
+      - node frontend/scripts/run-build.mjs win
+
+  build-mac:
+    desc: 'Build the macOS disk images (arm64 and x64), in dist/. On macOS.'
+    platforms: [darwin]
+    cmds:
+      - task: typecheck
+      - task: backend:package-mac
+      - node frontend/scripts/collect-artifacts.mjs mac
+
+  run-build-mac:
+    desc: 'Build the macOS disk images, then start the app built for this Mac. On macOS.'
+    platforms: [darwin]
+    cmds:
+      - task: build-mac
+      - node frontend/scripts/run-build.mjs mac
+
+  build-docs:
+    desc: 'Build the documentation site (docs/.vitepress/dist); a dead link fails it.'
+    cmds:
+      - task: docs:build
+
+  run-build-docs:
+    desc: 'Build the documentation site, then serve the built one.'
+    cmds:
+      - task: docs:build
+      - task: docs:preview

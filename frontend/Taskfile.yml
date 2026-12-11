@@ -1,0 +1,48 @@
+# The page (Vue 3, TypeScript): pnpm, Vite, Vitest, ESLint, Prettier, tsc. Run from the repository
+# root as `task frontend:<name>`, or through the root tasks (`task tests`, `task lint`...).
+version: '3'
+
+tasks:
+  install:
+    desc: "Install the page's dependencies (pnpm install)."
+    preconditions:
+      - sh: node --version
+        msg: 'Node.js is missing (26 or later). See docs/en/contributing/local-usage.md.'
+      - sh: pnpm --version
+        msg: 'pnpm is missing. See docs/en/contributing/local-usage.md.'
+    cmds:
+      - pnpm install
+
+  test:
+    desc: "Run the Vitest tests (the page, the shared helpers, the checks of the repository's files)."
+    cmds:
+      - pnpm test
+
+  # ESLint and Prettier are installed here but lint and format the whole repository (the page, the
+  # documentation site's code, the CI's files): they run from its root.
+  lint:
+    desc: 'ESLint the page and the code of the docs site (FIX=false only reports).'
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - node frontend/node_modules/eslint/bin/eslint.js --config frontend/eslint.config.mjs {{if ne (.FIX | default "true") "false"}}--fix{{end}} frontend docs .github
+
+  typecheck:
+    desc: 'Type check the page (vue-tsc) and the scripts (tsc).'
+    cmds:
+      - pnpm typecheck
+
+  format:
+    desc: "Format the repository's files with Prettier."
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - node frontend/node_modules/prettier/bin/prettier.cjs --config frontend/.prettierrc.yaml --ignore-path frontend/.prettierignore --write .
+
+  dev:
+    desc: 'Serve the page alone with Vite, at http://localhost:5173 (the app does it itself in `task run-dev`).'
+    cmds:
+      - pnpm dev
+
+  build:
+    desc: 'Bundle the page into frontend/out/renderer.'
+    cmds:
+      - pnpm build

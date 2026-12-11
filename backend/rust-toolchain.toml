@@ -1,0 +1,5 @@
+# rustup installs this toolchain, with the components `task lint` needs, the first time cargo runs
+# in this folder.
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
