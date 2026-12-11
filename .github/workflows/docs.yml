@@ -55,7 +55,7 @@ jobs:
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'
 
-      # The site needs no Electron binary: the install scripts are skipped.
+      # The site needs no install script, so they are skipped.
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 

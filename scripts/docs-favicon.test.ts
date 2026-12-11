@@ -62,7 +62,7 @@ describe('CI', () => {
   it('builds releases: no workflow asks for a local build', () => {
     for (const name of readdirSync(resolve('.github/workflows'))) {
       const workflow = readFileSync(resolve('.github/workflows', name), 'utf8')
-      expect(workflow, name).not.toMatch(/GREPO_BUILD|electron-builder\.local|\bmake (run-)?build/)
+      expect(workflow, name).not.toMatch(/GREPO_BUILD|tauri\.local|\bmake (run-)?build/)
     }
   })
 })

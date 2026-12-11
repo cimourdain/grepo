@@ -1,6 +1,6 @@
 <!--
   The "Pull Request" part of the Github tab, shown once logged in. The pull requests the Repos
-  page shows (their counts and links) are fetched in the background by the main process:
+  page shows (their counts and links) are fetched in the background by the app:
 
   - Background fetch query: the GitHub search query it runs (the default one looks for the open
     pull requests awaiting your review or made by you, with passing checks and no approval);
@@ -83,7 +83,7 @@ const status = ref<PullRequestRefreshStatus | null>(null)
 const refreshing = ref(false)
 const loadError = ref('')
 
-/** The settings as typed, in the shape the main process saves. */
+/** The settings as typed, in the shape the app saves. */
 function current(): { query: string; refreshMinutes: number | null } {
   const typed = refreshMinutes.value
   return {

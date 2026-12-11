@@ -101,7 +101,7 @@ const views = ref<ViewConfig[]>([{ ...DEFAULT_VIEW }])
 const defaultId = ref(DEFAULT_VIEW.id)
 const loadError = ref('')
 
-/** The views as the page edits them, in the shape the main process saves. */
+/** The views as the page edits them, in the shape the app saves. */
 function currentViews(): RepoViews {
   return { views: views.value.map((view) => ({ ...view })), defaultId: defaultId.value }
 }

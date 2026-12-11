@@ -1,6 +1,6 @@
 <!--
   The Github tab of Settings: logs in to GitHub with a personal access token, to use the GitHub
-  API. The token is checked against GitHub, and saved by the main process (encrypted with the
+  API. The token is checked against GitHub, and saved by the app (encrypted with the
   system's keyring when there is one); it never comes back to the page, which only shows the
   account. Logging out forgets the token.
 -->

@@ -1,7 +1,8 @@
 /**
- * The contract between the main process and the renderer: one channel name per call, and the
- * typed `IpcApi` the preload script exposes as `window.api`. It is the single source of truth
- * for both sides.
+ * The contract between the Rust app and the page: one command name per call, and the typed
+ * `IpcApi` `window.api` offers (`renderer/src/api/tauri-api.ts` builds it on Tauri's `invoke`).
+ * It is the single source of truth for both sides: a test checks that each command is registered
+ * in `src/backend/src/lib.rs`.
  */
 import type { AppSettingsView, ThemeSelection } from './app-settings'
 import type { AvailableUpdate, UpdateCheck } from './app-update'
@@ -26,58 +27,60 @@ import type { RepoRules } from './repo-rules'
 import type { RepositoryInventory } from './repository'
 import type { ThemeDefinition } from './themes/theme-definition'
 
-/** The invoke channels. */
+/** The commands of the Rust app (`src/backend/src/commands.rs`): one per call, named as it is. */
 export const IpcChannel = {
-  GetSettings: 'settings:get',
-  SaveGeneralSettings: 'settings:save-general',
-  SetColorTheme: 'settings:set-color-theme',
-  ListCustomThemes: 'themes:list',
-  CreateCustomTheme: 'themes:create',
-  DeleteCustomTheme: 'themes:delete',
-  GetRepositories: 'repositories:get',
-  RefreshRepositories: 'repositories:refresh',
-  RunRepositoryAction: 'repositories:run-action',
-  ListPresets: 'presets:list',
-  SavePreset: 'presets:save',
-  UpdatePreset: 'presets:update',
-  DeletePreset: 'presets:delete',
-  ConfigurePreset: 'presets:configure',
-  MovePreset: 'presets:move',
-  GetRepoRules: 'rules:get',
-  SaveRepoRules: 'rules:save',
-  GetRepoViews: 'views:get',
-  SaveRepoViews: 'views:save',
-  PickImage: 'rules:pick-image',
-  LoadImage: 'rules:load-image',
-  ReloadImage: 'rules:reload-image',
-  GetWindowChrome: 'window:get-chrome',
-  ApplyWindowControl: 'window:apply-control',
-  ExportSettings: 'exchange:export',
-  PreviewImport: 'exchange:preview-import',
-  ApplyImport: 'exchange:apply-import',
-  GetGithubOrgs: 'github:get-orgs',
-  InspectGithubOrgs: 'github:inspect-orgs',
-  SetGithubSelection: 'github:set-selection',
-  GetGithubRepositories: 'github:get-repositories',
-  InspectGithubRepositories: 'github:inspect-repositories',
-  CloneGithubRepository: 'github:clone',
-  SearchPullRequests: 'github:search-pull-requests',
-  GetSavedPullRequests: 'github:get-saved-pull-requests',
-  GetPullRequestSettings: 'github:get-pull-request-settings',
-  SavePullRequestSettings: 'github:save-pull-request-settings',
-  RefreshPullRequests: 'github:refresh-pull-requests',
-  GetGithubLogin: 'github:get-login',
-  LoginToGithub: 'github:login',
-  LogoutFromGithub: 'github:logout',
-  CheckForUpdate: 'update:check',
-  GetAvailableUpdate: 'update:get-available',
-  InstallUpdate: 'update:install'
+  GetSettings: 'get_settings',
+  SaveGeneralSettings: 'save_general_settings',
+  SetColorTheme: 'set_color_theme',
+  ListCustomThemes: 'list_custom_themes',
+  CreateCustomTheme: 'create_custom_theme',
+  DeleteCustomTheme: 'delete_custom_theme',
+  GetRepositories: 'get_repositories',
+  RefreshRepositories: 'refresh_repositories',
+  RunRepositoryAction: 'run_repository_action',
+  ListPresets: 'list_presets',
+  SavePreset: 'save_preset',
+  UpdatePreset: 'update_preset',
+  DeletePreset: 'delete_preset',
+  ConfigurePreset: 'configure_preset',
+  MovePreset: 'move_preset',
+  GetRepoRules: 'get_repo_rules',
+  SaveRepoRules: 'save_repo_rules',
+  GetRepoViews: 'get_repo_views',
+  SaveRepoViews: 'save_repo_views',
+  PickImage: 'pick_image',
+  LoadImage: 'load_image',
+  ReloadImage: 'reload_image',
+  GetWindowChrome: 'get_window_chrome',
+  ApplyWindowControl: 'apply_window_control',
+  ExportSettings: 'export_settings',
+  PreviewImport: 'preview_import',
+  ApplyImport: 'apply_import',
+  GetGithubOrgs: 'get_github_orgs',
+  InspectGithubOrgs: 'inspect_github_orgs',
+  SetGithubSelection: 'set_github_selection',
+  GetGithubRepositories: 'get_github_repositories',
+  InspectGithubRepositories: 'inspect_github_repositories',
+  CloneGithubRepository: 'clone_github_repository',
+  SearchPullRequests: 'search_pull_requests',
+  GetSavedPullRequests: 'get_saved_pull_requests',
+  GetPullRequestSettings: 'get_pull_request_settings',
+  SavePullRequestSettings: 'save_pull_request_settings',
+  RefreshPullRequests: 'refresh_pull_requests',
+  GetGithubLogin: 'get_github_login',
+  LoginToGithub: 'login_to_github',
+  LogoutFromGithub: 'logout_from_github',
+  CheckForUpdate: 'check_for_update',
+  GetAvailableUpdate: 'get_available_update',
+  InstallUpdate: 'install_update',
+  /** Opens an `https:` link in the user's browser. */
+  OpenExternal: 'open_external'
 } as const
 
-/** The events the main process pushes to the page. */
+/** The events the Rust app pushes to the page. */
 export const IpcEvent = {
   WindowMaximizedChanged: 'window:maximized-changed',
-  /** The main process asks the page to go to an address (a notification was clicked). */
+  /** The app asks the page to go to an address (a notification was clicked). */
   Navigate: 'app:navigate',
   /** The percentage of the update downloaded. */
   UpdateProgress: 'update:progress',
@@ -134,7 +137,7 @@ export interface PresetConfiguration {
   sidebarName?: string
 }
 
-/** The API the preload script exposes as `window.api`. */
+/** The API of `window.api`. */
 export interface IpcApi {
   getSettings: () => Promise<AppSettingsView>
   saveGeneralSettings: (request: GeneralSettingsRequest) => Promise<Outcome>
@@ -181,7 +184,7 @@ export interface IpcApi {
   reloadImage: (url: string) => Promise<string | null>
   getWindowChrome: () => Promise<WindowChrome>
   applyWindowControl: (control: WindowControl) => Promise<void>
-  /** Follows the main process sending the page to an address; returns what stops following. */
+  /** Follows the app sending the page to an address; returns what stops following. */
   onNavigate: (listener: (path: string) => void) => () => void
   /** Follows the window being maximized or restored; returns what stops following. */
   onWindowMaximizedChanged: (listener: (maximized: boolean) => void) => () => void

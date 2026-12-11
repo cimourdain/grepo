@@ -821,7 +821,7 @@ function runOnSelection(): Promise<void> {
 /**
  * Reports a preset change that was refused.
  *
- * @param result - what the main process answered.
+ * @param result - what the app answered.
  * @param failure - what to say when it didn't say why.
  * @returns whether it was accepted.
  */

@@ -679,7 +679,7 @@ describe('ReposPage', () => {
     ])
   })
 
-  it('sends only structured-cloneable data to the main process, as IPC requires', async () => {
+  it('sends only structured-cloneable data to the app, as IPC requires', async () => {
     const { wrapper } = await mountPage()
     await wrapper.find('.popover-menu-trigger').trigger('click')
     await wrapper.findAll('.filter-group-toggle')[1]!.trigger('click')

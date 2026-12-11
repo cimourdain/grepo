@@ -1,5 +1,5 @@
 /**
- * What the About page and the main process say about new releases, and how versions compare.
+ * What the About page and the app say about new releases, and how versions compare.
  *
  * @example
  * versionOfTag('grepo-v0.3.0') // '0.3.0'

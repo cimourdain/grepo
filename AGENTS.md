@@ -6,6 +6,10 @@ Rules every AI coding agent must follow when making changes in this repository.
 
 Read [docs/en/contributing/code-patterns.md](./docs/en/contributing/code-patterns.md) before changing code, and [docs/en/contributing/architecture.md](./docs/en/contributing/architecture.md) for the process boundaries.
 
+## Rust and Tauri
+
+Read [src/backend/AGENT.md](./src/backend/AGENT.md) before changing anything in `src/backend/`: it holds the Rust, rustdoc and Tauri rules.
+
 ## Build and Test
 
 Read [docs/en/contributing/local-usage.md](./docs/en/contributing/local-usage.md) before building or testing. Use the Makefile targets (`make install`, `make tests`, `make lint`, `make typecheck`, `make run-dev`): they select the right Node version through nvm.

@@ -5,20 +5,21 @@
 # Switches to the right Node version via nvm before running each command,
 # so contributors don't need to `nvm use` by hand first — they do need
 # nvm itself, and a matching Node version already installed in it
-# (`nvm install <version>`).
+# (`nvm install <version>`). The Rust app is built by cargo: it needs the Rust toolchain
+# (rustup) and, on Linux, Tauri's system libraries (see docs/en/contributing/local-usage.md).
 #
 # Usage:
 #   make install          # pnpm install
 #
 #   Dev workflow
-#   make tests            # pnpm test
-#   make lint             # ESLint + Markdown lint
-#   make typecheck        # type check main/preload and renderer
-#   make run-dev          # pnpm dev
+#   make tests            # pnpm test (Vitest, then cargo test)
+#   make lint             # ESLint + Markdown lint + rustfmt and Clippy
+#   make typecheck        # type check the page and the scripts
+#   make run-dev          # pnpm dev (tauri dev)
 #   make docs-dev         # serve the documentation site locally (VitePress, with hot reload)
 #
 #   Build and run the builds
-#   make build-system-unpacked # package an unpacked app for this system (pnpm build)
+#   make build-system-unpacked # build the app's executable for this system, no package (pnpm build)
 #   make build-linux      # build the Linux AppImage (pnpm build:linux)
 #   make run-build-linux  # build the AppImage, then run it detached from the terminal
 #   make build-win        # build the Windows installer and portable exe (pnpm build:win)
@@ -41,8 +42,10 @@ APP_VERSION := $(shell sed -nE 's/^[[:space:]]*"version":[[:space:]]*"([^"]+)".*
 APPIMAGE_PATH := dist/Grepo-$(APP_VERSION).AppImage
 # The portable executable `pnpm build:win` makes.
 PORTABLE_EXE_PATH := dist/Grepo-$(APP_VERSION)-portable.exe
-# The app `pnpm build:mac` leaves unpacked for this Mac's processor (Apple Silicon or Intel).
-MAC_APP_PATH := dist/$(if $(filter arm64,$(shell uname -m)),mac-arm64,mac)/Grepo.app
+# The app `pnpm build:mac` leaves for this Mac's processor (Apple Silicon or Intel); a local build
+# has the local name.
+MAC_TRIPLE := $(if $(filter arm64,$(shell uname -m)),aarch64-apple-darwin,x86_64-apple-darwin)
+MAC_APP_PATH := src/backend/target/$(MAC_TRIPLE)/release/bundle/macos/Grepo - Local Build.app
 
 # Where nvm is installed; respects an already-exported $NVM_DIR (e.g. a
 # non-default install location) and falls back to the conventional path.
@@ -54,43 +57,30 @@ NVM_DIR ?= $(HOME)/.nvm
 # shims (asdf, ...) listed before it would still win: the nvm bin is put first explicitly.
 NVM_USE := . $(NVM_DIR)/nvm.sh && nvm use $(NODE_VERSION) >/dev/null && PATH="$$(dirname "$$(nvm which $(NODE_VERSION))"):$$PATH"
 
-# Electron's bundled Chromium ships its own fontconfig-config XML parser,
-# older than and independent from the system's `fontconfig` library/CLI
-# tools — it doesn't understand a few CSS Fonts Level 4 additions some
-# recent fontconfig packages ship (the `xsi:nil` attribute, and generic
-# family names like `ui-sans-serif`), and prints a "Fontconfig warning"
-# line per occurrence. This is a harmless, well-known Electron/Chromium
-# packaging quirk (affects VSCode, Discord, Slack, ... the same way on
-# such hosts) with no effect on this app (which never uses those CSS4
-# generic family keywords) — filtered out of run-dev's stderr below
-# since Chromium hardcodes the system fontconfig paths for this specific
-# parser, ignoring the usual FONTCONFIG_FILE/FONTCONFIG_PATH overrides.
-FILTER_FONTCONFIG_WARNINGS := 2> >(grep -v '^Fontconfig warning:' >&2)
-
 .PHONY: install tests lint typecheck run-dev docs-dev build-system-unpacked build-linux run-build-linux build-win run-build-win build-mac run-build-mac build-docs run-build-docs
 
+# The JavaScript dependencies, then the Rust crates of src/backend (needs the Rust toolchain).
 install:
-	$(NVM_USE) && pnpm install
+	$(NVM_USE) && pnpm install && pnpm install:rust
 
 ## Dev workflow targets
 
+# Vitest (the page, src/shared, scripts/) then `cargo test` (src/backend).
 tests:
 	$(NVM_USE) && pnpm test
 
+# ESLint, the Markdown lint, then rustfmt, clippy and rustdoc on src/backend.
 lint:
 	$(NVM_USE) && pnpm lint
 
+# tsc and vue-tsc on the TypeScript, `cargo check` on src/backend.
 typecheck:
 	$(NVM_USE) && pnpm typecheck
 
-# Electron 45+ no longer downloads its binary from a postinstall script of its own: its
-# `install-electron` bin does (a no-op once the binary is there). package.json's postinstall
-# runs it on install; run-dev runs it too, for a node_modules installed without it.
-INSTALL_ELECTRON := pnpm exec install-electron
-
-# ELECTRON_RUN_AS_NODE, set in some editors' terminals, would make the app start as plain Node.
+# The first run compiles the Rust app: it takes a few minutes. `tauri dev` serves the page with
+# Vite (hot reload) and rebuilds the Rust app when its sources change.
 run-dev:
-	@$(NVM_USE) && $(INSTALL_ELECTRON) && env -u ELECTRON_RUN_AS_NODE pnpm dev $(FILTER_FONTCONFIG_WARNINGS)
+	@$(NVM_USE) && pnpm dev
 
 # The documentation site (docs/en/, built by VitePress), served with hot reload at
 # http://localhost:5173.
@@ -102,30 +92,27 @@ docs-dev:
 # What is built here is a local build, with its own icon and name (see src/shared/app-identity.ts).
 # The CI calls the pnpm scripts, not these targets: it builds releases.
 build-system-unpacked build-linux run-build-linux build-win run-build-win build-mac run-build-mac build-docs run-build-docs: export GREPO_BUILD := local
-LOCAL_PACKAGING := --config electron-builder.local.yml
 
-# An unpacked app for the system running make (`dist/linux-unpacked/` on Linux,
-# `dist/win-unpacked/` on Windows, `dist/mac-arm64/` or `dist/mac/` on macOS), not an installable
-# package.
+# The app's executable for the system running make, not an installable package:
+# `src/backend/target/release/grepo` (`grepo.exe` on Windows), with the page's files embedded.
 build-system-unpacked:
-	$(NVM_USE) && pnpm build $(LOCAL_PACKAGING)
+	$(NVM_USE) && pnpm build
 
 # The Linux AppImage, `dist/Grepo-<version>.AppImage` (run-build-linux also launches it).
 build-linux:
-	$(NVM_USE) && pnpm build:linux $(LOCAL_PACKAGING)
+	$(NVM_USE) && pnpm build:linux
 
 # Runs in its own session (setsid), with no terminal to outlive: closing the terminal leaves
-# the app running, whose logs are in its log file. ELECTRON_RUN_AS_NODE, set in some editors'
-# terminals, would make the app start as plain Node.
+# the app running.
 run-build-linux: build-linux
-	@setsid env -u ELECTRON_RUN_AS_NODE ./$(APPIMAGE_PATH) </dev/null >/dev/null 2>&1 &
+	@setsid ./$(APPIMAGE_PATH) </dev/null >/dev/null 2>&1 &
 	@echo "Grepo started from $(APPIMAGE_PATH): this terminal can be closed."
 
 # The Windows x64 NSIS installer and portable executable, `dist/Grepo-Setup-<version>.exe` and
-# `dist/Grepo-<version>-portable.exe`. Built on Windows as is; from Linux, electron-builder's NSIS
-# target needs Wine installed (without it: "wine is required"). The CI builds it on a Windows runner.
+# `dist/Grepo-<version>-portable.exe`. Built on Windows (the CI uses a Windows runner): Tauri's NSIS
+# installer can't be made from Linux without cross-compilation tools.
 build-win:
-	$(NVM_USE) && pnpm build:win $(LOCAL_PACKAGING)
+	$(NVM_USE) && pnpm build:win
 
 # Builds the Windows packages, then starts the portable executable. Only works on Windows (from a
 # shell such as Git Bash), where `start` opens it detached from the terminal.
@@ -140,13 +127,13 @@ run-build-win:
 # builds them on a macOS runner.
 build-mac:
 	@if [ "$$(uname -s)" != "Darwin" ]; then echo "build-mac only works on macOS."; exit 1; fi
-	$(NVM_USE) && pnpm build:mac $(LOCAL_PACKAGING)
+	$(NVM_USE) && pnpm build:mac
 
 # Builds the disk images, then starts the app built for this Mac, detached from the terminal.
 run-build-mac:
 	@if [ "$$(uname -s)" != "Darwin" ]; then echo "run-build-mac only works on macOS."; exit 1; fi
 	@$(MAKE) --no-print-directory build-mac
-	@env -u ELECTRON_RUN_AS_NODE open $(MAC_APP_PATH)
+	@open "$(MAC_APP_PATH)"
 	@echo "Grepo started from $(MAC_APP_PATH): this terminal can be closed."
 
 # The documentation site, built into docs/.vitepress/dist (a dead link fails the build).

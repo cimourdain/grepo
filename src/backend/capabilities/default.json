@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the page may do on its own: listen to the app's events. Everything else goes through the app's own commands, which check what the page sends.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

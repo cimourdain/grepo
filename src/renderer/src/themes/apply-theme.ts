@@ -1,7 +1,7 @@
 /**
  * Applies the selected theme to the app: one `<style>` element holding its variables on `:root`,
  * which every component's styles read. The last CSS applied is kept in the window's storage, to
- * paint the first frame in the right theme before the main process has answered.
+ * paint the first frame in the right theme before the app has answered.
  *
  * @example
  * restoreLastTheme() // at startup, before mounting

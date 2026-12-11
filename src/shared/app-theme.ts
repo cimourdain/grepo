@@ -1,7 +1,7 @@
 /**
  * Application theme constants shared between the main and renderer processes.
  *
- * The main process uses them to paint the native `BrowserWindow` before the
+ * The app uses them to paint the native window before the
  * renderer has loaded (so no white flash/border is visible).
  *
  * @example
