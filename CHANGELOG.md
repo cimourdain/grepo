@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.1](https://github.com/cimourdain/grepo/compare/grepo-v1.0.0...grepo-v1.0.1) (2026-12-11)
+
+
+### :bug: Bug Fixes
+
+* build the docs site as a release, with the production icon ([94afd75](https://github.com/cimourdain/grepo/commit/94afd758dfa6377cd2a64c858eb21359b0d67377))
+* bundle the media framework in the AppImage ([3370b71](https://github.com/cimourdain/grepo/commit/3370b713d7ac2d476cd9f4b9b91cc7ad678d830b))
+* install the AppImage and disk image the scripts find once, not twice ([2044edc](https://github.com/cimourdain/grepo/commit/2044edc92ac5ccb597548833ec1ac9c5e0267a50))
+
 ## [1.0.0](https://github.com/cimourdain/grepo/compare/grepo-v0.5.0...grepo-v1.0.0) (2026-12-11)
 
 
