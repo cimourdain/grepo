@@ -6,7 +6,7 @@ The Rust half of [Grepo](../README.md): a [Tauri 2](https://v2.tauri.app/) app t
 
 - Find the local git repositories of a workspace and read their remote and branch, without running `git`.
 - Store the user's configuration as JSON files (settings, naming rules, views, presets, custom themes) and export or import it.
-- Talk to GitHub with a personal access token kept in the system keyring: organizations, teams, repositories, CODEOWNERS and the pull requests, refreshed in the background with a notification on new ones.
+- Talk to git services (GitHub, GitLab, Gitea profiles; orgs, repositories and pull requests for GitHub so far) with personal access tokens kept in the system keyring: organizations, teams, repositories, CODEOWNERS and the pull requests, refreshed in the background with a notification on new ones.
 - Run the Repos page actions (git provider, CircleCI, VS Code, the custom tools, all) on repositories, and `git clone` over SSH.
 - Check GitHub for a newer release of Grepo.
 - Apply the page's regular expressions with JavaScript's semantics, so the Rust and the page agree.
@@ -38,7 +38,7 @@ The modules of `src/`:
 | `tools.rs`                                          | The tools (VS Code's settings, the custom tools) of `tools.json`, with their checks.                         |
 | `views.rs`, `presets.rs`, `themes.rs`               | The views, the presets and the custom themes, with their checks.                                             |
 | `images.rs`                                         | The rules' and the tools' icons as data URLs, shrunk, local or downloaded once.                              |
-| `github_api.rs`, `github_auth.rs`, `github_data.rs` | The GitHub REST and GraphQL calls, the token login and keyring, and the stores of the GitHub tab.            |
+| `github_api.rs`, `git_auth.rs`, `git_profiles.rs`, `github_data.rs` | The GitHub REST and GraphQL calls, the token login and keyring, and the stores of the GitHub tab.            |
 | `inspect.rs`, `clone.rs`, `refresher.rs`            | The account inspection, `git clone`, and the background pull requests refresh.                               |
 | `actions.rs`, `exchange.rs`                         | The repository actions, and the settings export and import.                                                  |
 | `desktop.rs`, `updates.rs`                          | The window, the tray, the notifications and the app's flavor; the check for a new release.                   |

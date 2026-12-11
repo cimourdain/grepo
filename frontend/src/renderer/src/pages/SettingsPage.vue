@@ -3,7 +3,7 @@
   the section shown being the one `/settings/<section>` names (General without one):
   - General: the local configuration path, the local repositories path, and the Refresh section
     inspecting the local repositories folder;
-  - Git: the Github tab, the login to GitHub to use its API (and what depends on it);
+  - Git: the git profiles (GitHub, GitLab, Gitea accounts), a tab each;
   - Tools: the tools the repositories' and pull requests' buttons open them with (VS Code, custom
     ones);
   - Rules: the naming rules (the repository name displayed in the Repos page), the tags rules and
@@ -23,9 +23,7 @@
       <GeneralSettings :key="generation" />
     </div>
     <div v-show="current.key === 'git'" class="settings-section">
-      <PageTabs :tabs="gitTabs">
-        <template #github><GithubSettings /></template>
-      </PageTabs>
+      <GitSettings />
     </div>
     <div v-show="current.key === 'tools'" class="settings-section"><ToolsSettings /></div>
     <div v-show="current.key === 'rules'" class="settings-section">
@@ -48,9 +46,8 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
-import PageTabs from '../components/PageTabs.vue'
 import GeneralSettings from '../components/settings/GeneralSettings.vue'
-import GithubSettings from '../components/settings/GithubSettings.vue'
+import GitSettings from '../components/settings/GitSettings.vue'
 import ImportExportSettings from '../components/settings/ImportExportSettings.vue'
 import RulesSettings from '../components/settings/RulesSettings.vue'
 import ThemeSettings from '../components/settings/ThemeSettings.vue'
@@ -58,9 +55,6 @@ import ToolsSettings from '../components/settings/ToolsSettings.vue'
 import ViewsSettings from '../components/settings/ViewsSettings.vue'
 import ViewSettings from '../components/settings/ViewSettings.vue'
 import { settingsSectionOf, settingsSections } from '../settings/settings-sections'
-
-/** The tabs of the Git section. */
-const gitTabs = [{ key: 'github', label: 'Github' }] as const
 
 /** Raised by an import: the sections read their settings again. */
 const generation = ref(0)

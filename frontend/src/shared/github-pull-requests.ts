@@ -52,6 +52,8 @@ export interface ListedPullRequest extends FoundPullRequest {
   nameParts: NamePart[]
   /** The tags the tag rules give its repository. */
   tags: string[]
+  /** The git profile it was fetched with (its id). */
+  profile: string
 }
 
 /** What the last search saved. */
@@ -231,4 +233,69 @@ export function parseRepositoriesQuery(value: unknown): string[] {
         .filter((key) => /^[a-z0-9_.-]+\/[a-z0-9_.-]+$/.test(key))
     )
   ]
+}
+
+/** The orders the pull requests page offers. */
+export const pullRequestSorts = ['fetched', 'repository', 'title', 'author', 'status'] as const
+
+/** One of those orders. */
+export type PullRequestSort = (typeof pullRequestSorts)[number]
+
+/** What each order is called. */
+export const pullRequestSortLabels: Readonly<Record<PullRequestSort, string>> = {
+  fetched: 'As fetched',
+  repository: 'Repository',
+  title: 'Title',
+  author: 'Author',
+  status: 'Status'
+}
+
+/** What the pull requests page filters on. */
+export interface PullRequestFilter {
+  /** Text found in the title, the number, the author, the repository or the tags (any case). */
+  text: string
+  /** A status, or `all`. */
+  status: PullRequestStatus | 'all'
+  /** A git profile (its id), or `all`. */
+  profile: string
+}
+
+/**
+ * Filters and sorts pull requests for display (the list is not changed).
+ *
+ * @param pullRequests - the pull requests, in the order they were fetched.
+ * @param filter - what to keep.
+ * @param sort - the order.
+ */
+export function arrangePullRequests(
+  pullRequests: readonly ListedPullRequest[],
+  filter: PullRequestFilter,
+  sort: PullRequestSort
+): ListedPullRequest[] {
+  const text = filter.text.trim().toLowerCase()
+  const kept = pullRequests.filter((pullRequest) => {
+    if (filter.status !== 'all' && pullRequest.status !== filter.status) return false
+    if (filter.profile !== 'all' && pullRequest.profile !== filter.profile) return false
+    if (text === '') return true
+    const haystack = [
+      pullRequest.title,
+      `#${pullRequest.number}`,
+      pullRequest.author,
+      `${pullRequest.org}/${pullRequest.name}`,
+      ...pullRequest.tags
+    ]
+      .join('\n')
+      .toLowerCase()
+    return haystack.includes(text)
+  })
+  const key = (pullRequest: ListedPullRequest): string =>
+    ({
+      fetched: '',
+      repository: `${pullRequest.org}/${pullRequest.name}`,
+      title: pullRequest.title,
+      author: pullRequest.author,
+      status: pullRequest.status
+    })[sort].toLowerCase()
+  // `sort` is stable: the fetched order breaks the ties.
+  return sort === 'fetched' ? kept : [...kept].sort((a, b) => key(a).localeCompare(key(b)))
 }

@@ -406,6 +406,8 @@ pub struct ListedPullRequest {
     pub found: FoundPullRequest,
     pub name_parts: Vec<NamePart>,
     pub tags: Vec<String>,
+    /// The git profile it was fetched with (set by the command that lists it).
+    pub profile: String,
 }
 
 fn with_images(parts: Vec<NamePart>, images: &ImageLoader) -> Vec<NamePart> {
@@ -524,6 +526,7 @@ pub fn decorate_pull_requests(
                     images,
                 ),
                 tags,
+                profile: String::new(),
             }
         })
         .collect()

@@ -1,5 +1,5 @@
 <!--
-  Tabs of a page: a tab bar, then one panel per tab, filled through a slot
+  Tabs of a page: a tab bar (a tab can show a git provider's icon before its label), then one panel per tab, filled through a slot
   named after the tab's key; the first tab starts selected. Hidden panels stay
   mounted, so what they hold survives switching tabs (a form's input, a
   background task followed live). The bar follows the WAI-ARIA tabs pattern:
@@ -32,6 +32,12 @@
         @click="selectTab(tab.key)"
         @keydown="moveWithKeyboard($event, index)"
       >
+        <ActionIcon
+          v-if="tab.provider"
+          action="git"
+          :provider="tab.provider"
+          class="page-tab-icon"
+        />
         {{ tab.label }}
         <span v-if="tab.count" class="page-tab-count">{{ tab.count }}</span>
       </button>
@@ -52,7 +58,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, useId } from 'vue'
+import { ref, useId, watch } from 'vue'
+
+import type { GitProvider } from '../../../shared/repository'
+import ActionIcon from './ActionIcon.vue'
 
 /** One tab. */
 export interface PageTab {
@@ -61,10 +70,12 @@ export interface PageTab {
   label: string
   /** A number shown in a tag after the label; nothing when absent or 0. */
   count?: number
+  /** A git provider: its icon is shown before the label. */
+  provider?: GitProvider
 }
 
 const props = defineProps<{
-  /** The tabs, in display order: at least one. */
+  /** The tabs, in display order. */
   tabs: readonly PageTab[]
 }>()
 
@@ -77,7 +88,15 @@ const emit = defineEmits<{
 const idPrefix = useId()
 
 /** The selected tab. */
-const selectedTabKey = ref(props.tabs[0]!.key)
+const selectedTabKey = ref(props.tabs[0]?.key ?? '')
+
+// A tab that disappears (a deleted profile) gives its place to the first one.
+watch(
+  () => props.tabs.map((tab) => tab.key),
+  (keys) => {
+    if (!keys.includes(selectedTabKey.value) && keys[0] !== undefined) selectTab(keys[0])
+  }
+)
 
 /**
  * Selects a tab (exposed to the parent, e.g. to show something it holds).
@@ -175,6 +194,12 @@ function moveWithKeyboard(event: KeyboardEvent, index: number): void {
   font-size: 13px;
   color: var(--color-text-muted);
   cursor: pointer;
+}
+
+.page-tab-icon {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: text-bottom;
 }
 
 .page-tab-count {

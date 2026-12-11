@@ -1,7 +1,9 @@
 <!--
   Persistent sidebar, rendered once by `App.vue`: the Repos entry (book icon), with the presets
-  whose sidebar setting is on listed under it (each opening Repos on that preset), the Github entry
-  (GitHub icon, only while logged in to GitHub) with its Pull Requests page under it, and, at the
+  whose sidebar setting is on listed under it (each opening Repos on that preset), the Git entry
+  (git icon, only while a git profile is logged in) with its Pull Requests page (all the profiles'
+  pull requests) under it, then one entry per logged-in profile (its service's icon and its name)
+  for the pull requests of that profile, and, at the
   bottom, the Settings entry (gear icon) and, after it, the About entry (info icon), followed by an
   "update" tag while a newer release is known. The Settings entry is not a page: it is a button
   folding and unfolding its submenu, one entry per section of the Settings page (collapsed by
@@ -27,23 +29,41 @@
           <span class="sidebar-label">{{ presetSidebarLabel(preset) }}</span>
         </RouterLink>
       </div>
-      <template v-if="githubLoggedIn">
+      <template v-if="loggedInProfiles.length > 0">
         <RouterLink
-          to="/github/pull-requests"
+          to="/git/pull-requests"
           class="sidebar-link"
-          :class="{ 'sidebar-link--active': route.name === 'github-pull-requests' }"
+          :class="{
+            'sidebar-link--active': route.name === 'git-pull-requests' && !route.params.profile
+          }"
         >
           <!-- eslint-disable-next-line vue/no-v-html -- static, developer-authored icon markup -->
-          <span class="sidebar-icon" v-html="icons.github"></span>
-          <span class="sidebar-label">Github</span>
+          <span class="sidebar-icon" v-html="icons.git"></span>
+          <span class="sidebar-label">Git</span>
         </RouterLink>
         <div class="sidebar-children">
           <RouterLink
-            to="/github/pull-requests"
+            to="/git/pull-requests"
             class="sidebar-link sidebar-child"
-            :class="{ 'sidebar-link--active': route.name === 'github-pull-requests' }"
+            :class="{
+              'sidebar-link--active': route.name === 'git-pull-requests' && !route.params.profile
+            }"
           >
             <span class="sidebar-label">Pull Requests</span>
+          </RouterLink>
+          <RouterLink
+            v-for="profile in loggedInProfiles"
+            :key="profile.id"
+            :to="`/git/pull-requests/${profile.id}`"
+            class="sidebar-link sidebar-child sidebar-profile"
+            :class="{
+              'sidebar-link--active':
+                route.name === 'git-pull-requests' && route.params.profile === profile.id
+            }"
+            :title="`Pull requests of ${profile.name}`"
+          >
+            <ActionIcon action="git" :provider="profile.service" />
+            <span class="sidebar-label">{{ profile.name }}</span>
           </RouterLink>
         </div>
       </template>
@@ -107,11 +127,12 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-import type { IpcApi } from '../../../shared/ipc-contract'
 import { presetRoute, presetSidebarLabel } from '../../../shared/repository-presets'
 import { sidebarPresets } from '../presets/preset-client'
+import { loadProfiles, loggedInProfiles } from '../git/profiles-client'
 import { useAvailableUpdate } from '../updates/use-available-update'
 import { settingsSectionOf, settingsSections } from '../settings/settings-sections'
+import ActionIcon from './ActionIcon.vue'
 import { icons } from './icons'
 
 const route = useRoute()
@@ -122,22 +143,8 @@ const activePreset = computed(() =>
   route.name === 'repos-preset' ? String(route.params.presetName) : null
 )
 
-/** Whether the user is logged in to GitHub: the Github entry needs it. */
-const githubLoggedIn = ref(false)
-
-// Read again at each navigation: the login is made and undone in Settings.
-watch(
-  () => route.fullPath,
-  async () => {
-    const api = (window as { api?: IpcApi }).api
-    try {
-      githubLoggedIn.value = api ? (await api.getGithubLogin()).loggedIn : false
-    } catch {
-      githubLoggedIn.value = false
-    }
-  },
-  { immediate: true }
-)
+// Read again at each navigation: the profiles log in and out in Settings.
+watch(() => route.fullPath, loadProfiles, { immediate: true })
 
 /** Whether a Settings page is the current one. */
 const settingsActive = computed(() => route.name === 'settings')
@@ -226,6 +233,10 @@ const reposActive = computed(() => route.name === 'repos')
 
 .sidebar-chevron--open {
   transform: rotate(90deg);
+}
+
+.sidebar-profile {
+  gap: 8px;
 }
 
 .sidebar-icon {

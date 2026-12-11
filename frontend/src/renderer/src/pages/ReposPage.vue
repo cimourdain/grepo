@@ -381,7 +381,7 @@
         :attributes="attributes"
         :tag-styles="tagStyles"
         :base-paths="basePaths"
-        :github-logged-in="githubLoggedIn"
+        :git-logged-in="loggedInProfiles.length > 0"
         @toggle="toggle(repository.path)"
         @run="(action) => run(action, [repository])"
       />
@@ -404,6 +404,7 @@ import {
   pageActions,
   type RepositoryActionChoice
 } from '../../../shared/repository-actions'
+import { loadProfiles, loggedInProfiles } from '../git/profiles-client'
 import { enabledToolActions, loadTools, tools } from '../tools/tools-client'
 import {
   PRESET_NAME_MAX_LENGTH,
@@ -520,8 +521,6 @@ const viewConfig = ref<RepoViews>({ views: [{ ...DEFAULT_VIEW }], defaultId: DEF
 const viewId = ref('')
 /** The colors chosen for tags in Settings. */
 const tagStyles = ref<Record<string, TagStyle>>({})
-/** Whether the user is logged in to GitHub (the cards' pull requests button needs it). */
-const githubLoggedIn = ref(false)
 const attributes = ref<ViewAttributes>(defaultAttributes())
 /** The order of the repositories (by name at first). */
 const sort = ref<SortCriterion[]>(parseSort(undefined))
@@ -633,16 +632,6 @@ const countLabel = computed(() => {
     : `${visible.value.length} of ${total} repositories`
 })
 
-/** Reads whether the user is logged in to GitHub. */
-async function loadGithubLogin(): Promise<void> {
-  if (!api) return
-  try {
-    githubLoggedIn.value = (await api.getGithubLogin()).loggedIn
-  } catch {
-    githubLoggedIn.value = false
-  }
-}
-
 /** The local repositories paths of the settings, stripped from the paths the cards show. */
 const basePaths = ref<string[]>([])
 
@@ -727,7 +716,7 @@ onMounted(async () => {
     loadViews(),
     loadTagStyles(),
     loadBasePaths(),
-    loadGithubLogin()
+    loadProfiles()
   ])
   applyPresetFromRoute()
   applyRepositoriesFromRoute()
@@ -769,7 +758,7 @@ const refreshOnFocus = (): void => {
   void loadViews()
   void loadTagStyles()
   void loadBasePaths()
-  void loadGithubLogin()
+  void loadProfiles()
 }
 window.addEventListener('focus', refreshOnFocus)
 onUnmounted(() => window.removeEventListener('focus', refreshOnFocus))

@@ -15,16 +15,12 @@ use crate::desktop::{self, is_external_link_allowed};
 use crate::exchange::{
     export_file_name, parse_export_file, summarize, ExchangeData, SettingsExchange,
 };
-use crate::github_api::{GithubApi, GithubApiError};
-use crate::github_auth::GithubAuthStore;
-use crate::github_data::{
-    enabled_teams, parse_query, GithubOrgsStore, GithubRepositoriesStore, PullRequestSettingsStore,
-    PullRequestsStore, SavedRepositories,
-};
+use crate::git_profiles::{GitProfiles, ProfileServices};
+use crate::github_api::GithubApiError;
+use crate::github_data::{enabled_teams, parse_query, SavedRepositories};
 use crate::images::ImageLoader;
 use crate::inspect::{has_git_entry, inspect_account, inspect_repositories, mark_local};
 use crate::presets::PresetStore;
-use crate::refresher::PullRequestsRefresher;
 use crate::repositories::{
     decorate_inventory, decorate_pull_requests, read_current_branch, scan_repositories,
     RepositoryStore,
@@ -59,13 +55,10 @@ pub struct AppState {
     pub images: Arc<ImageLoader>,
     /// The icons of the custom tools.
     pub tool_icons: Arc<ImageLoader>,
-    pub auth: GithubAuthStore,
-    pub github_orgs: GithubOrgsStore,
-    pub github_repositories: GithubRepositoriesStore,
-    pub pull_requests: PullRequestsStore,
-    pub pull_request_settings: PullRequestSettingsStore,
+    /// The git profiles (Settings → Git), each with its own login, organizations, repositories
+    /// and pull requests.
+    pub profiles: GitProfiles,
     pub exchange: SettingsExchange,
-    pub refresher: Arc<PullRequestsRefresher>,
     pub updates: Arc<AppUpdates>,
     pub run_git: GitRunner,
     /// The checked import file waiting for `apply_import`.
@@ -98,13 +91,17 @@ impl AppState {
             &rules,
             &self.images,
             &read_current_branch,
-            &self.pull_requests.read().pull_requests,
+            &self.saved_pull_requests(),
         )
     }
 
-    fn github_api(&self) -> GithubApi {
-        let auth = self.auth.clone();
-        GithubApi::new(Arc::new(move || auth.token()))
+    /// The pull requests the profiles' last fetches saved, all together.
+    fn saved_pull_requests(&self) -> Vec<crate::repositories::FoundPullRequest> {
+        self.profiles
+            .all()
+            .iter()
+            .flat_map(|profile| profile.pull_requests.read().pull_requests)
+            .collect()
     }
 
     /// Starts or restarts the background release checks from the saved frequency.
@@ -645,25 +642,93 @@ pub fn apply_import(state: State<'_, AppState>) -> Value {
     }
 }
 
-// --- GitHub ---
+// --- Git profiles ---
 
 fn failure(error: &GithubApiError) -> Value {
     fail(&error.message)
 }
 
-#[tauri::command]
-pub fn get_github_login(state: State<'_, AppState>) -> Value {
-    to_json(&state.auth.state())
+/// The services of a profile the page named (untrusted), or the answer saying there is none.
+fn profile_of(state: &AppState, profile: &Value) -> Result<Arc<ProfileServices>, Value> {
+    state
+        .profiles
+        .get(profile)
+        .ok_or_else(|| fail("This git profile doesn't exist (anymore)."))
+}
+
+/// What the page knows of a profile.
+fn profile_json(services: &ProfileServices) -> Value {
+    json!({
+        "id": services.profile.id,
+        "service": services.profile.service,
+        "name": services.profile.name,
+        "host": services.profile.host,
+        "login": services.auth.state(),
+    })
 }
 
 #[tauri::command]
-pub async fn login_to_github(state: State<'_, AppState>, token: Value) -> Result<Value, String> {
-    let result = state.auth.login(token.as_str().unwrap_or("")).await;
+pub fn list_git_profiles(state: State<'_, AppState>) -> Value {
+    Value::Array(
+        state
+            .profiles
+            .all()
+            .iter()
+            .map(|services| profile_json(services))
+            .collect(),
+    )
+}
+
+#[tauri::command]
+pub fn add_git_profile(
+    state: State<'_, AppState>,
+    service: Value,
+    name: Value,
+    host: Value,
+) -> Value {
+    match state.profiles.add(&service, &name, &host) {
+        Ok(profile) => {
+            let services = state.profiles.get(&Value::String(profile.id));
+            json!({ "success": true, "profile": services.map(|s| profile_json(&s)) })
+        }
+        Err(message) => fail(message),
+    }
+}
+
+#[tauri::command]
+pub fn delete_git_profile(state: State<'_, AppState>, profile: Value) -> Value {
+    outcome(state.profiles.delete(&profile))
+}
+
+#[tauri::command]
+pub fn get_git_login(state: State<'_, AppState>, profile: Value) -> Value {
+    match profile_of(&state, &profile) {
+        Ok(services) => to_json(&services.auth.state()),
+        Err(_) => to_json(&crate::git_auth::GitLoginState::logged_out()),
+    }
+}
+
+#[tauri::command]
+pub async fn login_to_git(
+    state: State<'_, AppState>,
+    profile: Value,
+    token: Value,
+) -> Result<Value, String> {
+    let services = match profile_of(&state, &profile) {
+        Ok(services) => services,
+        Err(answer) => return Ok(answer),
+    };
+    let result = services.auth.login(token.as_str().unwrap_or("")).await;
     Ok(match result {
         Ok(login) => {
             // With an automatic refresh set, the saved pull requests are brought up to date at once.
-            if state.pull_request_settings.read().refresh_minutes.is_some() {
-                let refresher = state.refresher.clone();
+            if services
+                .pull_request_settings
+                .read()
+                .refresh_minutes
+                .is_some()
+            {
+                let refresher = services.refresher.clone();
                 tauri::async_runtime::spawn(async move {
                     refresher.refresh().await;
                 });
@@ -675,23 +740,54 @@ pub async fn login_to_github(state: State<'_, AppState>, token: Value) -> Result
 }
 
 #[tauri::command]
-pub fn logout_from_github(state: State<'_, AppState>) {
-    let _ = state.auth.logout();
-    let _ = state.github_orgs.clear();
-    let _ = state.github_repositories.clear();
-    let _ = state.pull_requests.clear();
+pub fn logout_from_git(state: State<'_, AppState>, profile: Value) {
+    if let Ok(services) = profile_of(&state, &profile) {
+        services.log_out();
+    }
 }
 
-#[tauri::command]
-pub async fn get_saved_pull_requests(state: State<'_, AppState>) -> Result<Value, String> {
-    let saved = state.pull_requests.read();
+/// Lists found pull requests the way the pages show them, marked with their profile.
+async fn list_pull_requests(
+    state: &AppState,
+    found: &[crate::repositories::FoundPullRequest],
+    profile_id: &str,
+) -> Vec<crate::repositories::ListedPullRequest> {
     let local = state.decorated().await.repositories;
-    let listed = decorate_pull_requests(
-        &saved.pull_requests,
-        &local,
-        &state.rules.read(),
-        &state.images,
-    );
+    let mut listed = decorate_pull_requests(found, &local, &state.rules.read(), &state.images);
+    for pull_request in &mut listed {
+        pull_request.profile = profile_id.to_string();
+    }
+    listed
+}
+
+/// The pull requests the last background fetches saved: those of a profile, or, without one,
+/// those of every profile together.
+#[tauri::command]
+pub async fn get_saved_pull_requests(
+    state: State<'_, AppState>,
+    profile: Value,
+) -> Result<Value, String> {
+    if profile.is_null() {
+        let mut listed = Vec::new();
+        let (mut total, mut searched_at) = (0, String::new());
+        for services in state.profiles.all() {
+            let saved = services.pull_requests.read();
+            total += saved.total;
+            searched_at = searched_at.max(saved.searched_at.clone());
+            listed.extend(
+                list_pull_requests(&state, &saved.pull_requests, &services.profile.id).await,
+            );
+        }
+        return Ok(json!({
+            "query": "", "searchedAt": searched_at, "total": total, "pullRequests": listed
+        }));
+    }
+    let services = match profile_of(&state, &profile) {
+        Ok(services) => services,
+        Err(answer) => return Ok(answer),
+    };
+    let saved = services.pull_requests.read();
+    let listed = list_pull_requests(&state, &saved.pull_requests, &services.profile.id).await;
     Ok(json!({
         "query": saved.query, "searchedAt": saved.searched_at, "total": saved.total,
         "pullRequests": listed
@@ -701,53 +797,96 @@ pub async fn get_saved_pull_requests(state: State<'_, AppState>) -> Result<Value
 #[tauri::command]
 pub async fn search_pull_requests(
     state: State<'_, AppState>,
+    profile: Value,
     query: Value,
 ) -> Result<Value, String> {
+    let services = match profile_of(&state, &profile) {
+        Ok(services) => services,
+        Err(answer) => return Ok(answer),
+    };
+    if services.profile.service != crate::git_profiles::GitService::Github {
+        return Ok(fail(format!(
+            "Searching the pull requests of {} is not supported yet.",
+            services.profile.service.label()
+        )));
+    }
     let Some(query) = parse_query(&query) else {
         return Ok(fail("Type a search query (500 characters at most)."));
     };
-    if !state.auth.state().logged_in {
+    if !services.auth.state().logged_in {
         return Ok(fail("You are not logged in to GitHub."));
     }
-    match state.github_api().search_pull_requests(&query).await {
+    match services.github_api().search_pull_requests(&query).await {
         Err(error) => Ok(failure(&error)),
         Ok((found, total)) => {
-            let local = state.decorated().await.repositories;
-            let listed = decorate_pull_requests(&found, &local, &state.rules.read(), &state.images);
+            let listed = list_pull_requests(&state, &found, &services.profile.id).await;
             Ok(json!({ "success": true, "total": total, "pullRequests": listed }))
         }
     }
 }
 
 #[tauri::command]
-pub fn get_pull_request_settings(state: State<'_, AppState>) -> Value {
-    json!({ "settings": state.pull_request_settings.read(), "status": state.refresher.status() })
+pub fn get_pull_request_settings(state: State<'_, AppState>, profile: Value) -> Value {
+    match profile_of(&state, &profile) {
+        Ok(services) => json!({
+            "settings": services.pull_request_settings.read(),
+            "status": services.refresher.status()
+        }),
+        Err(answer) => answer,
+    }
 }
 
 #[tauri::command]
-pub fn save_pull_request_settings(state: State<'_, AppState>, settings: Value) -> Value {
-    let result = state.pull_request_settings.write(&settings);
+pub fn save_pull_request_settings(
+    state: State<'_, AppState>,
+    profile: Value,
+    settings: Value,
+) -> Value {
+    let services = match profile_of(&state, &profile) {
+        Ok(services) => services,
+        Err(answer) => return answer,
+    };
+    let result = services.pull_request_settings.write(&settings);
     if result.is_ok() {
-        state.refresher.reschedule();
+        services.refresher.reschedule();
     }
     outcome(result)
 }
 
 #[tauri::command]
-pub async fn refresh_pull_requests(state: State<'_, AppState>) -> Result<Value, String> {
-    Ok(to_json(&state.refresher.refresh().await))
+pub async fn refresh_pull_requests(
+    state: State<'_, AppState>,
+    profile: Value,
+) -> Result<Value, String> {
+    match profile_of(&state, &profile) {
+        Ok(services) => Ok(to_json(&services.refresher.refresh().await)),
+        Err(answer) => Ok(answer),
+    }
 }
 
 #[tauri::command]
-pub fn get_github_orgs(state: State<'_, AppState>) -> Value {
-    json!({ "success": true, "view": state.github_orgs.read() })
+pub fn get_git_orgs(state: State<'_, AppState>, profile: Value) -> Value {
+    match profile_of(&state, &profile) {
+        Ok(services) => json!({ "success": true, "view": services.orgs.read() }),
+        Err(answer) => answer,
+    }
 }
 
 #[tauri::command]
-pub async fn inspect_github_orgs(state: State<'_, AppState>) -> Result<Value, String> {
-    Ok(match inspect_account(&state.github_api()).await {
+pub async fn inspect_git_orgs(state: State<'_, AppState>, profile: Value) -> Result<Value, String> {
+    let services = match profile_of(&state, &profile) {
+        Ok(services) => services,
+        Err(answer) => return Ok(answer),
+    };
+    if services.profile.service != crate::git_profiles::GitService::Github {
+        return Ok(fail(format!(
+            "The organizations of {} can't be fetched yet.",
+            services.profile.service.label()
+        )));
+    }
+    Ok(match inspect_account(&services.github_api()).await {
         Err(error) => failure(&error),
-        Ok(inspection) => match state.github_orgs.save_inspection(inspection) {
+        Ok(inspection) => match services.orgs.save_inspection(inspection) {
             Ok(view) => json!({ "success": true, "view": view }),
             Err(message) => fail(message),
         },
@@ -755,13 +894,20 @@ pub async fn inspect_github_orgs(state: State<'_, AppState>) -> Result<Value, St
 }
 
 #[tauri::command]
-pub fn set_github_selection(state: State<'_, AppState>, selection: Value) -> Value {
-    outcome(state.github_orgs.save_selection(&selection))
+pub fn set_git_selection(state: State<'_, AppState>, profile: Value, selection: Value) -> Value {
+    match profile_of(&state, &profile) {
+        Ok(services) => outcome(services.orgs.save_selection(&selection)),
+        Err(answer) => answer,
+    }
 }
 
 #[tauri::command]
-pub fn get_github_repositories(state: State<'_, AppState>) -> Value {
-    let saved = state.github_repositories.read();
+pub fn get_git_repositories(state: State<'_, AppState>, profile: Value) -> Value {
+    let services = match profile_of(&state, &profile) {
+        Ok(services) => services,
+        Err(answer) => return answer,
+    };
+    let saved = services.repositories.read();
     json!({
         "success": true,
         // The local repositories may have changed since the inspection.
@@ -771,8 +917,21 @@ pub fn get_github_repositories(state: State<'_, AppState>) -> Value {
 }
 
 #[tauri::command]
-pub async fn inspect_github_repositories(state: State<'_, AppState>) -> Result<Value, String> {
-    let view = state.github_orgs.read();
+pub async fn inspect_git_repositories(
+    state: State<'_, AppState>,
+    profile: Value,
+) -> Result<Value, String> {
+    let services = match profile_of(&state, &profile) {
+        Ok(services) => services,
+        Err(answer) => return Ok(answer),
+    };
+    if services.profile.service != crate::git_profiles::GitService::Github {
+        return Ok(fail(format!(
+            "The repositories of {} can't be fetched yet.",
+            services.profile.service.label()
+        )));
+    }
+    let view = services.orgs.read();
     let Some(inspection) = &view.inspection else {
         return Ok(fail("Inspect the organizations and teams first."));
     };
@@ -785,14 +944,14 @@ pub async fn inspect_github_repositories(state: State<'_, AppState>) -> Result<V
     let _ = state.rescan();
     let local = state.repositories.read().repositories;
     Ok(
-        match inspect_repositories(&state.github_api(), &teams, &local).await {
+        match inspect_repositories(&services.github_api(), &teams, &local).await {
             Err(error) => failure(&error),
             Ok(found) => {
                 let saved = SavedRepositories {
                     repositories: found,
                     inspected_at: Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true),
                 };
-                match state.github_repositories.write(&saved) {
+                match services.repositories.write(&saved) {
                     Ok(()) => {
                         json!({ "success": true, "repositories": saved.repositories, "inspectedAt": saved.inspected_at })
                     }
@@ -804,12 +963,17 @@ pub async fn inspect_github_repositories(state: State<'_, AppState>) -> Result<V
 }
 
 #[tauri::command]
-pub async fn clone_github_repository(
+pub async fn clone_git_repository(
     state: State<'_, AppState>,
+    profile: Value,
     org: Value,
     name: Value,
     target_path: Value,
 ) -> Result<Value, String> {
+    let services = match profile_of(&state, &profile) {
+        Ok(services) => services,
+        Err(answer) => return Ok(answer),
+    };
     let typed = target_path.as_str().map_or("", str::trim);
     let default_path = state.settings.read().local_repos_paths[0].clone();
     let folder = expand_path(
@@ -827,7 +991,7 @@ pub async fn clone_github_repository(
                 // The next inspection will find it if this fails.
                 let _ = state.rescan();
                 // Remembered even when the folder is outside the local repositories paths.
-                let mut saved = state.github_repositories.read();
+                let mut saved = services.repositories.read();
                 let full = format!(
                     "{}/{}",
                     org.as_str().unwrap_or(""),
@@ -842,7 +1006,7 @@ pub async fn clone_github_repository(
                     repository.status = "cloned".into();
                     repository.local_path = path.clone();
                 }
-                let _ = state.github_repositories.write(&saved);
+                let _ = services.repositories.write(&saved);
                 json!({ "success": true, "path": path })
             }
         },

@@ -18,7 +18,8 @@ import type {
   PullRequestSettingsView
 } from './github-pull-request-settings'
 import type { PullRequestSearchResult, SavedPullRequestsView } from './github-pull-requests'
-import type { GithubLoginResult, GithubLoginState } from './github-auth'
+import type { GitLoginResult, GitLoginState } from './git-auth'
+import type { AddGitProfileResult, GitProfile, GitService } from './git-profiles'
 import type { RepositoryActionChoice, RepositoryActionOutcome } from './repository-actions'
 import type { PresetFilter, RepositoryPreset } from './repository-presets'
 import type { ExchangeSummary } from './settings-exchange'
@@ -60,20 +61,23 @@ export const IpcChannel = {
   ExportSettings: 'export_settings',
   PreviewImport: 'preview_import',
   ApplyImport: 'apply_import',
-  GetGithubOrgs: 'get_github_orgs',
-  InspectGithubOrgs: 'inspect_github_orgs',
-  SetGithubSelection: 'set_github_selection',
-  GetGithubRepositories: 'get_github_repositories',
-  InspectGithubRepositories: 'inspect_github_repositories',
-  CloneGithubRepository: 'clone_github_repository',
+  GetGitOrgs: 'get_git_orgs',
+  InspectGitOrgs: 'inspect_git_orgs',
+  SetGitSelection: 'set_git_selection',
+  GetGitRepositories: 'get_git_repositories',
+  InspectGitRepositories: 'inspect_git_repositories',
+  CloneGitRepository: 'clone_git_repository',
   SearchPullRequests: 'search_pull_requests',
   GetSavedPullRequests: 'get_saved_pull_requests',
   GetPullRequestSettings: 'get_pull_request_settings',
   SavePullRequestSettings: 'save_pull_request_settings',
   RefreshPullRequests: 'refresh_pull_requests',
-  GetGithubLogin: 'get_github_login',
-  LoginToGithub: 'login_to_github',
-  LogoutFromGithub: 'logout_from_github',
+  ListGitProfiles: 'list_git_profiles',
+  AddGitProfile: 'add_git_profile',
+  DeleteGitProfile: 'delete_git_profile',
+  GetGitLogin: 'get_git_login',
+  LoginToGit: 'login_to_git',
+  LogoutFromGit: 'logout_from_git',
   CheckForUpdate: 'check_for_update',
   GetAvailableUpdate: 'get_available_update',
   InstallUpdate: 'install_update',
@@ -203,30 +207,41 @@ export interface IpcApi {
   previewImport: () => Promise<ExchangeResult>
   /** Applies the file `previewImport` checked, replacing the current settings. */
   applyImport: () => Promise<ExchangeResult>
+  /** The git profiles (Settings → Git), each with its login state. */
+  listGitProfiles: () => Promise<GitProfile[]>
+  /** Adds a profile; `host` is empty for the service's own (github.com, gitlab.com, gitea.com). */
+  addGitProfile: (service: GitService, name: string, host: string) => Promise<AddGitProfileResult>
+  /** Deletes a profile, its token and what was fetched with it. */
+  deleteGitProfile: (profile: string) => Promise<Outcome>
   /** The last inspection of the account's orgs and teams, and what is enabled; no network. */
-  getGithubOrgs: () => Promise<GithubOrgsResult>
-  /** Reads the account's orgs and teams from GitHub and saves them. */
-  inspectGithubOrgs: () => Promise<GithubOrgsResult>
-  setGithubSelection: (selection: GithubSelection) => Promise<Outcome>
+  getGitOrgs: (profile: string) => Promise<GithubOrgsResult>
+  /** Reads the account's orgs and teams from the service and saves them. */
+  inspectGitOrgs: (profile: string) => Promise<GithubOrgsResult>
+  setGitSelection: (profile: string, selection: GithubSelection) => Promise<Outcome>
   /** The saved result of the last repositories inspection, brought up to date with the local repositories; no network. */
-  getGithubRepositories: () => Promise<GithubRepositoriesResult>
+  getGitRepositories: (profile: string) => Promise<GithubRepositoriesResult>
   /** Lists the repositories an enabled team is a code owner of, cloned or missing. */
-  inspectGithubRepositories: () => Promise<GithubRepositoriesResult>
+  inspectGitRepositories: (profile: string) => Promise<GithubRepositoriesResult>
   /** Clones a repository into `targetPath` (empty: the local repositories path). */
-  cloneGithubRepository: (org: string, name: string, targetPath: string) => Promise<CloneResult>
+  cloneGitRepository: (
+    profile: string,
+    org: string,
+    name: string,
+    targetPath: string
+  ) => Promise<CloneResult>
   /** The pull request settings and the status of the last background fetch. */
-  getPullRequestSettings: () => Promise<PullRequestSettingsView>
+  getPullRequestSettings: (profile: string) => Promise<PullRequestSettingsView>
   /** Saves the pull request settings; the automatic refresh follows them. */
-  savePullRequestSettings: (settings: PullRequestSettings) => Promise<Outcome>
+  savePullRequestSettings: (profile: string, settings: PullRequestSettings) => Promise<Outcome>
   /** Fetches the pull requests now with the saved query, and saves them. */
-  refreshPullRequests: () => Promise<PullRequestRefreshStatus>
-  /** The pull requests the last background fetch saved; no network. */
-  getSavedPullRequests: () => Promise<SavedPullRequestsView>
-  /** Searches pull requests with a GitHub search query (Github → Pull Requests); nothing is saved. */
-  searchPullRequests: (query: string) => Promise<PullRequestSearchResult>
-  getGithubLogin: () => Promise<GithubLoginState>
-  loginToGithub: (token: string) => Promise<GithubLoginResult>
-  logoutFromGithub: () => Promise<void>
+  refreshPullRequests: (profile: string) => Promise<PullRequestRefreshStatus>
+  /** The pull requests the last background fetches saved, of a profile or (`null`) of all; no network. */
+  getSavedPullRequests: (profile: string | null) => Promise<SavedPullRequestsView>
+  /** Searches a GitHub profile's pull requests with a GitHub search query; nothing is saved. */
+  searchPullRequests: (profile: string, query: string) => Promise<PullRequestSearchResult>
+  getGitLogin: (profile: string) => Promise<GitLoginState>
+  loginToGit: (profile: string, token: string) => Promise<GitLoginResult>
+  logoutFromGit: (profile: string) => Promise<void>
   /** Asks GitHub whether a newer release exists. */
   checkForUpdate: () => Promise<UpdateCheck>
   /** The newer release the last check found, `null` when none; no network. */

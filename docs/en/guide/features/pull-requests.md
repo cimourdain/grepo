@@ -1,6 +1,11 @@
 # Pull Requests
 
-While you are logged in to GitHub (Settings → Git → Github), the sidebar shows a **Github** entry (GitHub icon) with a **Pull Requests** page under it. The page searches GitHub with a query you can edit (the same syntax as the website's search, `AND`, `OR` and parentheses included), starting with:
+While at least one git profile is logged in (Settings → Git), the sidebar shows a **Git** entry (git icon) with:
+
+- **Pull Requests**: the pull requests fetched from **all** the logged-in profiles, merged; each line names its profile. This page has **no search query**, only filters (text, status, profile) and a sort (last fetched order, title, repository, author, status).
+- one page **per logged-in profile**, named with its service's icon and the profile name, showing that profile's pull requests with the same filters and sort.
+
+On the page of a **GitHub** profile, a search query is available: it searches GitHub with a query you can edit (the same syntax as the website's search, `AND`, `OR` and parentheses included), starting with:
 
 ```text
 is:pr (review-requested:@me OR author:@me) state:open archived:false sort:updated-desc -draft:true status:success -review:approved
@@ -8,7 +13,7 @@ is:pr (review-requested:@me OR author:@me) state:open archived:false sort:update
 
 ![The Pull Requests page: the query, then each pull request with its author, status, repository, tags and buttons](../images/pull-requests.png)
 
-The page **opens on the saved result of the background fetch** (see [Pull Request settings](./settings.md#pull-request)), with its query in the field; nothing is asked to GitHub until you click **Search**, which runs the query typed and shows its result without saving it.
+These pages **open on the saved result of the background fetch** (see [Pull Request settings](./settings.md#pull-request)), with its query in the field; nothing is asked to GitHub until you click **Search**, which runs the query typed and shows its result without saving it.
 
 **Search** runs the query typed, **Default query** goes back to the one above. The first 50 results are listed, each with:
 
@@ -19,3 +24,5 @@ The page **opens on the saved result of the background fetch** (see [Pull Reques
 - when the repository is in the local repositories library, a **Circleci** icon button (if it has a `.circleci/` folder) and one button per enabled [tool](./settings.md#tools) (VS Code, the custom ones), which do what the Repos page's buttons do.
 
 A search of this page is not saved: the pull requests the Repos page uses come from the background fetch of the Github settings. A failed search shows GitHub's reason (for example a token without the `repo` scope). The query isn't saved: the page starts on the default one each time.
+
+A search query for GitLab and Gitea profiles, and fetching their pull requests (merge requests), are future improvements: their pages say so.

@@ -6,12 +6,12 @@ import GithubPullRequestsPanel from './GithubPullRequestsPanel.vue'
 import GithubReposPanel from './GithubReposPanel.vue'
 
 const api = {
-  getGithubOrgs: vi.fn(),
-  inspectGithubOrgs: vi.fn(),
-  setGithubSelection: vi.fn(),
-  getGithubRepositories: vi.fn(),
-  inspectGithubRepositories: vi.fn(),
-  cloneGithubRepository: vi.fn(),
+  getGitOrgs: vi.fn(),
+  inspectGitOrgs: vi.fn(),
+  setGitSelection: vi.fn(),
+  getGitRepositories: vi.fn(),
+  inspectGitRepositories: vi.fn(),
+  cloneGitRepository: vi.fn(),
   getSettings: vi.fn(),
   getPullRequestSettings: vi.fn(),
   savePullRequestSettings: vi.fn(),
@@ -34,34 +34,34 @@ const inspection = {
 beforeEach(() => {
   vi.clearAllMocks()
   api.getSettings.mockResolvedValue({ localReposPaths: ['/home/me/code', '/srv/code'] })
-  api.getGithubRepositories.mockResolvedValue({ success: true, repositories: [], inspectedAt: '' })
-  api.setGithubSelection.mockResolvedValue({ success: true })
+  api.getGitRepositories.mockResolvedValue({ success: true, repositories: [], inspectedAt: '' })
+  api.setGitSelection.mockResolvedValue({ success: true })
   ;(window as unknown as { api: unknown }).api = api
 })
 
 describe('GithubOrgsPanel', () => {
   it('shows orgs and teams as checkboxes, and saves what is disabled', async () => {
-    api.getGithubOrgs.mockResolvedValue({
+    api.getGitOrgs.mockResolvedValue({
       success: true,
       view: { inspection, selection: { disabledOrgs: [], disabledTeams: [] } }
     })
-    const wrapper = mount(GithubOrgsPanel)
+    const wrapper = mount(GithubOrgsPanel, { props: { profile: 'p1' } })
     await flushPromises()
     const boxes = wrapper.findAll('input[type="checkbox"]')
     expect(boxes).toHaveLength(3)
     expect(boxes.every((box) => (box.element as HTMLInputElement).checked)).toBe(true)
 
     await wrapper.find('input[aria-label="Enable the team example/api"]').setValue(false)
-    expect(api.setGithubSelection).toHaveBeenLastCalledWith({
+    expect(api.setGitSelection).toHaveBeenLastCalledWith('p1', {
       disabledOrgs: [],
       disabledTeams: ['example/api']
     })
     expect(wrapper.emitted('change')).toHaveLength(1)
     // What crosses the IPC boundary must be structured-cloneable (no reactive proxy).
-    expect(() => structuredClone(api.setGithubSelection.mock.calls[0]![0])).not.toThrow()
+    expect(() => structuredClone(api.setGitSelection.mock.calls[0]![1])).not.toThrow()
 
     await wrapper.find('input[aria-label="Enable the organization example"]').setValue(false)
-    expect(api.setGithubSelection).toHaveBeenLastCalledWith({
+    expect(api.setGitSelection).toHaveBeenLastCalledWith('p1', {
       disabledOrgs: ['example'],
       disabledTeams: ['example/api']
     })
@@ -72,17 +72,17 @@ describe('GithubOrgsPanel', () => {
   })
 
   it('inspects the account by itself the first time, and says why it failed', async () => {
-    api.getGithubOrgs.mockResolvedValue({
+    api.getGitOrgs.mockResolvedValue({
       success: true,
       view: { inspection: null, selection: { disabledOrgs: [], disabledTeams: [] } }
     })
-    api.inspectGithubOrgs.mockResolvedValue({
+    api.inspectGitOrgs.mockResolvedValue({
       success: false,
       message: 'GitHub refused the token.'
     })
-    const wrapper = mount(GithubOrgsPanel)
+    const wrapper = mount(GithubOrgsPanel, { props: { profile: 'p1' } })
     await flushPromises()
-    expect(api.inspectGithubOrgs).toHaveBeenCalledOnce()
+    expect(api.inspectGitOrgs).toHaveBeenCalledOnce()
     expect(wrapper.find('[role="alert"]').text()).toBe('GitHub refused the token.')
   })
 })
@@ -110,12 +110,12 @@ describe('GithubReposPanel', () => {
   ]
 
   it('lists the repositories as cloned or missing, with a Clone button for missing ones', async () => {
-    api.inspectGithubRepositories.mockResolvedValue({
+    api.inspectGitRepositories.mockResolvedValue({
       success: true,
       repositories: structuredClone(repositories),
       inspectedAt: ''
     })
-    const wrapper = mount(GithubReposPanel)
+    const wrapper = mount(GithubReposPanel, { props: { profile: 'p1' } })
     await flushPromises()
     await wrapper.find('.github-repos-actions button').trigger('click')
     await flushPromises()
@@ -130,13 +130,13 @@ describe('GithubReposPanel', () => {
   it('has a clone folder for each missing repository, and clones into the chosen one', async () => {
     const two = structuredClone(repositories)
     two.push({ ...two[1]!, name: 'web', fullName: 'example/web' })
-    api.inspectGithubRepositories.mockResolvedValue({
+    api.inspectGitRepositories.mockResolvedValue({
       success: true,
       repositories: two,
       inspectedAt: ''
     })
-    api.cloneGithubRepository.mockResolvedValue({ success: true, path: '/srv/code/site' })
-    const wrapper = mount(GithubReposPanel)
+    api.cloneGitRepository.mockResolvedValue({ success: true, path: '/srv/code/site' })
+    const wrapper = mount(GithubReposPanel, { props: { profile: 'p1' } })
     await flushPromises()
     await wrapper.find('.github-repos-actions button').trigger('click')
     await flushPromises()
@@ -149,37 +149,37 @@ describe('GithubReposPanel', () => {
     await siteField.setValue('/srv/code')
     await wrapper.find('button[aria-label="Clone example/site"]').trigger('click')
     await flushPromises()
-    expect(api.cloneGithubRepository).toHaveBeenCalledWith('example', 'site', '/srv/code')
+    expect(api.cloneGitRepository).toHaveBeenCalledWith('p1', 'example', 'site', '/srv/code')
     expect(wrapper.findAll('.remote')[1]!.find('.remote-status').text()).toBe('cloned')
     expect(wrapper.findAll('.remote')[1]!.text()).toContain('/srv/code/site')
 
     // Another repository has its own folder: empty means the default.
     await wrapper.find('button[aria-label="Clone example/web"]').trigger('click')
     await flushPromises()
-    expect(api.cloneGithubRepository).toHaveBeenLastCalledWith('example', 'web', '')
+    expect(api.cloneGitRepository).toHaveBeenLastCalledWith('p1', 'example', 'web', '')
   })
 
   it('shows the saved result of the last inspection when it opens, without asking GitHub', async () => {
-    api.getGithubRepositories.mockResolvedValue({
+    api.getGitRepositories.mockResolvedValue({
       success: true,
       repositories: structuredClone(repositories),
       inspectedAt: '2026-01-01T10:00:00Z'
     })
-    const wrapper = mount(GithubReposPanel)
+    const wrapper = mount(GithubReposPanel, { props: { profile: 'p1' } })
     await flushPromises()
     expect(wrapper.findAll('.remote')).toHaveLength(2)
     expect(wrapper.text()).toContain('2 found · 1 missing · inspected')
-    expect(api.inspectGithubRepositories).not.toHaveBeenCalled()
+    expect(api.inspectGitRepositories).not.toHaveBeenCalled()
   })
 
   it('shows a clone failure under the repository', async () => {
-    api.inspectGithubRepositories.mockResolvedValue({
+    api.inspectGitRepositories.mockResolvedValue({
       success: true,
       repositories: structuredClone(repositories),
       inspectedAt: ''
     })
-    api.cloneGithubRepository.mockResolvedValue({ success: false, message: 'Permission denied.' })
-    const wrapper = mount(GithubReposPanel)
+    api.cloneGitRepository.mockResolvedValue({ success: false, message: 'Permission denied.' })
+    const wrapper = mount(GithubReposPanel, { props: { profile: 'p1' } })
     await flushPromises()
     await wrapper.find('.github-repos-actions button').trigger('click')
     await flushPromises()
@@ -190,11 +190,11 @@ describe('GithubReposPanel', () => {
   })
 
   it('says why an inspection failed', async () => {
-    api.inspectGithubRepositories.mockResolvedValue({
+    api.inspectGitRepositories.mockResolvedValue({
       success: false,
       message: 'No team is enabled.'
     })
-    const wrapper = mount(GithubReposPanel)
+    const wrapper = mount(GithubReposPanel, { props: { profile: 'p1' } })
     await flushPromises()
     await wrapper.find('.github-repos-actions button').trigger('click')
     await flushPromises()
@@ -204,7 +204,7 @@ describe('GithubReposPanel', () => {
 
 describe('GithubOrgsPanel SSO', () => {
   it('warns when GitHub hid the teams of an organization for lack of SSO authorization', async () => {
-    api.getGithubOrgs.mockResolvedValue({
+    api.getGitOrgs.mockResolvedValue({
       success: true,
       view: {
         inspection: {
@@ -215,7 +215,7 @@ describe('GithubOrgsPanel SSO', () => {
         selection: { disabledOrgs: [], disabledTeams: [] }
       }
     })
-    const wrapper = mount(GithubOrgsPanel)
+    const wrapper = mount(GithubOrgsPanel, { props: { profile: 'p1' } })
     await flushPromises()
     expect(wrapper.find('.sso-warning').text()).toMatch(
       /example.*SAML single sign-on.*Configure SSO/s
@@ -242,7 +242,7 @@ describe('GithubPullRequestsPanel', () => {
   })
 
   it('shows the saved query and an empty frequency, and force refreshes', async () => {
-    const wrapper = mount(GithubPullRequestsPanel)
+    const wrapper = mount(GithubPullRequestsPanel, { props: { profile: 'p1' } })
     await flushPromises()
     expect(
       (wrapper.find('input[aria-label="Background fetch query"]').element as HTMLInputElement).value
@@ -260,11 +260,11 @@ describe('GithubPullRequestsPanel', () => {
 
   it('saves a valid frequency by itself, and not an invalid one', async () => {
     vi.useFakeTimers()
-    const wrapper = mount(GithubPullRequestsPanel)
+    const wrapper = mount(GithubPullRequestsPanel, { props: { profile: 'p1' } })
     await flushPromises()
     await wrapper.find('input[aria-label="Auto Refresh frequency"]').setValue('15')
     await vi.advanceTimersByTimeAsync(2000)
-    expect(api.savePullRequestSettings).toHaveBeenCalledWith({
+    expect(api.savePullRequestSettings).toHaveBeenCalledWith('p1', {
       query: 'is:pr author:@me',
       refreshMinutes: 15
     })
@@ -278,7 +278,7 @@ describe('GithubPullRequestsPanel', () => {
 
   it('says why a fetch failed', async () => {
     api.refreshPullRequests.mockResolvedValue({ ...status, error: 'GitHub refused the token.' })
-    const wrapper = mount(GithubPullRequestsPanel)
+    const wrapper = mount(GithubPullRequestsPanel, { props: { profile: 'p1' } })
     await flushPromises()
     await wrapper.find('button.settings-button').trigger('click')
     await flushPromises()

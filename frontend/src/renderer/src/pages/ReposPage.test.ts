@@ -38,7 +38,7 @@ const api = {
   getRepositories: vi.fn(),
   getRepoViews: vi.fn(),
   getRepoRules: vi.fn(),
-  getGithubLogin: vi.fn(),
+  listGitProfiles: vi.fn(),
   listPresets: vi.fn(),
   runRepositoryAction: vi.fn(),
   getTools: vi.fn(),
@@ -65,7 +65,7 @@ async function mountPage(path = '/repos'): Promise<{ wrapper: VueWrapper; router
 
 beforeEach(() => {
   clearMainPageState()
-  api.getGithubLogin.mockResolvedValue({ loggedIn: false })
+  api.listGitProfiles.mockResolvedValue([])
   api.getSettings.mockResolvedValue({ expandedLocalReposPaths: ['/w'] })
   api.getRepoRules.mockResolvedValue({
     namingRules: [],
@@ -766,10 +766,12 @@ describe('ReposPage', () => {
     expect(() => structuredClone(api.updatePreset.mock.calls[0]![1])).not.toThrow()
   })
 
-  it('offers the pull requests button only when logged in to GitHub', async () => {
+  it('offers the pull requests button only when logged in to a git profile', async () => {
     const loggedOut = await mountPage()
     expect(loggedOut.wrapper.find('.repository-card-action--pull-requests').exists()).toBe(false)
-    api.getGithubLogin.mockResolvedValue({ loggedIn: true })
+    api.listGitProfiles.mockResolvedValue([
+      { id: 'p1', service: 'github', name: 'Work', host: 'github.com', login: { loggedIn: true } }
+    ])
     const { wrapper } = await mountPage()
     expect(wrapper.findAll('.repository-card-action--pull-requests')).toHaveLength(3)
     // It comes after the All button.

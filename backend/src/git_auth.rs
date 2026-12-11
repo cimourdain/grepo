@@ -1,19 +1,19 @@
-//! Logs in to GitHub with a personal access token, to use the GitHub API.
+//! Logs in to a git service (GitHub, GitLab or Gitea) with a personal access token.
 //!
-//! The token is checked against `GET /user`, then kept in the system's keyring (Secret Service,
-//! Keychain, Credential Manager) when there is one; the configuration folder's `github-auth.json`
-//! then holds the account's name only. Without a keyring the token is kept in that file alone,
+//! The token is checked against the service's `GET /user`, then kept in the system's keyring
+//! (Secret Service, Keychain, Credential Manager) when there is one; the profile's
+//! `github-auth.json` then holds the account's name only. Without a keyring the token is kept in that file alone,
 //! readable by its owner only (mode 0600), and the page says so. The token never reaches the
 //! page: it only gets the account's name.
 
 use crate::config::ConfigLocation;
+use crate::git_profiles::GitService;
 use crate::json_file::{read_json, write_json};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::sync::Arc;
 use std::time::Duration;
 
-const API_URL: &str = "https://api.github.com";
 /// What the file holds instead of a token kept in the keyring (it can't be a token: it has a colon).
 const IN_KEYRING: &str = "keyring:";
 
@@ -25,17 +25,26 @@ pub trait Secrets: Send + Sync {
 }
 
 /// The system's keyring.
-pub struct Keyring;
+pub struct Keyring {
+    /// The name of the entry: each profile has its own.
+    account: String,
+}
 
 impl Keyring {
-    fn entry() -> Result<keyring::Entry, keyring::Error> {
-        keyring::Entry::new("grepo", "github-token")
+    pub fn new(account: &str) -> Self {
+        Self {
+            account: account.to_string(),
+        }
+    }
+
+    fn entry(&self) -> Result<keyring::Entry, keyring::Error> {
+        keyring::Entry::new("grepo", &self.account)
     }
 }
 
 impl Secrets for Keyring {
     fn set(&self, secret: &str) -> Result<(), String> {
-        let entry = Self::entry().map_err(|e| e.to_string())?;
+        let entry = self.entry().map_err(|e| e.to_string())?;
         entry.set_password(secret).map_err(|e| e.to_string())?;
         // A keyring that takes a secret but gives it back empty is no keyring.
         match entry.get_password() {
@@ -45,11 +54,11 @@ impl Secrets for Keyring {
     }
 
     fn get(&self) -> Option<String> {
-        Self::entry().ok()?.get_password().ok()
+        self.entry().ok()?.get_password().ok()
     }
 
     fn delete(&self) {
-        if let Ok(entry) = Self::entry() {
+        if let Ok(entry) = self.entry() {
             let _ = entry.delete_credential();
         }
     }
@@ -57,7 +66,7 @@ impl Secrets for Keyring {
 
 /// Who is logged in.
 #[derive(Clone, Debug, PartialEq, Serialize)]
-pub struct GithubLoginState {
+pub struct GitLoginState {
     #[serde(rename = "loggedIn")]
     pub logged_in: bool,
     pub login: String,
@@ -65,7 +74,7 @@ pub struct GithubLoginState {
     pub encrypted: bool,
 }
 
-impl GithubLoginState {
+impl GitLoginState {
     pub fn logged_out() -> Self {
         Self {
             logged_in: false,
@@ -84,26 +93,26 @@ struct Saved {
 }
 
 #[derive(Clone)]
-pub struct GithubAuthStore {
+pub struct GitAuthStore {
     location: ConfigLocation,
     secrets: Arc<dyn Secrets>,
+    service: GitService,
     api_url: String,
     client: reqwest::Client,
 }
 
-impl GithubAuthStore {
-    pub fn new(location: ConfigLocation, secrets: Arc<dyn Secrets>) -> Self {
-        Self::with_api_url(location, secrets, API_URL)
-    }
-
-    pub fn with_api_url(
+impl GitAuthStore {
+    /// The login of a service, at the address of its API.
+    pub fn new(
         location: ConfigLocation,
         secrets: Arc<dyn Secrets>,
+        service: GitService,
         api_url: &str,
     ) -> Self {
         Self {
             location,
             secrets,
+            service,
             api_url: api_url.trim_end_matches('/').to_string(),
             client: reqwest::Client::builder()
                 .user_agent("grepo")
@@ -126,15 +135,15 @@ impl GithubAuthStore {
 
     /// Who is logged in. A token the former app encrypted with its own key can't be read: it
     /// counts as logged out.
-    pub fn state(&self) -> GithubLoginState {
+    pub fn state(&self) -> GitLoginState {
         match self.read() {
-            Some(saved) if self.token_of(&saved).is_some() => GithubLoginState {
+            Some(saved) if self.token_of(&saved).is_some() => GitLoginState {
                 logged_in: true,
                 login: saved.login,
                 name: saved.name,
                 encrypted: saved.encrypted,
             },
-            _ => GithubLoginState::logged_out(),
+            _ => GitLoginState::logged_out(),
         }
     }
 
@@ -153,8 +162,35 @@ impl GithubAuthStore {
         self.token_of(&self.read()?)
     }
 
-    /// Checks a token (untrusted) against GitHub and, when valid, saves it.
-    pub async fn login(&self, token: &str) -> Result<GithubLoginState, String> {
+    /// Asks the service who the token belongs to.
+    fn user_request(&self, token: &str) -> reqwest::RequestBuilder {
+        let request = self.client.get(format!("{}/user", self.api_url));
+        match self.service {
+            GitService::Github => request
+                .bearer_auth(token)
+                .header("Accept", "application/vnd.github+json")
+                .header("X-GitHub-Api-Version", "2022-11-28"),
+            GitService::Gitlab => request.header("PRIVATE-TOKEN", token),
+            GitService::Gitea => request.header("Authorization", format!("token {token}")),
+        }
+    }
+
+    /// Reads the login and the name of a service's answer to `GET /user`.
+    fn account_of(&self, user: &Value) -> Option<(String, String)> {
+        let (login, name) = match self.service {
+            GitService::Github => (&user["login"], &user["name"]),
+            GitService::Gitlab => (&user["username"], &user["name"]),
+            GitService::Gitea => (&user["login"], &user["full_name"]),
+        };
+        Some((
+            login.as_str()?.to_string(),
+            name.as_str().unwrap_or("").to_string(),
+        ))
+    }
+
+    /// Checks a token (untrusted) against the service and, when valid, saves it.
+    pub async fn login(&self, token: &str) -> Result<GitLoginState, String> {
+        let service = self.service.label();
         let trimmed = token.trim();
         if trimmed.is_empty() {
             return Err("Enter a personal access token.".into());
@@ -163,39 +199,31 @@ impl GithubAuthStore {
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
         {
-            return Err("This does not look like a GitHub token.".into());
+            return Err(format!("This does not look like a {service} token."));
         }
         let response = self
-            .client
-            .get(format!("{}/user", self.api_url))
-            .bearer_auth(trimmed)
-            .header("Accept", "application/vnd.github+json")
-            .header("X-GitHub-Api-Version", "2022-11-28")
+            .user_request(trimmed)
             .send()
             .await
-            .map_err(|_| "GitHub could not be reached.".to_string())?;
-        if response.status().as_u16() == 401 {
-            return Err("GitHub refused this token.".into());
+            .map_err(|_| format!("{service} could not be reached."))?;
+        if matches!(response.status().as_u16(), 401 | 403) {
+            return Err(format!("{service} refused this token."));
         }
         if !response.status().is_success() {
             return Err(format!(
-                "GitHub answered with the status {}.",
+                "{service} answered with the status {}.",
                 response.status().as_u16()
             ));
         }
-        let user: Value = response
-            .json()
-            .await
-            .map_err(|_| "GitHub’s answer was not understood.".to_string())?;
-        let login = user["login"]
-            .as_str()
-            .ok_or("GitHub’s answer was not understood.")?;
+        let not_understood = || format!("{service}’s answer was not understood.");
+        let user: Value = response.json().await.map_err(|_| not_understood())?;
+        let (login, name) = self.account_of(&user).ok_or_else(not_understood)?;
         let encrypted = self.secrets.set(trimmed).is_ok();
         write_json(
             &self.location.file("github-auth.json"),
             &json!({
                 "login": login,
-                "name": user["name"].as_str().unwrap_or(""),
+                "name": name,
                 "encrypted": encrypted,
                 "token": if encrypted { IN_KEYRING } else { trimmed },
             }),
@@ -250,10 +278,18 @@ pub mod tests {
         }
     }
 
-    fn store(base: &str, secrets: Arc<MemorySecrets>) -> (tempfile::TempDir, GithubAuthStore) {
+    fn store(base: &str, secrets: Arc<MemorySecrets>) -> (tempfile::TempDir, GitAuthStore) {
+        store_of(GitService::Github, base, secrets)
+    }
+
+    fn store_of(
+        service: GitService,
+        base: &str,
+        secrets: Arc<MemorySecrets>,
+    ) -> (tempfile::TempDir, GitAuthStore) {
         let dir = tempfile::tempdir().unwrap();
         let location = ConfigLocation::new("/h", dir.path().to_path_buf());
-        (dir, GithubAuthStore::with_api_url(location, secrets, base))
+        (dir, GitAuthStore::new(location, secrets, service, base))
     }
 
     #[test]
@@ -270,7 +306,7 @@ pub mod tests {
         let state = block_on(store.login(" ghp_abc-1 ")).unwrap();
         assert_eq!(
             state,
-            GithubLoginState {
+            GitLoginState {
                 logged_in: true,
                 login: "me".into(),
                 name: "Me".into(),
@@ -285,7 +321,7 @@ pub mod tests {
         let file = std::fs::read_to_string(dir.path().join("github-auth.json")).unwrap();
         assert!(!file.contains("ghp_abc-1"));
         store.logout().unwrap();
-        assert_eq!(store.state(), GithubLoginState::logged_out());
+        assert_eq!(store.state(), GitLoginState::logged_out());
         assert_eq!(store.token(), None);
         assert_eq!(secrets.get(), None);
     }
@@ -352,7 +388,7 @@ pub mod tests {
             block_on(unreachable.login("tok")).unwrap_err(),
             "GitHub could not be reached."
         );
-        assert_eq!(store.state(), GithubLoginState::logged_out());
+        assert_eq!(store.state(), GitLoginState::logged_out());
     }
 
     #[test]
@@ -364,7 +400,7 @@ pub mod tests {
             0o600,
         )
         .unwrap();
-        assert_eq!(store.state(), GithubLoginState::logged_out());
+        assert_eq!(store.state(), GitLoginState::logged_out());
         write_json(
             &store.location.file("github-auth.json"),
             &json!({"login": "me", "name": "", "encrypted": false, "token": "plain"}),
@@ -373,5 +409,39 @@ pub mod tests {
         .unwrap();
         assert_eq!(store.token().as_deref(), Some("plain"));
         assert!(store.state().logged_in);
+    }
+
+    #[test]
+    fn logs_in_to_gitlab_and_gitea_the_way_each_expects() {
+        let (base, received) = serve(|_| {
+            (
+                200,
+                vec![],
+                json!({"username": "gl", "login": "gt", "name": "N", "full_name": "Full"})
+                    .to_string(),
+            )
+        });
+        let (_dir, gitlab) = store_of(
+            GitService::Gitlab,
+            &base,
+            Arc::new(MemorySecrets::default()),
+        );
+        let state = block_on(gitlab.login("glpat-abc")).unwrap();
+        assert_eq!((state.login.as_str(), state.name.as_str()), ("gl", "N"));
+        assert_eq!(
+            received.lock().unwrap()[0].header("private-token"),
+            Some("glpat-abc")
+        );
+        let (_dir, gitea) = store_of(GitService::Gitea, &base, Arc::new(MemorySecrets::default()));
+        let state = block_on(gitea.login("abc123")).unwrap();
+        assert_eq!((state.login.as_str(), state.name.as_str()), ("gt", "Full"));
+        assert_eq!(
+            received.lock().unwrap()[1].header("authorization"),
+            Some("token abc123")
+        );
+        assert_eq!(
+            block_on(gitea.login("a b")).unwrap_err(),
+            "This does not look like a Gitea token."
+        );
     }
 }

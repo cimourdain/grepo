@@ -15,7 +15,7 @@ function installApi(): void {
       expandedLocalReposPaths: ['/a'],
       colorTheme: 'catppuccin-mocha'
     },
-    getGithubLogin: { loggedIn: false },
+    listGitProfiles: [],
     getRepoRules: { namingRules: [], branchRules: [], tagRules: [], tagStyles: {} },
     getRepoViews: {
       views: [{ id: 'd', name: 'D', fontSize: 16, minItemWidth: 300 }],
@@ -39,8 +39,8 @@ describe('SettingsPage', () => {
     await router.push('/settings')
     const wrapper = mount(SettingsPage, { global: { plugins: [router] } })
     await flushPromises()
-    // Only the Git section has tabs: one, Github.
-    expect(wrapper.findAll('.page-tab').map((tab) => tab.text())).toEqual(['Github'])
+    // The Git section has one tab per profile, none yet.
+    expect(wrapper.findAll('.page-tab')).toHaveLength(0)
     expect(wrapper.find('h2').text()).toBe('General')
     const visible = (): string[] =>
       wrapper
