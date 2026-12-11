@@ -71,6 +71,10 @@ describe('CI', () => {
     }
   })
 
+  it('builds the docs through the root task, the only one that takes BUILD_FLAVOR', () => {
+    for (const { name, text } of workflows) expect(text, name).not.toMatch(/task docs:build/)
+  })
+
   it('asks for a release wherever it builds the app or the docs', () => {
     for (const { name, text } of workflows) {
       const builds = text.match(/run: task (?:docs:)?(?:run-)?build.*/g) ?? []
