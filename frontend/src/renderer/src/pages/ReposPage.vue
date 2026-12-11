@@ -11,7 +11,7 @@
     `org/name`, names) are the results (`findReferencedRepositories`); the "Select All" link
     ("Unselect all" once any repository is selected) selecting or unselecting every repository the
     search shows, followed, only while something is selected, by the selected count; the action menu ("Open in Github", "Open in
-    Circleci", "Open in VSCode", "Open in All") and the Run button running it on the selection;
+    Circleci", "Open in VS Code", a custom tool, "Open in All") and the Run button running it on the selection;
   - right (right aligned): the Filter icon (funnel), a popover with Org and Tags sections, each
     org and tag a tri-state checkbox (shown, hidden, not set), and a Pull requests section with a
     minimum and a maximum pull request count (both optional, inclusive);
@@ -85,8 +85,8 @@
           <label>
             <span class="visually-hidden">Action on the selected repositories</span>
             <select v-model="bulkAction" class="repos-action-select" aria-label="Action">
-              <option v-for="action in repositoryActions" :key="action" :value="action">
-                Open in {{ repositoryActionLabels[action] }}
+              <option v-for="action in bulkActions" :key="action" :value="action">
+                Open in {{ actionLabel(action, tools) }}
               </option>
             </select>
           </label>
@@ -399,10 +399,12 @@ import type { IpcApi } from '../../../shared/ipc-contract'
 import { searchRepositories, type SearchMode } from '../../../shared/lazy-search'
 import type { Repository, RepositoryInventory } from '../../../shared/repository'
 import {
-  repositoryActionLabels,
-  repositoryActions,
+  actionLabel,
+  ALL_ACTION,
+  pageActions,
   type RepositoryActionChoice
 } from '../../../shared/repository-actions'
+import { enabledToolActions, loadTools, tools } from '../tools/tools-client'
 import {
   PRESET_NAME_MAX_LENGTH,
   presetRoute,
@@ -466,6 +468,12 @@ const searchMode = ref<SearchMode>('regex')
 const otherSearch = ref('')
 const selection = ref(new Set<string>())
 const bulkAction = ref<RepositoryActionChoice>('github')
+/** What the action menu offers: the pages, the enabled tools, then everything. */
+const bulkActions = computed(() => [
+  ...pageActions,
+  ...enabledToolActions.value.map((tool) => tool.action),
+  ALL_ACTION
+])
 const running = ref(false)
 const message = ref('')
 const messageIsError = ref(false)
@@ -715,6 +723,7 @@ onMounted(async () => {
   await Promise.all([
     loadRepositories(),
     loadPresets(),
+    loadTools(),
     loadViews(),
     loadTagStyles(),
     loadBasePaths(),
@@ -756,6 +765,7 @@ watch(visible, (repositories) => {
 // A "Refresh" made in Settings is read again when the page comes back.
 const refreshOnFocus = (): void => {
   void loadRepositories()
+  void loadTools()
   void loadViews()
   void loadTagStyles()
   void loadBasePaths()
@@ -799,15 +809,15 @@ async function run(
       action,
       repositories.map((repository) => repository.path)
     )
-    const summary = summarizeOutcomes(outcomes)
+    const summary = summarizeOutcomes(outcomes, tools.value)
     problems.value = summary.problems
     messageIsError.value = summary.done === 0 && summary.problems.length > 0
-    message.value = `${repositoryActionLabels[action]}: ${summary.done} done${
+    message.value = `${actionLabel(action, tools.value)}: ${summary.done} done${
       summary.problems.length > 0 ? `, ${summary.problems.length} not done` : ''
     }.`
   } catch {
     messageIsError.value = true
-    message.value = `${repositoryActionLabels[action]} failed.`
+    message.value = `${actionLabel(action, tools.value)} failed.`
   } finally {
     running.value = false
   }

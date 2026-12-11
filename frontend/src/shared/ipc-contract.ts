@@ -23,6 +23,7 @@ import type { RepositoryActionChoice, RepositoryActionOutcome } from './reposito
 import type { PresetFilter, RepositoryPreset } from './repository-presets'
 import type { ExchangeSummary } from './settings-exchange'
 import type { RepoViews } from './repo-views'
+import type { ToolsConfig } from './tools'
 import type { RepoRules } from './repo-rules'
 import type { RepositoryInventory } from './repository'
 import type { ThemeDefinition } from './themes/theme-definition'
@@ -38,6 +39,8 @@ export const IpcChannel = {
   GetRepositories: 'get_repositories',
   RefreshRepositories: 'refresh_repositories',
   RunRepositoryAction: 'run_repository_action',
+  GetTools: 'get_tools',
+  SaveTools: 'save_tools',
   ListPresets: 'list_presets',
   SavePreset: 'save_preset',
   UpdatePreset: 'update_preset',
@@ -171,6 +174,9 @@ export interface IpcApi {
   /** Saves the rules; the repositories then read with the new names and tags. */
   saveRepoRules: (rules: RepoRules) => Promise<Outcome>
   /** Reads the views of Settings → Repos → Views. */
+  /** The tools of Settings → Tools. */
+  getTools: () => Promise<ToolsConfig>
+  saveTools: (tools: ToolsConfig) => Promise<Outcome>
   getRepoViews: () => Promise<RepoViews>
   saveRepoViews: (views: RepoViews) => Promise<Outcome>
   /** Opens a file dialog to choose an image; `null` when cancelled. */

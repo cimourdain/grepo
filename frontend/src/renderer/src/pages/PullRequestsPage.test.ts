@@ -10,7 +10,8 @@ const api = {
   getRepoRules: vi.fn(),
   getSavedPullRequests: vi.fn(),
   searchPullRequests: vi.fn(),
-  runRepositoryAction: vi.fn()
+  runRepositoryAction: vi.fn(),
+  getTools: vi.fn()
 }
 
 const pullRequest = (name: string, number: number): Record<string, unknown> => ({
@@ -104,14 +105,33 @@ describe('PullRequestsPage', () => {
     const wrapper = mount(PullRequestsPage)
     await flushPromises()
     const items = wrapper.findAll('.pull-request')
-    expect(items[0]!.findAll('button').map((b) => b.text())).toEqual(['Circleci', 'VSCode'])
-    expect(items[1]!.findAll('button').map((b) => b.text())).toEqual(['VSCode'])
+    const labels = (index: number): Array<string | undefined> =>
+      items[index]!.findAll('button').map((b) => b.attributes('aria-label'))
+    expect(labels(0)).toEqual(['Circleci', 'VS Code'])
+    expect(labels(1)).toEqual(['VS Code'])
+    expect(items[0]!.findAll('button svg')).toHaveLength(2)
     expect(items[2]!.findAll('button')).toHaveLength(0)
 
     await items[0]!.findAll('button')[1]!.trigger('click')
     await flushPromises()
     expect(api.runRepositoryAction).toHaveBeenCalledWith('vscode', ['/w/api'])
-    expect(wrapper.text()).toContain('VSCode done.')
+    expect(wrapper.text()).toContain('VS Code done.')
+  })
+
+  it('offers a button per enabled tool, VS Code disabled or not', async () => {
+    api.getTools.mockResolvedValue({
+      vscode: { enabled: false, workspaceMode: 'multiple' },
+      custom: [{ id: 'z', name: 'Zed', icon: '', command: 'zed {path}' }]
+    })
+    const wrapper = mount(PullRequestsPage)
+    await flushPromises()
+    const buttons = wrapper.findAll('.pull-request')[1]!.findAll('button')
+    expect(buttons.map((b) => b.attributes('aria-label'))).toEqual(['Zed'])
+    await buttons[0]!.trigger('click')
+    await flushPromises()
+    expect(api.runRepositoryAction).toHaveBeenCalledWith('tool:z', ['/w/web'])
+    expect(wrapper.text()).toContain('Zed done.')
+    api.getTools.mockResolvedValue(undefined)
   })
 
   it('searches the query typed, and says why a search failed', async () => {

@@ -6,14 +6,7 @@ What may come next in Grepo. The items are ideas, not commitments, and aren't in
 
 Show, in the repositories view, the **GitHub Actions status and alerts** (running, passed, failed) of the open pull requests you own, next to the pull requests list a card already offers.
 
-## 2. Other code editors
-
-Grepo opens repositories in VS Code only. Support other editors:
-
-- a **Settings** section to manage the commands used to open a repository in a code editor;
-- an **Open in Editor** button for each configured editor, on the cards and in the action menu.
-
-## 3. Other remote providers
+## 2. Other remote providers
 
 Grepo knows GitHub and CircleCI only. Support other providers, each with a Settings section and buttons that open the repository's URL:
 

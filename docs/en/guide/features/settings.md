@@ -1,6 +1,6 @@
 # Settings
 
-The sections of the **Settings** page. **Settings** in the sidebar is not a page: click it to unfold or fold its submenu (folded by default), whose entries open the sections: **General**, **Github**, **Rules**, **View**, **Theme** and **Import/Export**. The submenu unfolds by itself when a link opens a Settings section.
+The sections of the **Settings** page. **Settings** in the sidebar is not a page: click it to unfold or fold its submenu (folded by default), whose entries open the sections: **General**, **Git**, **Tools**, **Rules**, **View**, **Theme** and **Import/Export**. The submenu unfolds by itself when a link opens a Settings section.
 
 ## General
 
@@ -12,9 +12,9 @@ The sections of the **Settings** page. **Settings** in the sidebar is not a page
 
 ![Settings → General](../images/settings-general.png)
 
-## GitHub
+## Git
 
-**Settings → Github** logs in with a personal access token (the `repo` scope gives access to private repositories). Once logged in, it shows, in this order, the sections below. Logging out forgets the token and what was saved from GitHub.
+The **Settings → Git** section has one tab, **Github**, which logs in with a personal access token (the `repo` scope gives access to private repositories). Once logged in, it shows, in this order, the sections below. Logging out forgets the token and what was saved from GitHub.
 
 ### Organizations and teams
 
@@ -22,7 +22,7 @@ The organizations you belong to, each with your teams in it, as nested checkboxe
 
 ### Pull request
 
-**Settings → Github → Pull Request** sets the **background fetch** of the pull requests the Repos page shows (their count tag and their links):
+**Settings → Git → Github → Pull Request** sets the **background fetch** of the pull requests the Repos page shows (their count tag and their links):
 
 - **Background fetch query**: the GitHub search the fetch runs, `AND`, `OR` and parentheses included. It starts as the default query of the Pull Requests page. Saved by itself once valid.
 - **Auto Refresh frequency** (minutes, 1 to 1440): how often the fetch runs by itself. Empty (the default): never; the pull requests are then only fetched with the button below. When set, the fetch also runs when Grepo starts and when you log in.
@@ -41,9 +41,35 @@ Each fetch replaces the previous result, saved locally (`github-pull-requests.js
 
 The result of the last inspection is **saved locally** (`github-repositories.json`) and shown again when you open the section, brought up to date with the local repositories; click **Inspect repositories** to ask GitHub again. Logging out forgets it.
 
-![Settings → Github: the organizations and teams, then the repositories found, cloned or missing](../images/settings-github.png)
+![Settings → Git → Github: the organizations and teams, then the repositories found, cloned or missing](../images/settings-github.png)
 
 ![The repositories inspection: cloned and missing repositories, with their folder field and Clone button](../images/settings-github-repositories.png)
+
+## Tools
+
+**Settings → Tools** manages the tools the buttons of the Repos and the Pull Requests pages open a repository with. Each enabled tool has a button on every repository (and on the pull requests of a local repository), and an entry in the Repos page's action menu; the **All** action runs every enabled tool. The changes are saved by themselves, and the pages follow.
+
+### Supported tools
+
+**VS Code** is the only supported tool for now:
+
+- **Enabled**: on by default; when disabled, its button and its menu entry are gone.
+- **Open multiple repositories in a workspace**: how the repositories are opened, with the `code` command (which must be in the `PATH`):
+  - **Never**: each repository opens in a window of its own, with one command per repository.
+  - **Only Multiple** (default): a repository (the button of a card or of a pull request) opens in a plain window, without a workspace; several selected repositories open together in one window, through a temporary workspace file.
+  - **Always**: repositories open in a workspace, even a single one.
+
+### Custom
+
+Define your own tools. The form has:
+
+- **Name**: shown when you hover its button and in the action menu; every tool has its own name.
+- **Icon** (optional): an image address (`https://…`) or a local file (**Choose…** opens a file dialog); a terminal icon is shown without one, or when the image can't be read.
+- **Command**: run through the shell (`sh -c`, or `cmd /C` on Windows) in the repository's folder, once per repository when several are selected. It can use the placeholders `{path}` (the repository's local path), `{name}` (its name) and `{org}` (its GitHub organization, empty without a remote). Each is replaced by its value, already quoted for the shell: don't put quotes around it. For example `zed {path}`, or `my-script {org} {name}`.
+
+The list below the form shows the tools; each can be **edited** (the form is filled with it) or **deleted**.
+
+A command that can't start, or a tool deleted meanwhile, is reported under the buttons like any other failed action.
 
 ## Repos rules
 

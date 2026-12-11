@@ -7,7 +7,7 @@ The Rust half of [Grepo](../README.md): a [Tauri 2](https://v2.tauri.app/) app t
 - Find the local git repositories of a workspace and read their remote and branch, without running `git`.
 - Store the user's configuration as JSON files (settings, naming rules, views, presets, custom themes) and export or import it.
 - Talk to GitHub with a personal access token kept in the system keyring: organizations, teams, repositories, CODEOWNERS and the pull requests, refreshed in the background with a notification on new ones.
-- Run the Repos page actions (GitHub, CircleCI, VS Code, all) on repositories, and `git clone` over SSH.
+- Run the Repos page actions (GitHub, CircleCI, VS Code, the custom tools, all) on repositories, and `git clone` over SSH.
 - Check GitHub for a newer release of Grepo.
 - Apply the page's regular expressions with JavaScript's semantics, so the Rust and the page agree.
 
@@ -35,6 +35,7 @@ The modules of `src/`:
 | `commands.rs`                                       | One `#[tauri::command]` per method of `window.api`: validates the page's input, calls a module.              |
 | `config.rs`, `json_file.rs`                         | Where the configuration folder is, the settings, and atomic JSON files.                                      |
 | `repositories.rs`, `rules.rs`, `jsre.rs`            | The repositories scan and inspection, the naming, branch and tag rules, JavaScript-like regular expressions. |
+| `tools.rs`                                          | The tools (VS Code's settings, the custom tools) of `tools.json`, with their checks.                         |
 | `views.rs`, `presets.rs`, `themes.rs`               | The views, the presets and the custom themes, with their checks.                                             |
 | `images.rs`                                         | The rules' images as data URLs, local or downloaded once and shrunk.                                         |
 | `github_api.rs`, `github_auth.rs`, `github_data.rs` | The GitHub REST and GraphQL calls, the token login and keyring, and the stores of the GitHub tab.            |
