@@ -6,4 +6,4 @@ The **About** entry, after Settings in the sidebar, shows the application's name
 
 **Update and restart** is only there when Grepo can replace itself: a release build, and, on Linux, one run from the **AppImage** (the other packages, a local or a development build are updated by hand: download the new version from the release page, see the [install guide](../install.md)). On macOS the app isn't notarized, so the first start after an update may ask for the usual confirmation.
 
-![The About page](../images/about.png)
+![The About page: a newer release is known, with the update button and the release link](../images/about.png)
