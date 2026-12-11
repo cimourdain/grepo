@@ -1,5 +1,49 @@
 # Changelog
 
+## [1.0.0](https://github.com/cimourdain/grepo/compare/grepo-v0.5.0...grepo-v1.0.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* the app no longer updates itself (Tauri's updater needs a signing key); it only reports new releases. A GitHub token saved by the Electron version can't be read: log in again.
+
+### :rocket: Features
+
+* git profiles (GitHub, GitLab, Gitea) in Settings → Git, and per-profile pull requests ([e636823](https://github.com/cimourdain/grepo/commit/e636823f5984bc886321d70bed603260600f1750))
+* label the VS Code workspace selector of the tools settings ([7179ae4](https://github.com/cimourdain/grepo/commit/7179ae40e35d22e3e49a02442853e69ccf8b90f9))
+* manage the tools of the repositories in Settings → Tools ([4ff51dd](https://github.com/cimourdain/grepo/commit/4ff51dda0416c462a7fa0808a7c54e7ac4296b9d))
+* open a repository on its git provider (GitHub, GitLab, Gitea…) ([3734ab3](https://github.com/cimourdain/grepo/commit/3734ab303cb29ed13803e2844fba5f4df98ee432))
+* replace Electron with Tauri ([e7e2fa2](https://github.com/cimourdain/grepo/commit/e7e2fa200edd86df1cdf1586148a2ba12d9ba508))
+* restore the in-app update with Tauri's signed updater ([da959e8](https://github.com/cimourdain/grepo/commit/da959e8e217e8e8c6bc20b0b2530986990d708f8))
+* shrink and keep the custom tools' icons ([07f3a51](https://github.com/cimourdain/grepo/commit/07f3a5157e994601b70995ff97c4dc75c99dd368))
+* turn the Settings tabs into a foldable submenu of the sidebar ([7e93777](https://github.com/cimourdain/grepo/commit/7e93777c943cb0e7e906acb8ff9f35b8a530a5dd))
+
+
+### :bug: Bug Fixes
+
+* move the window from the title bar the page draws ([e33d5b7](https://github.com/cimourdain/grepo/commit/e33d5b70dd631e3cd1d16c3510553c48fed1432a))
+* send a User-Agent when downloading images ([2caf61b](https://github.com/cimourdain/grepo/commit/2caf61bfa34401c3784e9b7241cd5719b2791b50))
+
+
+### :recycle: Refactoring
+
+* split the repository into frontend, backend and docs, run by Task ([90aedad](https://github.com/cimourdain/grepo/commit/90aedad12980fdd02bfdc3a9937bce8649fb21ae))
+
+
+### :memo: Documentation
+
+* add the icon, the tool badges and a TLDR to the README ([04c5be4](https://github.com/cimourdain/grepo/commit/04c5be4d8e47c3e26b596ee4ad0c926adef76b0a))
+* describe the path filter and the apt cache of the CI ([ec63bef](https://github.com/cimourdain/grepo/commit/ec63bef308fabf5dabb8ac0276211b399e0631ee))
+* show the update button on the About screenshot ([add4d48](https://github.com/cimourdain/grepo/commit/add4d481124d6f8743921de1663d453ab2658fb2))
+* update the screenshots, pages and roadmap for the submenu, tools and git profiles ([271b1be](https://github.com/cimourdain/grepo/commit/271b1be65162283c293cc2f62bf03bead39678f7))
+
+
+### :construction_worker: CI
+
+* build only the executable on Linux pull requests and build on main only for releases ([b940a83](https://github.com/cimourdain/grepo/commit/b940a83e282f5d54f17a7b156505ed542598e9e5))
+* speed up the checks and build the packages on pull requests ([f0e647d](https://github.com/cimourdain/grepo/commit/f0e647d7c07f5bdc495715d29f608df6d7e13c09))
+* warm the caches of main with a weekly run ([dc2f4e1](https://github.com/cimourdain/grepo/commit/dc2f4e18a902a9b8311b43331265f82ab78712e4))
+
 ## [0.5.0](https://github.com/cimourdain/grepo/compare/grepo-v0.4.0...grepo-v0.5.0) (2026-12-04)
 
 
