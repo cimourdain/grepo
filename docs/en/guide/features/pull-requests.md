@@ -11,7 +11,9 @@ On the page of a **GitHub** profile, a search query is available: it searches Gi
 is:pr (review-requested:@me OR author:@me) state:open archived:false sort:updated-desc -draft:true status:success -review:approved
 ```
 
-![The Pull Requests page: the query, then each pull request with its author, status, repository, tags and buttons](../images/pull-requests.png)
+![The Git → Pull Requests page: the pull requests of every profile, with filters, sort, and each one's profile, author, status, repository, tags and tool buttons](../images/pull-requests.png)
+
+![The page of a GitHub profile: the search query above the filters](../images/pull-requests-github.png)
 
 These pages **open on the saved result of the background fetch** (see [Pull Request settings](./settings.md#pull-request)), with its query in the field; nothing is asked to GitHub until you click **Search**, which runs the query typed and shows its result without saving it.
 
