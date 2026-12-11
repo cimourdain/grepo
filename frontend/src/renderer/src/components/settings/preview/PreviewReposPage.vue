@@ -23,8 +23,9 @@
           <span class="badge">draft</span>
         </div>
         <div class="row">
-          <span class="button">Github</span>
-          <span class="button button--on">VSCode</span>
+          <span class="button"><span class="icon"></span></span>
+          <span class="button"><span class="icon icon--ring"></span></span>
+          <span class="button button--on"><span class="icon icon--tool"></span></span>
           <span class="button button--all">All</span>
         </div>
       </div>
@@ -91,6 +92,24 @@
 .button--on {
   background: var(--color-surface-active);
   color: var(--color-text);
+}
+
+.icon {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.icon--ring {
+  border: 2px solid currentColor;
+  background: none;
+  box-sizing: border-box;
+}
+
+.icon--tool {
+  border-radius: 2px;
 }
 
 .button--primary {

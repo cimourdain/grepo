@@ -41,6 +41,7 @@ const api = {
   getGithubLogin: vi.fn(),
   listPresets: vi.fn(),
   runRepositoryAction: vi.fn(),
+  getTools: vi.fn(),
   savePreset: vi.fn(),
   updatePreset: vi.fn(),
   deletePreset: vi.fn()
@@ -126,12 +127,13 @@ describe('ReposPage', () => {
     expect(cards[1]!.find('.repository-card-org').text()).toBe('example')
     expect(cards[1]!.find('.repository-card-name').text()).toBe('shop-web')
     expect(cards[1]!.find('.repository-card-path').text()).toBe('shop-web')
-    expect(cards[0]!.findAll('.repository-card-actions button').map((b) => b.text())).toEqual([
-      'Github',
-      'Circleci',
-      'VSCode',
-      'All'
-    ])
+    expect(
+      cards[0]!
+        .findAll('.repository-card-actions button')
+        .map((b) => b.attributes('aria-label') ?? b.text())
+    ).toEqual(['Github', 'Circleci', 'VS Code', 'All'])
+    // Github, Circleci and VS Code are icons.
+    expect(cards[0]!.findAll('.repository-card-action--icon svg')).toHaveLength(3)
   })
 
   it('switches to the lazy search of a text, each mode keeping its own text', async () => {
@@ -674,9 +676,38 @@ describe('ReposPage', () => {
     expect(wrapper.findAll('.repos-action-select option').map((option) => option.text())).toEqual([
       'Open in Github',
       'Open in Circleci',
-      'Open in VSCode',
+      'Open in VS Code',
       'Open in All'
     ])
+  })
+
+  it('offers a button and an action per enabled tool, and none for a disabled VS Code', async () => {
+    api.getTools.mockResolvedValue({
+      vscode: { enabled: false, workspaceMode: 'multiple' },
+      custom: [{ id: 'z', name: 'Zed', icon: '', command: 'zed {path}' }]
+    })
+    const { wrapper } = await mountPage()
+    const card = wrapper.findAll('.repository-card')[0]!
+    expect(
+      card
+        .findAll('.repository-card-actions button')
+        .map((b) => b.attributes('aria-label') ?? b.text())
+    ).toEqual(['Github', 'Circleci', 'Zed', 'All'])
+    await card.find('button[aria-label="Zed"]').trigger('click')
+    expect(api.runRepositoryAction).toHaveBeenCalledWith('tool:z', [expect.any(String)])
+
+    await wrapper.find('.repository-card-select').setValue(true)
+    expect(
+      wrapper
+        .findAll('.repos-action-select option')
+        .map((o) => [(o.element as HTMLOptionElement).value, o.text()])
+    ).toEqual([
+      ['github', 'Open in Github'],
+      ['circleci', 'Open in Circleci'],
+      ['tool:z', 'Open in Zed'],
+      ['all', 'Open in All']
+    ])
+    api.getTools.mockResolvedValue(undefined)
   })
 
   it('sends only structured-cloneable data to the app, as IPC requires', async () => {
@@ -720,9 +751,11 @@ describe('ReposPage', () => {
     expect(wrapper.findAll('.repository-card-action--pull-requests')).toHaveLength(3)
     // It comes after the All button.
     const labels = [...wrapper.find('.repository-card-actions').element.children].map((b) =>
-      b.className.includes('pull-requests') ? 'PR' : b.textContent?.trim()
+      b.className.includes('pull-requests')
+        ? 'PR'
+        : (b.getAttribute('aria-label') ?? b.textContent?.trim())
     )
-    expect(labels).toEqual(['Github', 'Circleci', 'VSCode', 'All', 'PR'])
+    expect(labels).toEqual(['Github', 'Circleci', 'VS Code', 'All', 'PR'])
   })
 
   it('keeps the Repos page filters when a preset is visited, and gives them back on return', async () => {

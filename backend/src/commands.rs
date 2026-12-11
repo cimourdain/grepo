@@ -31,6 +31,7 @@ use crate::repositories::{
 };
 use crate::rules::RulesStore;
 use crate::themes::CustomThemesStore;
+use crate::tools::ToolsStore;
 use crate::updates::AppUpdates;
 use crate::views::ViewsStore;
 use chrono::{Local, SecondsFormat, Utc};
@@ -52,6 +53,7 @@ pub struct AppState {
     pub repositories: RepositoryStore,
     pub rules: RulesStore,
     pub views: ViewsStore,
+    pub tools: ToolsStore,
     pub themes: CustomThemesStore,
     pub presets: PresetStore,
     pub images: Arc<ImageLoader>,
@@ -299,13 +301,40 @@ impl ActionEnvironment for DesktopActions {
         open_in_vscode(file)
     }
 
+    fn open_folder(&self, folder: &Path) -> Result<(), String> {
+        open_in_vscode(folder)
+    }
+
+    fn run_command(&self, command: &str, directory: &Path) -> Result<(), String> {
+        run_shell_command(command, directory)
+    }
+
     fn workspace_directory(&self) -> PathBuf {
         std::env::temp_dir().join("grepo").join("workspaces")
     }
 }
 
-/// Opens a workspace file in VS Code, through its `code` command.
-fn open_in_vscode(file: &Path) -> Result<(), String> {
+/// Starts a command without waiting for it: detached from the app's input and output, and reaped
+/// in the background so that it doesn't stay a zombie.
+fn spawn_detached(mut command: std::process::Command) -> std::io::Result<()> {
+    command
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+    let mut child = command.spawn()?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
+
+/// Opens a workspace file or a folder in VS Code, through its `code` command.
+fn open_in_vscode(target: &Path) -> Result<(), String> {
     #[cfg(windows)]
     let mut command = {
         use std::os::windows::process::CommandExt;
@@ -315,29 +344,33 @@ fn open_in_vscode(file: &Path) -> Result<(), String> {
     };
     #[cfg(not(windows))]
     let mut command = std::process::Command::new("code");
-    command
-        .arg(file)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null());
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        command.process_group(0);
-    }
-    match command.spawn() {
-        Ok(mut child) => {
-            // Reaped in the background, so that it doesn't stay a zombie.
-            std::thread::spawn(move || {
-                let _ = child.wait();
-            });
-            Ok(())
-        }
+    command.arg(target);
+    match spawn_detached(command) {
+        Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             Err("The `code` command was not found: install VS Code or add it to the PATH.".into())
         }
         Err(error) => Err(error.to_string()),
     }
+}
+
+/// Runs the command of a custom tool through the system's shell, in a folder.
+fn run_shell_command(line: &str, directory: &Path) -> Result<(), String> {
+    #[cfg(windows)]
+    let mut command = {
+        use std::os::windows::process::CommandExt;
+        let mut command = std::process::Command::new("cmd");
+        command.arg("/C").raw_arg(line).creation_flags(0x0800_0000);
+        command
+    };
+    #[cfg(not(windows))]
+    let mut command = {
+        let mut command = std::process::Command::new("sh");
+        command.arg("-c").arg(line);
+        command
+    };
+    command.current_dir(directory);
+    spawn_detached(command).map_err(|error| format!("The command couldn't be started: {error}"))
 }
 
 #[tauri::command]
@@ -357,7 +390,13 @@ pub fn run_repository_action(
         .iter()
         .filter(|r| wanted.contains(&r.path.as_str()))
         .collect();
-    to_json(&run_action_on(choice, &known, &DesktopActions { app }))
+    let tools = state.tools.read();
+    to_json(&run_action_on(
+        &choice,
+        &known,
+        &tools,
+        &DesktopActions { app },
+    ))
 }
 
 // --- Presets, rules, views ---
@@ -404,6 +443,16 @@ pub fn get_repo_rules(state: State<'_, AppState>) -> Value {
 #[tauri::command]
 pub fn save_repo_rules(state: State<'_, AppState>, rules: Value) -> Value {
     outcome(state.rules.write(&rules))
+}
+
+#[tauri::command]
+pub fn get_tools(state: State<'_, AppState>) -> Value {
+    to_json(&state.tools.read())
+}
+
+#[tauri::command]
+pub fn save_tools(state: State<'_, AppState>, tools: Value) -> Value {
+    outcome(state.tools.write(&tools))
 }
 
 #[tauri::command]

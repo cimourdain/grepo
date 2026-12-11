@@ -54,6 +54,8 @@ export function createTauriApi(): IpcApi {
     movePreset: (name, offset) => invoke(IpcChannel.MovePreset, { name, offset }),
     getRepoRules: () => invoke(IpcChannel.GetRepoRules),
     saveRepoRules: (rules) => invoke(IpcChannel.SaveRepoRules, { rules }),
+    getTools: () => invoke(IpcChannel.GetTools),
+    saveTools: (tools) => invoke(IpcChannel.SaveTools, { tools }),
     getRepoViews: () => invoke(IpcChannel.GetRepoViews),
     saveRepoViews: (views) => invoke(IpcChannel.SaveRepoViews, { views }),
     pickImage: () => invoke(IpcChannel.PickImage),

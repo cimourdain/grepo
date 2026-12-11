@@ -5,10 +5,8 @@
  * summarizeOutcomes([{ action: 'circleci', repository: 'api', status: 'skipped', message: 'No .circleci folder.' }])
  * // { done: 0, problems: ['Circleci · api: No .circleci folder.'] }
  */
-import {
-  repositoryActionLabels,
-  type RepositoryActionOutcome
-} from '../../../shared/repository-actions'
+import { actionLabel, type RepositoryActionOutcome } from '../../../shared/repository-actions'
+import type { ToolsConfig } from '../../../shared/tools'
 
 /** What the page says of an action's outcomes. */
 export interface OutcomeSummary {
@@ -22,15 +20,19 @@ export interface OutcomeSummary {
  * Summarizes outcomes.
  *
  * @param outcomes - what the action reported.
+ * @param tools - the tools, to name a custom one.
  */
-export function summarizeOutcomes(outcomes: readonly RepositoryActionOutcome[]): OutcomeSummary {
+export function summarizeOutcomes(
+  outcomes: readonly RepositoryActionOutcome[],
+  tools?: ToolsConfig
+): OutcomeSummary {
   return {
     done: outcomes.filter((outcome) => outcome.status === 'done').length,
     problems: outcomes
       .filter((outcome) => outcome.status !== 'done')
       .map(
         (outcome) =>
-          `${repositoryActionLabels[outcome.action]} · ${outcome.repository}: ${outcome.message}`
+          `${actionLabel(outcome.action, tools)} · ${outcome.repository}: ${outcome.message}`
       )
   }
 }

@@ -1,25 +1,40 @@
 /**
- * The actions the Repos page runs on repositories, and what each reported.
+ * The actions the Repos and Pull Requests pages run on repositories, and what each reported.
+ * An action is `github`, `circleci`, `vscode`, `all` (those two and every enabled tool) or
+ * `tool:<id>` (a custom tool of Settings → Tools).
  *
  * @example
- * actionsOf('all') // ['github', 'circleci', 'vscode']
+ * actionLabel('tool:abc', tools) // the custom tool's name
  */
+import type { ToolsConfig } from './tools'
 
-/** An action button. */
-export const repositoryActions = ['github', 'circleci', 'vscode', 'all'] as const
+/** The page buttons that open a page of the repository. */
+export const pageActions = ['github', 'circleci'] as const
 
-/** What the buttons and the menu offer. */
-export type RepositoryActionChoice = (typeof repositoryActions)[number]
+/** The action running every button. */
+export const ALL_ACTION = 'all'
 
-/** An action actually run, `all` being the three together. */
-export type SingleRepositoryAction = Exclude<RepositoryActionChoice, 'all'>
+/** An action: `github`, `circleci`, `vscode`, `all` or `tool:<id>`. */
+export type RepositoryActionChoice = string
 
-/** The labels of the actions. */
-export const repositoryActionLabels: Readonly<Record<RepositoryActionChoice, string>> = {
+const fixedLabels: Readonly<Record<string, string>> = {
   github: 'Github',
   circleci: 'Circleci',
-  vscode: 'VSCode',
+  vscode: 'VS Code',
   all: 'All'
+}
+
+/**
+ * Names an action.
+ *
+ * @param action - the action.
+ * @param tools - the tools, to name a custom one.
+ */
+export function actionLabel(action: string, tools?: ToolsConfig): string {
+  const fixed = fixedLabels[action]
+  if (fixed) return fixed
+  const id = action.startsWith('tool:') ? action.slice('tool:'.length) : ''
+  return tools?.custom.find((tool) => tool.id === id)?.name || 'Tool'
 }
 
 /**
@@ -29,23 +44,14 @@ export const repositoryActionLabels: Readonly<Record<RepositoryActionChoice, str
  * @returns the action, `null` when it isn't one.
  */
 export function parseRepositoryAction(value: unknown): RepositoryActionChoice | null {
-  return typeof value === 'string' && (repositoryActions as readonly string[]).includes(value)
-    ? (value as RepositoryActionChoice)
-    : null
-}
-
-/**
- * Lists the single actions a choice stands for.
- *
- * @param choice - the choice.
- */
-export function actionsOf(choice: RepositoryActionChoice): SingleRepositoryAction[] {
-  return choice === 'all' ? ['github', 'circleci', 'vscode'] : [choice]
+  if (typeof value !== 'string') return null
+  return value in fixedLabels || (value.startsWith('tool:') && value.length > 5) ? value : null
 }
 
 /** What happened to one repository for one action. */
 export interface RepositoryActionOutcome {
-  action: SingleRepositoryAction
+  /** The action run (`all` is reported action by action). */
+  action: string
   /** The repository's folder name (or the path, for one the app doesn't know). */
   repository: string
   status: 'done' | 'skipped' | 'failed'

@@ -42,7 +42,8 @@ describe('AppSidebar', () => {
     expect(links).toEqual([
       'Repos',
       'General',
-      'Github',
+      'Git',
+      'Tools',
       'Rules',
       'View',
       'Theme',
@@ -90,6 +91,8 @@ describe('AppSidebar', () => {
       'Repos',
       'Pull Requests',
       'General',
+      'Git',
+      'Tools',
       'Rules',
       'View',
       'Theme',
@@ -116,7 +119,8 @@ describe('AppSidebar', () => {
         .map((a) => a.attributes('href'))
     ).toEqual([
       '/settings/general',
-      '/settings/github',
+      '/settings/git',
+      '/settings/tools',
       '/settings/rules',
       '/settings/view',
       '/settings/theme',

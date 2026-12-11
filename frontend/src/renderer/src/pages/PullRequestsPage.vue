@@ -8,7 +8,8 @@
   Each line shows the pull request's title (a link to it) followed by its number, its author,
   its checks' status and its repository (a link to the repository's home page), named by the
   naming rules of Settings → Rules, with the tags the tag rules give it. When the repository is in the local
-  repositories library, Circleci (if it has a `.circleci/` folder) and VSCode buttons open it.
+  repositories library, its Circleci button (an icon, if it has a `.circleci/` folder) and one button
+  per enabled tool of Settings → Tools (VS Code and the custom ones, with their icons) open it.
 
   A failed search or action shows a readable message; a logged-out user is told to log in.
 -->
@@ -103,16 +104,22 @@
               v-if="localOf(pullRequest)!.hasCircleci"
               type="button"
               class="pull-request-action"
+              aria-label="Circleci"
+              title="Open in Circleci"
               @click="run('circleci', localOf(pullRequest)!.path)"
             >
-              Circleci
+              <ActionIcon action="circleci" />
             </button>
             <button
+              v-for="tool in enabledToolActions"
+              :key="tool.action"
               type="button"
               class="pull-request-action"
-              @click="run('vscode', localOf(pullRequest)!.path)"
+              :aria-label="tool.label"
+              :title="`Open in ${tool.label}`"
+              @click="run(tool.action, localOf(pullRequest)!.path)"
             >
-              VSCode
+              <ActionIcon :action="tool.action" :icon="tool.icon" />
             </button>
           </template>
         </div>
@@ -134,10 +141,9 @@ import {
 import { tagCss, type TagStyle } from '../../../shared/tag-styles'
 import type { IpcApi } from '../../../shared/ipc-contract'
 import type { Repository } from '../../../shared/repository'
-import {
-  repositoryActionLabels,
-  type RepositoryActionChoice
-} from '../../../shared/repository-actions'
+import { actionLabel, type RepositoryActionChoice } from '../../../shared/repository-actions'
+import ActionIcon from '../components/ActionIcon.vue'
+import { enabledToolActions, loadTools, tools } from '../tools/tools-client'
 import { summarizeOutcomes } from '../repos/summarize-outcomes'
 
 /** The main-process API, absent outside the desktop app. */
@@ -207,15 +213,15 @@ async function run(action: RepositoryActionChoice, path: string): Promise<void> 
   if (!api) return
   actionFailed.value = false
   try {
-    const summary = summarizeOutcomes(await api.runRepositoryAction(action, [path]))
+    const summary = summarizeOutcomes(await api.runRepositoryAction(action, [path]), tools.value)
     actionFailed.value = summary.done === 0 && summary.problems.length > 0
     actionMessage.value =
       summary.problems.length > 0
         ? summary.problems.join(' ')
-        : `${repositoryActionLabels[action]} done.`
+        : `${actionLabel(action, tools.value)} done.`
   } catch {
     actionFailed.value = true
-    actionMessage.value = `${repositoryActionLabels[action]} failed.`
+    actionMessage.value = `${actionLabel(action, tools.value)} failed.`
   }
 }
 
@@ -227,6 +233,7 @@ onMounted(async () => {
       error.value = 'Log in to GitHub in Settings → Github to see your pull requests.'
       return
     }
+    await loadTools()
     localRepositories.value = (await api.getRepositories()).repositories
     tagStyles.value = (await api.getRepoRules()).tagStyles
   } catch {
@@ -275,7 +282,9 @@ onMounted(async () => {
 
 .pull-requests-search button,
 .pull-request-action {
-  padding: 5px 12px;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
   border: 1px solid var(--color-border);
   border-radius: 5px;
   background: var(--color-surface-raised);

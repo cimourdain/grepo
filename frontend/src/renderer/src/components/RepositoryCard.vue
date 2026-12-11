@@ -2,7 +2,7 @@
   One repository of the Repos grid: a checkbox selecting it for the action menu, its clean name
   as the title, its tags, its org and its name (two lines), its current branch (hidden by default), its local path (without the local repositories path of the settings), and the buttons (the attributes the page's
   View menu hides are left out: org, name, branch, tags, buttons) running an action on this
-  repository only (Github, Circleci, VSCode, All). A repository the last Github → Pull Requests
+  repository only: Github and Circleci (icons), one button per enabled tool of Settings → Tools (VS Code and the custom ones, with their icons) and All (which opens everything). A repository the last Github → Pull Requests
   search found pull requests in shows their count as the first tag (light yellow), and its pull requests button lists them
   as links.
 
@@ -102,13 +102,34 @@
     </p>
     <div v-if="attributes.buttons" class="repository-card-actions">
       <button
-        v-for="action in repositoryActions"
+        v-for="action in pageActions"
         :key="action"
         type="button"
-        :class="`repository-card-action repository-card-action--${action}`"
+        :class="`repository-card-action repository-card-action--icon repository-card-action--${action}`"
+        :aria-label="actionLabel(action)"
+        :title="`Open in ${actionLabel(action)}`"
         @click="emit('run', action)"
       >
-        {{ repositoryActionLabels[action] }}
+        <ActionIcon :action="action" />
+      </button>
+      <button
+        v-for="tool in enabledToolActions"
+        :key="tool.action"
+        type="button"
+        class="repository-card-action repository-card-action--icon repository-card-action--tool"
+        :aria-label="tool.label"
+        :title="`Open in ${tool.label}`"
+        @click="emit('run', tool.action)"
+      >
+        <ActionIcon :action="tool.action" :icon="tool.icon" />
+      </button>
+      <button
+        type="button"
+        class="repository-card-action repository-card-action--all"
+        title="Open in every tool"
+        @click="emit('run', ALL_ACTION)"
+      >
+        All
       </button>
       <button
         v-if="githubLoggedIn && repository.github"
@@ -158,10 +179,13 @@ import GitMergeIcon from './icons/GitMergeIcon.vue'
 import { tagCss, type TagStyle } from '../../../shared/tag-styles'
 import type { Repository } from '../../../shared/repository'
 import {
-  repositoryActionLabels,
-  repositoryActions,
+  actionLabel,
+  ALL_ACTION,
+  pageActions,
   type RepositoryActionChoice
 } from '../../../shared/repository-actions'
+import { enabledToolActions } from '../tools/tools-client'
+import ActionIcon from './ActionIcon.vue'
 
 withDefaults(
   defineProps<{
@@ -304,6 +328,12 @@ const emit = defineEmits<{
   background: var(--color-surface-raised);
   color: var(--color-text-secondary);
   cursor: pointer;
+}
+
+.repository-card-action--icon {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
 }
 
 .repository-card-action:hover {

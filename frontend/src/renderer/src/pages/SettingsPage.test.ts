@@ -30,7 +30,7 @@ function installApi(): void {
 }
 
 describe('SettingsPage', () => {
-  it('shows the section the address names, General without one, with no tab bar', async () => {
+  it('shows the section the address names, General without one, with tabs only in Git', async () => {
     installApi()
     const router = createRouter({
       history: createMemoryHistory(),
@@ -39,7 +39,8 @@ describe('SettingsPage', () => {
     await router.push('/settings')
     const wrapper = mount(SettingsPage, { global: { plugins: [router] } })
     await flushPromises()
-    expect(wrapper.find('.page-tab-bar').exists()).toBe(false)
+    // Only the Git section has tabs: one, Github.
+    expect(wrapper.findAll('.page-tab').map((tab) => tab.text())).toEqual(['Github'])
     expect(wrapper.find('h2').text()).toBe('General')
     const visible = (): string[] =>
       wrapper
@@ -48,6 +49,10 @@ describe('SettingsPage', () => {
         .map((section) => section.text())
     expect(visible()).toHaveLength(1)
 
+    await router.push('/settings/tools')
+    expect(wrapper.find('h2').text()).toBe('Tools')
+    await router.push('/settings/github')
+    expect(wrapper.find('h2').text()).toBe('Git')
     await router.push('/settings/theme')
     expect(wrapper.find('h2').text()).toBe('Theme')
     await router.push('/settings/import-export')

@@ -21,6 +21,7 @@ mod rules;
 #[cfg(test)]
 mod test_support;
 mod themes;
+mod tools;
 mod updates;
 mod views;
 
@@ -41,6 +42,7 @@ use std::sync::{Arc, Mutex};
 use tauri::RunEvent;
 use tauri::{Emitter, Manager};
 use themes::CustomThemesStore;
+use tools::ToolsStore;
 use updates::AppUpdates;
 use views::ViewsStore;
 
@@ -55,6 +57,7 @@ fn build_state(app: &tauri::AppHandle) -> AppState {
     let settings = SettingsStore::new(location.clone(), &home);
     let rules = RulesStore::new(location.clone());
     let views = ViewsStore::new(location.clone());
+    let tools = ToolsStore::new(location.clone());
     let presets = PresetStore::new(location.clone());
     let themes = CustomThemesStore::new(location.clone());
     let auth = GithubAuthStore::new(location.clone(), Arc::new(Keyring));
@@ -113,6 +116,7 @@ fn build_state(app: &tauri::AppHandle) -> AppState {
         settings,
         rules,
         views,
+        tools,
         themes,
         presets,
         images,
@@ -172,6 +176,8 @@ pub fn run() {
             commands::move_preset,
             commands::get_repo_rules,
             commands::save_repo_rules,
+            commands::get_tools,
+            commands::save_tools,
             commands::get_repo_views,
             commands::save_repo_views,
             commands::pick_image,
