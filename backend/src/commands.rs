@@ -140,6 +140,10 @@ pub fn apply_window_control(window: WebviewWindow, control: Value) {
         Some("close") => {
             let _ = window.close();
         }
+        // The title bar the page draws is pressed: the system moves the window.
+        Some("start-drag") => {
+            let _ = window.start_dragging();
+        }
         Some("toggle-maximize") => {
             if window.is_maximized().unwrap_or(false) {
                 let _ = window.unmaximize();

@@ -1,7 +1,8 @@
 <!--
   The title bar the app draws: its icon and name, then its minimize, maximize (or restore) and
-  close buttons, as desktops such as GNOME show no icon in theirs. The bar moves the window; the
-  buttons follow the theme. macOS keeps its own buttons over the bar's left, so the bar makes room
+  close buttons, as desktops such as GNOME show no icon in theirs. The bar moves the window (a
+  press on it starts the system's window drag, `-webkit-app-region` being Electron's only) and a
+  double click maximizes or restores it; the buttons follow the theme. macOS keeps its own buttons over the bar's left, so the bar makes room
   for them and draws none (`getWindowChrome`). Outside the desktop app (no `window.api`), there is
   no window to control, so nothing shows.
 
@@ -13,6 +14,7 @@
     v-if="api"
     class="app-title-bar"
     :class="{ 'app-title-bar--inset': chrome && !chrome.drawsControls }"
+    @mousedown.left="onPress"
   >
     <img :src="appIcon" alt="" class="app-title-bar-icon" />
     <span class="app-title-bar-name">{{ appName }}</span>
@@ -75,6 +77,17 @@ function apply(control: WindowControl): void {
   void api?.applyWindowControl(control)
 }
 
+/**
+ * Moves the window when the bar is pressed (not on a button): a double click maximizes or
+ * restores it instead.
+ *
+ * @param event - the press.
+ */
+function onPress(event: MouseEvent): void {
+  if ((event.target as Element).closest('.app-title-bar-controls')) return
+  apply(event.detail === 2 ? 'toggle-maximize' : 'start-drag')
+}
+
 let stopFollowing: (() => void) | undefined
 
 onMounted(async () => {
@@ -105,8 +118,6 @@ onUnmounted(() => stopFollowing?.())
   font-size: 13px;
   font-weight: 600;
   user-select: none;
-  /* Moves the window, on every system. */
-  -webkit-app-region: drag;
 }
 
 /* macOS's own buttons sit there. */
@@ -123,7 +134,6 @@ onUnmounted(() => stopFollowing?.())
   display: flex;
   align-self: stretch;
   margin-left: auto;
-  -webkit-app-region: no-drag;
 }
 
 .app-title-bar-button {

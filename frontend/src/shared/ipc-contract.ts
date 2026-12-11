@@ -93,7 +93,7 @@ export const IpcEvent = {
 } as const
 
 /** An action of the window's title bar. */
-export type WindowControl = 'minimize' | 'toggle-maximize' | 'close'
+export type WindowControl = 'minimize' | 'toggle-maximize' | 'close' | 'start-drag'
 
 /** What the title bar the app draws shows. */
 export interface WindowChrome {
