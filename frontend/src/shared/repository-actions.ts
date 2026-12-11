@@ -1,6 +1,7 @@
 /**
  * The actions the Repos and Pull Requests pages run on repositories, and what each reported.
- * An action is `github`, `circleci`, `vscode`, `all` (those two and every enabled tool) or
+ * An action is `git` (the repository's page on its git provider), `circleci`, `vscode`, `all`
+ * (those and every enabled tool) or
  * `tool:<id>` (a custom tool of Settings → Tools).
  *
  * @example
@@ -9,16 +10,16 @@
 import type { ToolsConfig } from './tools'
 
 /** The page buttons that open a page of the repository. */
-export const pageActions = ['github', 'circleci'] as const
+export const pageActions = ['git', 'circleci'] as const
 
 /** The action running every button. */
 export const ALL_ACTION = 'all'
 
-/** An action: `github`, `circleci`, `vscode`, `all` or `tool:<id>`. */
+/** An action: `git`, `circleci`, `vscode`, `all` or `tool:<id>`. */
 export type RepositoryActionChoice = string
 
 const fixedLabels: Readonly<Record<string, string>> = {
-  github: 'Github',
+  git: 'Git provider',
   circleci: 'Circleci',
   vscode: 'VS Code',
   all: 'All'

@@ -7,7 +7,7 @@ The Rust half of [Grepo](../README.md): a [Tauri 2](https://v2.tauri.app/) app t
 - Find the local git repositories of a workspace and read their remote and branch, without running `git`.
 - Store the user's configuration as JSON files (settings, naming rules, views, presets, custom themes) and export or import it.
 - Talk to GitHub with a personal access token kept in the system keyring: organizations, teams, repositories, CODEOWNERS and the pull requests, refreshed in the background with a notification on new ones.
-- Run the Repos page actions (GitHub, CircleCI, VS Code, the custom tools, all) on repositories, and `git clone` over SSH.
+- Run the Repos page actions (git provider, CircleCI, VS Code, the custom tools, all) on repositories, and `git clone` over SSH.
 - Check GitHub for a newer release of Grepo.
 - Apply the page's regular expressions with JavaScript's semantics, so the Rust and the page agree.
 

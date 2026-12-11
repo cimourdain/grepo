@@ -103,8 +103,45 @@ static STANDARD_REMOTE: LazyLock<Regex> = LazyLock::new(|| {
         .unwrap()
 });
 
-/// Reads a git remote URL as a GitHub repository; `None` when the remote isn't on a GitHub host.
-pub fn parse_github_remote(url: &str) -> Option<GithubRemote> {
+/// The git provider a remote's host belongs to, from its name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GitProvider {
+    Github,
+    Gitlab,
+    Gitea,
+    /// A host that isn't identified: its pages are still reached the common way.
+    Other,
+}
+
+/// What a git remote URL says of the repository: its host and its path on the host.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GitRemote {
+    pub host: String,
+    /// The repository's path on the host, `org/name` (more segments for GitLab's subgroups).
+    pub path: String,
+    pub provider: GitProvider,
+}
+
+/// Identifies the provider of a host: `github`, `gitlab`, `gitea` (and its forks Forgejo and
+/// Codeberg) in its name.
+pub fn provider_of_host(host: &str) -> GitProvider {
+    let host = host.to_lowercase();
+    if host.contains("github") {
+        GitProvider::Github
+    } else if host.contains("gitlab") {
+        GitProvider::Gitlab
+    } else if ["gitea", "forgejo", "codeberg"]
+        .iter()
+        .any(|name| host.contains(name))
+    {
+        GitProvider::Gitea
+    } else {
+        GitProvider::Other
+    }
+}
+
+/// Splits a git remote URL (SCP-like or standard) into its host, first path segment and rest.
+fn split_remote(url: &str) -> Option<(String, String, String)> {
     let url = url.trim();
     let captures = match STANDARD_REMOTE.captures(url) {
         Ok(Some(found)) => found,
@@ -115,23 +152,34 @@ pub fn parse_github_remote(url: &str) -> Option<GithubRemote> {
         captures.get(2)?.as_str(),
         captures.get(3)?.as_str(),
     );
-    if host.is_empty()
-        || org.is_empty()
-        || name.is_empty()
-        || !host.to_lowercase().contains("github")
-    {
+    if host.is_empty() || org.is_empty() || name.is_empty() {
         return None;
     }
-    Some(GithubRemote {
-        host: host.to_lowercase(),
-        org: org.into(),
-        name: name.into(),
+    Some((host.to_lowercase(), org.into(), name.into()))
+}
+
+/// Reads a git remote URL, on any host.
+pub fn parse_git_remote(url: &str) -> Option<GitRemote> {
+    let (host, org, name) = split_remote(url)?;
+    Some(GitRemote {
+        provider: provider_of_host(&host),
+        path: format!("{org}/{name}"),
+        host,
     })
 }
 
-/// The web address of a GitHub repository.
-pub fn github_url_of(github: &GithubRemote) -> String {
-    format!("https://{}/{}/{}", github.host, github.org, github.name)
+/// The web address of the repository a remote points to.
+pub fn git_remote_url_of(remote: &GitRemote) -> String {
+    format!("https://{}/{}", remote.host, remote.path)
+}
+
+/// Reads a git remote URL as a GitHub repository; `None` when the remote isn't on a GitHub host.
+pub fn parse_github_remote(url: &str) -> Option<GithubRemote> {
+    let (host, org, name) = split_remote(url)?;
+    if provider_of_host(&host) != GitProvider::Github {
+        return None;
+    }
+    Some(GithubRemote { host, org, name })
 }
 
 /// The CircleCI pipelines address of a GitHub repository.
@@ -503,6 +551,34 @@ mod tests {
     }
 
     #[test]
+    fn identifies_the_git_provider_and_builds_the_address() {
+        let remote = |url: &str| parse_git_remote(url).unwrap();
+        assert_eq!(
+            remote("git@github.com:o/r.git").provider,
+            GitProvider::Github
+        );
+        let gitlab = remote("https://gitlab.example.com/group/sub/r.git");
+        assert_eq!(gitlab.provider, GitProvider::Gitlab);
+        assert_eq!(
+            git_remote_url_of(&gitlab),
+            "https://gitlab.example.com/group/sub/r"
+        );
+        assert_eq!(
+            remote("ssh://git@gitea.io:2222/o/r").provider,
+            GitProvider::Gitea
+        );
+        assert_eq!(
+            remote("git@codeberg.org:o/r.git").provider,
+            GitProvider::Gitea
+        );
+        let other = remote("git@bitbucket.org:o/r.git");
+        assert_eq!(other.provider, GitProvider::Other);
+        assert_eq!(git_remote_url_of(&other), "https://bitbucket.org/o/r");
+        assert!(parse_git_remote("not a remote").is_none());
+        assert!(parse_github_remote("git@gitlab.com:o/r.git").is_none());
+    }
+
+    #[test]
     fn writes_a_clean_name() {
         assert_eq!(
             clean_repository_name("shop-checkout_payment"),
@@ -527,7 +603,7 @@ mod tests {
         assert_eq!(remote("/local/path"), None);
         let enterprise = parse_github_remote("git@github.example.org:team/api.git").unwrap();
         assert_eq!(
-            github_url_of(&enterprise),
+            git_remote_url_of(&parse_git_remote("git@github.example.org:team/api.git").unwrap()),
             "https://github.example.org/team/api"
         );
         assert_eq!(

@@ -1,15 +1,16 @@
 //! Runs an action of the Repos page on repositories:
 //!
-//! - Github: opens the repository's GitHub page, built from its git remote;
+//! - Git: opens the repository's page on its git provider (GitHub, GitLab, Gitea or another host),
+//!   built from its git remote;
 //! - Circleci: opens its CircleCI pipelines, when a `.circleci/` folder is at its root;
 //! - VSCode: opens the repositories in VS Code, as Settings → Tools tells: a window per repository,
 //!   or one window for all of them through a temporary workspace file;
 //! - a custom tool (`tool:<id>`): runs its command on each repository;
-//! - All: Github, Circleci and every enabled tool.
+//! - All: Git, Circleci and every enabled tool.
 //!
 //! What opens a URL or VS Code is injected, so the logic runs in tests without a desktop.
 
-use crate::repositories::{circleci_url_of, github_url_of, Repository};
+use crate::repositories::{circleci_url_of, git_remote_url_of, parse_git_remote, Repository};
 use crate::tools::{Tools, WorkspaceMode};
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -141,7 +142,7 @@ pub trait ActionEnvironment {
 /// `tool:<id>` for a custom tool (whether it exists is checked when the action runs).
 pub fn parse_repository_action(value: &Value) -> Option<String> {
     let text = value.as_str()?;
-    let known = ["github", "circleci", "vscode", "all"].contains(&text);
+    let known = ["git", "circleci", "vscode", "all"].contains(&text);
     let custom = text.strip_prefix("tool:").is_some_and(|id| !id.is_empty());
     (known || custom).then(|| text.to_string())
 }
@@ -151,7 +152,7 @@ fn actions_of(choice: &str, tools: &Tools) -> Vec<String> {
     if choice != "all" {
         return vec![choice.to_string()];
     }
-    let mut actions = vec!["github".to_string(), "circleci".to_string()];
+    let mut actions = vec!["git".to_string(), "circleci".to_string()];
     if tools.vscode.enabled {
         actions.push("vscode".into());
     }
@@ -175,15 +176,21 @@ fn open_repository_page(
 ) -> RepositoryActionOutcome {
     let result =
         |status: &str, message: &str| outcome(action, &repository.folder_name, status, message);
-    let Some(github) = &repository.github else {
-        return result("skipped", "The repository has no GitHub remote.");
-    };
-    if action == "circleci" && !repository.has_circleci {
-        return result("skipped", "The repository has no .circleci folder.");
-    }
-    let url = if action == "github" {
-        github_url_of(github)
+    let url = if action == "git" {
+        // The page of any git provider, built from the remote.
+        let remote = repository.remote_url.as_deref().and_then(parse_git_remote);
+        let Some(remote) = remote else {
+            return result("skipped", "The repository has no git remote.");
+        };
+        git_remote_url_of(&remote)
     } else {
+        // CircleCI's pipelines are the ones of a GitHub repository.
+        let Some(github) = &repository.github else {
+            return result("skipped", "The repository has no GitHub remote.");
+        };
+        if !repository.has_circleci {
+            return result("skipped", "The repository has no .circleci folder.");
+        }
         circleci_url_of(github)
     };
     match environment.open_url(&url) {
@@ -417,7 +424,7 @@ mod tests {
             tags: vec![],
             real_name: name.into(),
             path: format!("/code/{name}"),
-            remote_url: None,
+            remote_url: github.then(|| format!("git@github.com:acme/{name}.git")),
             github: github.then(|| GithubRemote {
                 host: "github.com".into(),
                 org: "acme".into(),
@@ -459,8 +466,30 @@ mod tests {
             *fake.urls.borrow(),
             vec!["https://app.circleci.com/pipelines/github/acme/a"]
         );
-        run_repository_action("github", &[&a], &Tools::default(), &fake);
+        run_repository_action("git", &[&a], &Tools::default(), &fake);
         assert_eq!(fake.urls.borrow()[1], "https://github.com/acme/a");
+    }
+
+    #[test]
+    fn opens_the_page_of_any_git_provider() {
+        let dir = tempfile::tempdir().unwrap();
+        let fake = Fake::new(dir.path().to_path_buf());
+        let mut gitlab = repository("g", false, false);
+        gitlab.remote_url = Some("git@gitlab.com:group/sub/g.git".into());
+        let mut gitea = repository("t", false, false);
+        gitea.remote_url = Some("https://user@git.example.org:8443/me/t.git".into());
+        let none = repository("n", false, false);
+        let outcomes =
+            run_repository_action("git", &[&gitlab, &gitea, &none], &Tools::default(), &fake);
+        assert_eq!(
+            *fake.urls.borrow(),
+            vec![
+                "https://gitlab.com/group/sub/g",
+                "https://git.example.org/me/t"
+            ]
+        );
+        assert_eq!(outcomes[2].status, "skipped");
+        assert_eq!(outcomes[2].message, "The repository has no git remote.");
     }
 
     #[test]
@@ -519,12 +548,12 @@ mod tests {
         tools.custom.push(zed());
         let outcomes = run_repository_action("all", &[&a], &tools, &fake);
         let actions: Vec<&str> = outcomes.iter().map(|o| o.action.as_str()).collect();
-        assert_eq!(actions, vec!["github", "circleci", "vscode", "tool:z"]);
+        assert_eq!(actions, vec!["git", "circleci", "vscode", "tool:z"]);
 
         tools.vscode.enabled = false;
         let outcomes = run_repository_action("all", &[&a], &tools, &fake);
         let actions: Vec<&str> = outcomes.iter().map(|o| o.action.as_str()).collect();
-        assert_eq!(actions, vec!["github", "circleci", "tool:z"]);
+        assert_eq!(actions, vec!["git", "circleci", "tool:z"]);
         assert!(run_repository_action("vscode", &[], &tools, &fake).is_empty());
     }
 

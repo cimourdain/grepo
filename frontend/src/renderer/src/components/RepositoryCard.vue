@@ -2,7 +2,7 @@
   One repository of the Repos grid: a checkbox selecting it for the action menu, its clean name
   as the title, its tags, its org and its name (two lines), its current branch (hidden by default), its local path (without the local repositories path of the settings), and the buttons (the attributes the page's
   View menu hides are left out: org, name, branch, tags, buttons) running an action on this
-  repository only: Github and Circleci (icons), one button per enabled tool of Settings → Tools (VS Code and the custom ones, with their icons) and All (which opens everything). A repository the last Github → Pull Requests
+  repository only: its git provider's page (the icon of GitHub, GitLab, Gitea, or a git icon for another host, found from the remote) and Circleci (icons), one button per enabled tool of Settings → Tools (VS Code and the custom ones, with their icons) and All (which opens everything). A repository the last Github → Pull Requests
   search found pull requests in shows their count as the first tag (light yellow), and its pull requests button lists them
   as links.
 
@@ -102,15 +102,22 @@
     </p>
     <div v-if="attributes.buttons" class="repository-card-actions">
       <button
-        v-for="action in pageActions"
-        :key="action"
         type="button"
-        :class="`repository-card-action repository-card-action--icon repository-card-action--${action}`"
-        :aria-label="actionLabel(action)"
-        :title="`Open in ${actionLabel(action)}`"
-        @click="emit('run', action)"
+        class="repository-card-action repository-card-action--icon repository-card-action--git"
+        :aria-label="gitLabel"
+        :title="`Open in ${gitLabel}`"
+        @click="emit('run', 'git')"
       >
-        <ActionIcon :action="action" />
+        <ActionIcon action="git" :provider="provider" />
+      </button>
+      <button
+        type="button"
+        class="repository-card-action repository-card-action--icon repository-card-action--circleci"
+        aria-label="Circleci"
+        title="Open in Circleci"
+        @click="emit('run', 'circleci')"
+      >
+        <ActionIcon action="circleci" />
       </button>
       <button
         v-for="tool in enabledToolActions"
@@ -173,21 +180,16 @@
 <script setup lang="ts">
 import { stripBasePath } from '../../../shared/app-settings'
 import { defaultAttributes, type ViewAttributes } from '../../../shared/repo-views'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import GitMergeIcon from './icons/GitMergeIcon.vue'
 import { tagCss, type TagStyle } from '../../../shared/tag-styles'
-import type { Repository } from '../../../shared/repository'
-import {
-  actionLabel,
-  ALL_ACTION,
-  pageActions,
-  type RepositoryActionChoice
-} from '../../../shared/repository-actions'
+import { gitProviderLabels, gitProviderOf, type Repository } from '../../../shared/repository'
+import { ALL_ACTION, type RepositoryActionChoice } from '../../../shared/repository-actions'
 import { enabledToolActions } from '../tools/tools-client'
 import ActionIcon from './ActionIcon.vue'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     repository: Repository
     /** Whether it is selected for the action menu. */
@@ -210,6 +212,11 @@ withDefaults(
 )
 
 const pullRequestsOpen = ref(false)
+
+/** The repository's git provider, told by its remote's host. */
+const provider = computed(() => gitProviderOf(props.repository.remoteUrl))
+/** What the provider is called: the git button's name. */
+const gitLabel = computed(() => gitProviderLabels[provider.value])
 
 const emit = defineEmits<{
   toggle: []
