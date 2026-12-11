@@ -28,13 +28,13 @@ describe('RepositoryCard pull requests', () => {
   it('has no pull requests button when logged out, without a GitHub remote, or with buttons hidden', () => {
     expect(card().find('.repository-card-action--pull-requests').exists()).toBe(false)
     expect(
-      card({ githubLoggedIn: true, repository: { ...repository, github: null } })
+      card({ gitLoggedIn: true, repository: { ...repository, github: null } })
         .find('.repository-card-action--pull-requests')
         .exists()
     ).toBe(false)
     expect(
       card({
-        githubLoggedIn: true,
+        gitLoggedIn: true,
         attributes: { org: true, name: true, branch: false, tags: true, buttons: false }
       })
         .find('.repository-card-action--pull-requests')
@@ -44,7 +44,7 @@ describe('RepositoryCard pull requests', () => {
 
   it('lists the saved pull requests as links, then hides them on a second click', async () => {
     const wrapper = card({
-      githubLoggedIn: true,
+      gitLoggedIn: true,
       repository: {
         ...repository,
         pullRequests: [
@@ -97,7 +97,7 @@ describe('RepositoryCard pull requests', () => {
     ])
     expect(card().find('.repository-card-tags').exists()).toBe(false)
 
-    const wrapper = card({ githubLoggedIn: true })
+    const wrapper = card({ gitLoggedIn: true })
     await wrapper.find('.repository-card-action--pull-requests').trigger('click')
     expect(wrapper.find('.repository-card-pr-message').text()).toContain('No pull request')
   })

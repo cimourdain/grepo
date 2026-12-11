@@ -76,6 +76,11 @@ import AutoSaveStatus from './AutoSaveStatus.vue'
 /** The main-process API, absent outside the desktop app. */
 const api: IpcApi | undefined = (window as { api?: IpcApi }).api
 
+const props = defineProps<{
+  /** The git profile (its id) the panel works on. */
+  profile: string
+}>()
+
 const query = ref('')
 /** The frequency as typed: a number, or empty (`''`, or `null` once the field is cleared). */
 const refreshMinutes = ref<number | string | null>('')
@@ -95,13 +100,14 @@ function current(): { query: string; refreshMinutes: number | null } {
 const autoSave = useAutoSave({
   source: current,
   validate: validatePullRequestSettings,
-  save: async (settings) => api?.savePullRequestSettings(settings) ?? { success: true }
+  save: async (settings) =>
+    api?.savePullRequestSettings(props.profile, settings) ?? { success: true }
 })
 
 onMounted(async () => {
   if (!api) return
   try {
-    const view = await api.getPullRequestSettings()
+    const view = await api.getPullRequestSettings(props.profile)
     query.value = view.settings.query
     refreshMinutes.value = view.settings.refreshMinutes ?? ''
     status.value = view.status
@@ -119,7 +125,7 @@ async function forceRefresh(): Promise<void> {
   try {
     // The fetch uses the saved query: save what is waiting first.
     await autoSave.flush()
-    status.value = await api.refreshPullRequests()
+    status.value = await api.refreshPullRequests(props.profile)
   } catch {
     loadError.value = 'The pull requests couldn’t be refreshed.'
   } finally {

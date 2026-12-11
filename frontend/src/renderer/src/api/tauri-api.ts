@@ -71,21 +71,28 @@ export function createTauriApi(): IpcApi {
     exportSettings: (options) => invoke(IpcChannel.ExportSettings, { options }),
     previewImport: () => invoke(IpcChannel.PreviewImport),
     applyImport: () => invoke(IpcChannel.ApplyImport),
-    getGithubOrgs: () => invoke(IpcChannel.GetGithubOrgs),
-    inspectGithubOrgs: () => invoke(IpcChannel.InspectGithubOrgs),
-    setGithubSelection: (selection) => invoke(IpcChannel.SetGithubSelection, { selection }),
-    getGithubRepositories: () => invoke(IpcChannel.GetGithubRepositories),
-    inspectGithubRepositories: () => invoke(IpcChannel.InspectGithubRepositories),
-    cloneGithubRepository: (org, name, targetPath) =>
-      invoke(IpcChannel.CloneGithubRepository, { org, name, targetPath }),
-    getPullRequestSettings: () => invoke(IpcChannel.GetPullRequestSettings),
-    savePullRequestSettings: (settings) => invoke(IpcChannel.SavePullRequestSettings, { settings }),
-    refreshPullRequests: () => invoke(IpcChannel.RefreshPullRequests),
-    getSavedPullRequests: () => invoke(IpcChannel.GetSavedPullRequests),
-    searchPullRequests: (query) => invoke(IpcChannel.SearchPullRequests, { query }),
-    getGithubLogin: () => invoke(IpcChannel.GetGithubLogin),
-    loginToGithub: (token) => invoke(IpcChannel.LoginToGithub, { token }),
-    logoutFromGithub: () => invoke(IpcChannel.LogoutFromGithub),
+    listGitProfiles: () => invoke(IpcChannel.ListGitProfiles),
+    addGitProfile: (service, name, host) =>
+      invoke(IpcChannel.AddGitProfile, { service, name, host }),
+    deleteGitProfile: (profile) => invoke(IpcChannel.DeleteGitProfile, { profile }),
+    getGitOrgs: (profile) => invoke(IpcChannel.GetGitOrgs, { profile }),
+    inspectGitOrgs: (profile) => invoke(IpcChannel.InspectGitOrgs, { profile }),
+    setGitSelection: (profile, selection) =>
+      invoke(IpcChannel.SetGitSelection, { profile, selection }),
+    getGitRepositories: (profile) => invoke(IpcChannel.GetGitRepositories, { profile }),
+    inspectGitRepositories: (profile) => invoke(IpcChannel.InspectGitRepositories, { profile }),
+    cloneGitRepository: (profile, org, name, targetPath) =>
+      invoke(IpcChannel.CloneGitRepository, { profile, org, name, targetPath }),
+    getPullRequestSettings: (profile) => invoke(IpcChannel.GetPullRequestSettings, { profile }),
+    savePullRequestSettings: (profile, settings) =>
+      invoke(IpcChannel.SavePullRequestSettings, { profile, settings }),
+    refreshPullRequests: (profile) => invoke(IpcChannel.RefreshPullRequests, { profile }),
+    getSavedPullRequests: (profile) => invoke(IpcChannel.GetSavedPullRequests, { profile }),
+    searchPullRequests: (profile, query) =>
+      invoke(IpcChannel.SearchPullRequests, { profile, query }),
+    getGitLogin: (profile) => invoke(IpcChannel.GetGitLogin, { profile }),
+    loginToGit: (profile, token) => invoke(IpcChannel.LoginToGit, { profile, token }),
+    logoutFromGit: (profile) => invoke(IpcChannel.LogoutFromGit, { profile }),
     checkForUpdate: () => invoke(IpcChannel.CheckForUpdate),
     getAvailableUpdate: () => invoke(IpcChannel.GetAvailableUpdate),
     onAvailableUpdateChanged: (listener) =>

@@ -1,11 +1,24 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { reactive } from 'vue'
+
 import { DEFAULT_PULL_REQUESTS_QUERY } from '../../../shared/github-pull-requests'
 import PullRequestsPage from './PullRequestsPage.vue'
 
+const route = reactive<{ params: Record<string, string | undefined> }>({ params: {} })
+vi.mock('vue-router', () => ({ useRoute: () => route }))
+
+const profile = (id: string, service: string, loggedIn = true): Record<string, unknown> => ({
+  id,
+  service,
+  name: `${service} ${id}`,
+  host: `${service}.com`,
+  login: loggedIn ? { loggedIn: true, login: 'me' } : { loggedIn: false }
+})
+
 const api = {
-  getGithubLogin: vi.fn(),
+  listGitProfiles: vi.fn(),
   getRepositories: vi.fn(),
   getRepoRules: vi.fn(),
   getSavedPullRequests: vi.fn(),
@@ -30,7 +43,8 @@ const pullRequest = (name: string, number: number): Record<string, unknown> => (
 
 beforeEach(() => {
   vi.clearAllMocks()
-  api.getGithubLogin.mockResolvedValue({ loggedIn: true, login: 'me' })
+  route.params = {}
+  api.listGitProfiles.mockResolvedValue([profile('p1', 'github')])
   api.getRepositories.mockResolvedValue({
     repositories: [
       { path: '/w/api', github: { org: 'Example', name: 'api' }, hasCircleci: true },
@@ -56,7 +70,8 @@ beforeEach(() => {
 })
 
 describe('PullRequestsPage', () => {
-  it('opens on the saved pull requests without searching, then searches on demand', async () => {
+  it('opens on the saved pull requests of a GitHub profile, then searches on demand', async () => {
+    route.params = { profile: 'p1' }
     const wrapper = mount(PullRequestsPage)
     await flushPromises()
     expect(api.searchPullRequests).not.toHaveBeenCalled()
@@ -73,13 +88,13 @@ describe('PullRequestsPage', () => {
     })
     await wrapper.find('form').trigger('submit')
     await flushPromises()
-    expect(api.searchPullRequests).toHaveBeenCalledWith('is:pr saved')
+    expect(api.searchPullRequests).toHaveBeenCalledWith('p1', 'is:pr saved')
     expect(wrapper.findAll('.pull-request')).toHaveLength(1)
     expect(wrapper.text()).toContain('1 pull request found')
 
     await wrapper.findAll('.pull-requests-search button')[1]!.trigger('click')
     await flushPromises()
-    expect(api.searchPullRequests).toHaveBeenLastCalledWith(DEFAULT_PULL_REQUESTS_QUERY)
+    expect(api.searchPullRequests).toHaveBeenLastCalledWith('p1', DEFAULT_PULL_REQUESTS_QUERY)
   })
 
   it('lists the saved pull requests with their links', async () => {
@@ -135,22 +150,39 @@ describe('PullRequestsPage', () => {
   })
 
   it('searches the query typed, and says why a search failed', async () => {
+    route.params = { profile: 'p1' }
     const wrapper = mount(PullRequestsPage)
     await flushPromises()
     api.searchPullRequests.mockResolvedValueOnce({ success: false, message: 'GitHub refused it.' })
     await wrapper.find('input[aria-label="Search query"]').setValue('is:pr author:@me')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
-    expect(api.searchPullRequests).toHaveBeenLastCalledWith('is:pr author:@me')
+    expect(api.searchPullRequests).toHaveBeenLastCalledWith('p1', 'is:pr author:@me')
     expect(wrapper.find('[role="alert"]').text()).toBe('GitHub refused it.')
     expect(wrapper.findAll('.pull-request')).toHaveLength(0)
   })
 
   it('asks to log in without searching when logged out', async () => {
-    api.getGithubLogin.mockResolvedValue({ loggedIn: false })
+    api.listGitProfiles.mockResolvedValue([profile('p1', 'github', false)])
     const wrapper = mount(PullRequestsPage)
     await flushPromises()
     expect(api.searchPullRequests).not.toHaveBeenCalled()
-    expect(wrapper.find('[role="alert"]').text()).toContain('Log in to GitHub')
+    expect(wrapper.find('[role="alert"]').text()).toContain('Log in to a git service')
+  })
+
+  it('merges every profile without a search form on the all page', async () => {
+    const wrapper = mount(PullRequestsPage)
+    await flushPromises()
+    expect(api.getSavedPullRequests).toHaveBeenCalledWith(null)
+    expect(wrapper.find('input[aria-label="Search query"]').exists()).toBe(false)
+  })
+
+  it('has no search form for a GitLab profile, only a note', async () => {
+    api.listGitProfiles.mockResolvedValue([profile('g1', 'gitlab')])
+    route.params = { profile: 'g1' }
+    const wrapper = mount(PullRequestsPage)
+    await flushPromises()
+    expect(wrapper.find('input[aria-label="Search query"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('future improvement')
   })
 })

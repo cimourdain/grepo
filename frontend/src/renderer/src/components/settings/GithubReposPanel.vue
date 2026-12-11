@@ -93,6 +93,11 @@ import type { IpcApi } from '../../../../shared/ipc-contract'
 /** The main-process API, absent outside the desktop app. */
 const api: IpcApi | undefined = (window as { api?: IpcApi }).api
 
+const props = defineProps<{
+  /** The git profile (its id) the panel works on. */
+  profile: string
+}>()
+
 /** The folder to clone each repository into, by full name; empty: the default. */
 const clonePaths = reactive<Record<string, string>>({})
 const localPaths = ref<string[]>([])
@@ -120,7 +125,7 @@ onMounted(async () => {
   }
   // The result of the last inspection, saved locally: nothing is asked of GitHub.
   try {
-    const saved = await api?.getGithubRepositories()
+    const saved = await api?.getGitRepositories(props.profile)
     if (saved?.success && saved.inspectedAt !== '') {
       repositories.value = saved.repositories
       inspectedAt.value = saved.inspectedAt
@@ -136,7 +141,7 @@ async function inspect(): Promise<void> {
   loading.value = true
   errorMessage.value = ''
   try {
-    const result = await api.inspectGithubRepositories()
+    const result = await api.inspectGitRepositories(props.profile)
     if (result.success) {
       repositories.value = result.repositories
       inspectedAt.value = result.inspectedAt
@@ -158,7 +163,8 @@ async function clone(repository: RemoteRepository): Promise<void> {
   delete cloneErrors[repository.fullName]
   cloning.value = new Set(cloning.value).add(repository.fullName)
   try {
-    const result = await api.cloneGithubRepository(
+    const result = await api.cloneGitRepository(
+      props.profile,
       repository.org,
       repository.name,
       clonePaths[repository.fullName] ?? ''

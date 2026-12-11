@@ -1,10 +1,10 @@
 /**
- * The GitHub login state the Settings page shows. The token itself never leaves the main
+ * The login state of a git profile the Settings page shows. The token itself never leaves the main
  * process.
  */
 
-/** Who is logged in to GitHub. */
-export interface GithubLoginState {
+/** Who is logged in to a git service. */
+export interface GitLoginState {
   loggedIn: boolean
   /** The account's login name; empty when logged out. */
   login: string
@@ -15,11 +15,11 @@ export interface GithubLoginState {
 }
 
 /** The result of a login attempt. */
-export type GithubLoginResult =
-  { success: true; state: GithubLoginState } | { success: false; message: string }
+export type GitLoginResult =
+  { success: true; state: GitLoginState } | { success: false; message: string }
 
 /** What a logged-out user looks like. */
-export const LOGGED_OUT: Readonly<GithubLoginState> = {
+export const LOGGED_OUT: Readonly<GitLoginState> = {
   loggedIn: false,
   login: '',
   name: '',

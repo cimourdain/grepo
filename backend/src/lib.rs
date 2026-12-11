@@ -7,8 +7,9 @@ mod commands;
 mod config;
 mod desktop;
 mod exchange;
+mod git_auth;
+mod git_profiles;
 mod github_api;
-mod github_auth;
 mod github_data;
 mod images;
 mod inspect;
@@ -28,7 +29,8 @@ mod views;
 use commands::AppState;
 use config::{ConfigLocation, SettingsStore};
 use exchange::SettingsExchange;
-use github_auth::{GithubAuthStore, Keyring};
+use git_auth::{GitAuthStore, Keyring};
+use git_profiles::{GitProfile, GitProfiles, ProfileServices};
 use github_data::{
     GithubOrgsStore, GithubRepositoriesStore, PullRequestSettingsStore, PullRequestsStore,
 };
@@ -60,30 +62,57 @@ fn build_state(app: &tauri::AppHandle) -> AppState {
     let tools = ToolsStore::new(location.clone());
     let presets = PresetStore::new(location.clone());
     let themes = CustomThemesStore::new(location.clone());
-    let auth = GithubAuthStore::new(location.clone(), Arc::new(Keyring));
-    let pull_requests = PullRequestsStore::new(location.clone());
-    let pull_request_settings = PullRequestSettingsStore::new(location.clone());
-
+    // What a git profile owns, built when it is first needed.
+    let profile_location = location.clone();
     let notifier = app.clone();
-    let search_auth = auth.clone();
-    let login_auth = auth.clone();
-    let refresher = PullRequestsRefresher::new(RefresherDependencies {
-        settings: pull_request_settings.clone(),
-        store: pull_requests.clone(),
-        search: Arc::new(move |query| {
-            let auth = search_auth.clone();
-            Box::pin(async move {
-                let api = github_api::GithubApi::new(Arc::new(move || auth.token()));
-                api.search_pull_requests(&query)
-                    .await
-                    .map_err(|e| e.message)
-            })
-        }),
-        is_logged_in: Arc::new(move || login_auth.state().logged_in),
-        on_new_pull_requests: Arc::new(move |fresh| {
-            commands::notify_new_pull_requests(&notifier, &fresh)
-        }),
+    let factory: git_profiles::ServicesFactory = Arc::new(move |profile: &GitProfile| {
+        let location = profile_location.with_prefix(&profile.file_prefix());
+        let auth = GitAuthStore::new(
+            location.clone(),
+            Arc::new(Keyring::new(&profile.keyring_account())),
+            profile.service,
+            &profile.api_url(),
+        );
+        let pull_requests = PullRequestsStore::new(location.clone());
+        let pull_request_settings = PullRequestSettingsStore::new(location.clone());
+        let (search_auth, login_auth) = (auth.clone(), auth.clone());
+        let notifier = notifier.clone();
+        let github = profile.service == git_profiles::GitService::Github;
+        let service = profile.service;
+        let refresher = PullRequestsRefresher::new(RefresherDependencies {
+            settings: pull_request_settings.clone(),
+            store: pull_requests.clone(),
+            search: Arc::new(move |query| {
+                let auth = search_auth.clone();
+                Box::pin(async move {
+                    if !github {
+                        return Err(format!(
+                            "Fetching the pull requests of {} is not supported yet.",
+                            service.label()
+                        ));
+                    }
+                    let api = github_api::GithubApi::new(Arc::new(move || auth.token()));
+                    api.search_pull_requests(&query)
+                        .await
+                        .map_err(|e| e.message)
+                })
+            }),
+            is_logged_in: Arc::new(move || login_auth.state().logged_in),
+            on_new_pull_requests: Arc::new(move |fresh| {
+                commands::notify_new_pull_requests(&notifier, &fresh)
+            }),
+        });
+        Arc::new(ProfileServices {
+            profile: profile.clone(),
+            auth,
+            orgs: GithubOrgsStore::new(location.clone()),
+            repositories: GithubRepositoriesStore::new(location),
+            pull_requests,
+            pull_request_settings,
+            refresher,
+        })
     });
+    let profiles = GitProfiles::new(location.clone(), factory);
 
     let announcer = app.clone();
     let updates = AppUpdates::new(
@@ -120,8 +149,6 @@ fn build_state(app: &tauri::AppHandle) -> AppState {
             themes: themes.clone(),
         },
         repositories: RepositoryStore::new(location.clone()),
-        github_orgs: GithubOrgsStore::new(location.clone()),
-        github_repositories: GithubRepositoriesStore::new(location.clone()),
         home,
         location,
         settings,
@@ -132,10 +159,7 @@ fn build_state(app: &tauri::AppHandle) -> AppState {
         presets,
         images,
         tool_icons,
-        auth,
-        pull_requests,
-        pull_request_settings,
-        refresher,
+        profiles,
         updates,
         run_git: commands::default_git(),
         pending_import: Mutex::new(None),
@@ -158,7 +182,9 @@ pub fn run() {
         .setup(|app| {
             let state = build_state(app.handle());
             state.schedule_update_checks();
-            state.refresher.reschedule();
+            for profile in state.profiles.all() {
+                profile.refresher.reschedule();
+            }
             let home = std::path::PathBuf::from(&state.home);
             app.manage(state);
             desktop::install_desktop_integration(&home);
@@ -199,20 +225,23 @@ pub fn run() {
             commands::export_settings,
             commands::preview_import,
             commands::apply_import,
-            commands::get_github_login,
-            commands::login_to_github,
-            commands::logout_from_github,
+            commands::get_git_login,
+            commands::login_to_git,
+            commands::logout_from_git,
+            commands::list_git_profiles,
+            commands::add_git_profile,
+            commands::delete_git_profile,
             commands::get_saved_pull_requests,
             commands::search_pull_requests,
             commands::get_pull_request_settings,
             commands::save_pull_request_settings,
             commands::refresh_pull_requests,
-            commands::get_github_orgs,
-            commands::inspect_github_orgs,
-            commands::set_github_selection,
-            commands::get_github_repositories,
-            commands::inspect_github_repositories,
-            commands::clone_github_repository,
+            commands::get_git_orgs,
+            commands::inspect_git_orgs,
+            commands::set_git_selection,
+            commands::get_git_repositories,
+            commands::inspect_git_repositories,
+            commands::clone_git_repository,
             commands::check_for_update,
             commands::get_available_update,
             commands::install_update,

@@ -11,7 +11,10 @@ async function sidebarAt(
   updates: Record<string, unknown> = {}
 ): Promise<ReturnType<typeof mount>> {
   ;(window as unknown as { api: unknown }).api = {
-    getGithubLogin: async () => ({ loggedIn }),
+    listGitProfiles: async () => [
+      { id: 'p1', service: 'github', name: 'Work', host: 'github.com', login: { loggedIn } },
+      { id: 'p2', service: 'gitlab', name: 'Lab', host: 'gitlab.com', login: { loggedIn: false } }
+    ],
     ...updates
   }
   const stub = { template: '<div />' }
@@ -21,7 +24,7 @@ async function sidebarAt(
       { path: '/repos', name: 'repos', component: stub },
       { path: '/settings/:tab?', name: 'settings', component: stub },
       { path: '/about', name: 'about', component: stub },
-      { path: '/github/pull-requests', name: 'github-pull-requests', component: stub }
+      { path: '/git/pull-requests/:profile?', name: 'git-pull-requests', component: stub }
     ]
   })
   await router.push(path)
@@ -81,15 +84,17 @@ describe('AppSidebar', () => {
     expect(wrapper.find('.sidebar-toggle').classes()).not.toContain('sidebar-link--active')
   })
 
-  it('shows the Github entry and its Pull Requests page only while logged in', async () => {
+  it('shows the Git entry, its Pull Requests page and one page per logged-in profile', async () => {
     const out = await sidebarAt('/repos')
-    expect(out.find('a[href="/github/pull-requests"]').exists()).toBe(false)
+    expect(out.find('a[href="/git/pull-requests"]').exists()).toBe(false)
 
-    const wrapper = await sidebarAt('/github/pull-requests', true)
+    const wrapper = await sidebarAt('/git/pull-requests', true)
     const links = wrapper.findAll('a.sidebar-link').map((link) => link.text())
-    expect(links.filter((link) => link !== 'Github')).toEqual([
+    expect(links).toEqual([
       'Repos',
+      'Git',
       'Pull Requests',
+      'Work',
       'General',
       'Git',
       'Tools',
@@ -99,7 +104,10 @@ describe('AppSidebar', () => {
       'Import/Export',
       'About'
     ])
-    expect(wrapper.find('a[href="/github/pull-requests"] svg').exists()).toBe(true)
+    expect(wrapper.find('a[href="/git/pull-requests/p1"] svg').exists()).toBe(true)
+    expect(wrapper.find('a[href="/git/pull-requests/p1"]').text()).toBe('Work')
+    // A profile logged out has no page.
+    expect(wrapper.find('a[href="/git/pull-requests/p2"]').exists()).toBe(false)
     expect(wrapper.find('a.sidebar-child').classes()).toContain('sidebar-link--active')
   })
 

@@ -92,6 +92,11 @@ const emit = defineEmits<{
 /** The main-process API, absent outside the desktop app. */
 const api: IpcApi | undefined = (window as { api?: IpcApi }).api
 
+const props = defineProps<{
+  /** The git profile (its id) the panel works on. */
+  profile: string
+}>()
+
 const view = ref<GithubOrgsView | null>(null)
 const loading = ref(false)
 const errorMessage = ref('')
@@ -101,7 +106,7 @@ const errorMessage = ref('')
  *
  * @param result - the answer.
  */
-function show(result: Awaited<ReturnType<IpcApi['getGithubOrgs']>>): void {
+function show(result: Awaited<ReturnType<IpcApi['getGitOrgs']>>): void {
   if (result.success) view.value = result.view
   else errorMessage.value = result.message
 }
@@ -112,7 +117,7 @@ async function inspect(): Promise<void> {
   loading.value = true
   errorMessage.value = ''
   try {
-    show(await api.inspectGithubOrgs())
+    show(await api.inspectGitOrgs(props.profile))
   } catch {
     errorMessage.value = 'The organizations couldn’t be inspected.'
   } finally {
@@ -123,7 +128,7 @@ async function inspect(): Promise<void> {
 onMounted(async () => {
   if (!api) return
   try {
-    show(await api.getGithubOrgs())
+    show(await api.getGitOrgs(props.profile))
   } catch {
     errorMessage.value = 'The organizations couldn’t be read.'
   }
@@ -168,7 +173,7 @@ async function save(selection: GithubSelection): Promise<void> {
   view.value = { ...view.value!, selection }
   try {
     // Plain copies: reactive proxies can't cross the IPC boundary (they aren't structured-cloneable).
-    const result = await api?.setGithubSelection({
+    const result = await api?.setGitSelection(props.profile, {
       disabledOrgs: [...selection.disabledOrgs],
       disabledTeams: [...selection.disabledTeams]
     })

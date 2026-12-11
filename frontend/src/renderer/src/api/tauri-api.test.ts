@@ -24,15 +24,16 @@ describe('createTauriApi', () => {
       name: 'Web',
       filter: { search: 'x' }
     })
-    await api.cloneGithubRepository('acme', 'shop', '/code')
-    expect(invoke).toHaveBeenLastCalledWith(IpcChannel.CloneGithubRepository, {
+    await api.cloneGitRepository('p1', 'acme', 'shop', '/code')
+    expect(invoke).toHaveBeenLastCalledWith(IpcChannel.CloneGitRepository, {
+      profile: 'p1',
       org: 'acme',
       name: 'shop',
       targetPath: '/code'
     })
-    await api.runRepositoryAction('github', ['/a'])
+    await api.runRepositoryAction('git', ['/a'])
     expect(invoke).toHaveBeenLastCalledWith(IpcChannel.RunRepositoryAction, {
-      action: 'github',
+      action: 'git',
       paths: ['/a']
     })
   })

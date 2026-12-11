@@ -11,13 +11,16 @@ use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// The files of the configuration folder, copied when the folder changes.
-pub const CONFIG_FILES: [&str; 11] = [
+/// The files of the configuration folder, copied when the folder changes (with the files of the
+/// git profiles other than the first, which start with `git-`).
+pub const CONFIG_FILES: [&str; 13] = [
     "settings.json",
     "repositories.json",
     "presets.json",
     "repo-rules.json",
     "repo-views.json",
+    "tools.json",
+    "git-profiles.json",
     "custom-themes.json",
     "github-auth.json",
     "github-orgs.json",
@@ -119,6 +122,9 @@ pub fn validate_update_check_hours(hours: &Value) -> String {
 pub struct ConfigLocation {
     home: String,
     pub default_dir: PathBuf,
+    /// What every file name starts with: a git profile keeps its files beside the others, under
+    /// names of its own.
+    prefix: String,
 }
 
 impl ConfigLocation {
@@ -127,6 +133,15 @@ impl ConfigLocation {
         Self {
             home: home.to_string(),
             default_dir,
+            prefix: String::new(),
+        }
+    }
+
+    /// The same location, with every file name starting with `prefix`.
+    pub fn with_prefix(&self, prefix: &str) -> Self {
+        Self {
+            prefix: prefix.to_string(),
+            ..self.clone()
         }
     }
 
@@ -149,7 +164,7 @@ impl ConfigLocation {
 
     /// The path of a file of the configuration folder.
     pub fn file(&self, name: &str) -> PathBuf {
-        self.current().join(name)
+        self.current().join(format!("{}{name}", self.prefix))
     }
 
     /// Moves the configuration to another folder: creates it and copies the files the new
@@ -163,8 +178,18 @@ impl ConfigLocation {
         let source = self.current();
         fs::create_dir_all(&target).map_err(|e| e.to_string())?;
         if target != source {
-            for name in CONFIG_FILES {
-                let (from, to) = (source.join(name), target.join(name));
+            let profile_files = fs::read_dir(&source)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter_map(|entry| entry.file_name().into_string().ok())
+                .filter(|name| name.starts_with("git-") && name.ends_with(".json"));
+            let names = CONFIG_FILES
+                .iter()
+                .map(|name| name.to_string())
+                .chain(profile_files);
+            for name in names {
+                let (from, to) = (source.join(&name), target.join(&name));
                 if from.exists() && !to.exists() {
                     fs::copy(&from, &to).map_err(|e| e.to_string())?;
                 }
@@ -411,6 +436,20 @@ mod tests {
             .change(location.default_dir.to_str().unwrap())
             .unwrap();
         assert_eq!(location.current(), location.default_dir);
+    }
+
+    #[test]
+    fn prefixes_the_files_of_a_profile_and_copies_them_with_the_folder() {
+        let (dir, location, _store) = setup();
+        let profile = location.with_prefix("git-ab12-");
+        assert_eq!(
+            profile.file("orgs.json"),
+            location.current().join("git-ab12-orgs.json")
+        );
+        write_json(&profile.file("orgs.json"), &json!({"a": 1}), 0o644).unwrap();
+        let target = dir.path().join("moved");
+        location.change(target.to_str().unwrap()).unwrap();
+        assert!(target.join("git-ab12-orgs.json").exists());
     }
 
     #[test]

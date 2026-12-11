@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  arrangePullRequests,
   DEFAULT_PULL_REQUESTS_QUERY,
   findLocalRepository,
   newPullRequests,
@@ -10,7 +11,9 @@ import {
   repositoriesRoute,
   repositoryKeys,
   statusOf,
-  type FoundPullRequest
+  type FoundPullRequest,
+  type ListedPullRequest,
+  type PullRequestFilter
 } from './github-pull-requests'
 
 describe('github pull requests helpers', () => {
@@ -88,5 +91,55 @@ describe('new pull requests', () => {
     expect(parseRepositoriesQuery(['A/B', 'ignored'])).toEqual(['a/b'])
     expect(parseRepositoriesQuery('nope,a b/c,a/b/c,ok/ok')).toEqual(['ok/ok'])
     expect(parseRepositoriesQuery(undefined)).toEqual([])
+  })
+})
+
+describe('arrangePullRequests', () => {
+  const make = (
+    number: number,
+    title: string,
+    org: string,
+    author: string,
+    status: ListedPullRequest['status'],
+    profile: string
+  ): ListedPullRequest => ({
+    number,
+    title,
+    url: `https://x/${number}`,
+    author,
+    status,
+    draft: false,
+    org,
+    name: 'repo',
+    repositoryUrl: '',
+    nameParts: [],
+    tags: number === 3 ? ['backend'] : [],
+    profile
+  })
+  const all = [
+    make(1, 'Fix login', 'zeta', 'bob', 'success', 'a'),
+    make(2, 'Add cache', 'alpha', 'alice', 'failure', 'b'),
+    make(3, 'Bump deps', 'mid', 'carol', 'success', 'a')
+  ]
+  const nothing: PullRequestFilter = { text: '', status: 'all', profile: 'all' }
+
+  it('keeps the fetched order, and sorts on request without touching the list', () => {
+    expect(arrangePullRequests(all, nothing, 'fetched').map((p) => p.number)).toEqual([1, 2, 3])
+    expect(arrangePullRequests(all, nothing, 'repository').map((p) => p.number)).toEqual([2, 3, 1])
+    expect(arrangePullRequests(all, nothing, 'title').map((p) => p.number)).toEqual([2, 3, 1])
+    expect(arrangePullRequests(all, nothing, 'author').map((p) => p.number)).toEqual([2, 1, 3])
+    expect(all.map((p) => p.number)).toEqual([1, 2, 3])
+  })
+
+  it('filters on the text, the status and the profile', () => {
+    const run = (filter: Partial<PullRequestFilter>): number[] =>
+      arrangePullRequests(all, { ...nothing, ...filter }, 'fetched').map((p) => p.number)
+    expect(run({ text: 'CACHE' })).toEqual([2])
+    expect(run({ text: 'alpha/repo' })).toEqual([2])
+    expect(run({ text: '#3' })).toEqual([3])
+    expect(run({ text: 'backend' })).toEqual([3])
+    expect(run({ status: 'success' })).toEqual([1, 3])
+    expect(run({ profile: 'b' })).toEqual([2])
+    expect(run({ profile: 'a', status: 'success', text: 'bump' })).toEqual([3])
   })
 })

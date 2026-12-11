@@ -14,7 +14,13 @@ The sections of the **Settings** page. **Settings** in the sidebar is not a page
 
 ## Git
 
-The **Settings → Git** section has one tab, **Github**, which logs in with a personal access token (the `repo` scope gives access to private repositories). Once logged in, it shows, in this order, the sections below. Logging out forgets the token and what was saved from GitHub.
+The **Settings → Git** section manages **git profiles**: your accounts on git services, as many as you want (a work and a personal GitHub, a GitLab, a Gitea…).
+
+**Add a git profile**, the form before the tabs, takes a **Service** (GitHub, GitLab or Gitea), a **Profile name** (unique, up to 40 characters) and, for GitLab and Gitea, an optional **Host** for a self-hosted server (`git.example.org`; `gitlab.com` and `gitea.com` by default). GitHub is always github.com (GitHub Enterprise is a future improvement).
+
+Below it, **one tab per profile**, named with its service's icon and the profile name. A tab logs in with a personal access token (GitHub: the `repo` scope gives access to private repositories; GitLab: `read_api`; Gitea: a token with read access), and **Delete the profile** removes it with everything saved for it. Logging out forgets the token and what was saved from the service.
+
+Once logged in, a **GitHub** profile shows, in this order, the sections below. For **GitLab and Gitea** profiles the login works, and a profile logged in appears in the sidebar and the Pull Requests menu, but listing organizations, teams and repositories, cloning and fetching pull requests are **future improvements**. A profile that existed before profiles (the former Github tab) becomes the profile **GitHub** and keeps its token and data.
 
 ### Organizations and teams
 
@@ -22,7 +28,7 @@ The organizations you belong to, each with your teams in it, as nested checkboxe
 
 ### Pull request
 
-**Settings → Git → Github → Pull Request** sets the **background fetch** of the pull requests the Repos page shows (their count tag and their links):
+**Settings → Git → a GitHub profile → Pull Request** sets the **background fetch** of the pull requests the Repos page shows (their count tag and their links):
 
 - **Background fetch query**: the GitHub search the fetch runs, `AND`, `OR` and parentheses included. It starts as the default query of the Pull Requests page. Saved by itself once valid.
 - **Auto Refresh frequency** (minutes, 1 to 1440): how often the fetch runs by itself. Empty (the default): never; the pull requests are then only fetched with the button below. When set, the fetch also runs when Grepo starts and when you log in.
@@ -30,7 +36,7 @@ The organizations you belong to, each with your teams in it, as nested checkboxe
 
 When a fetch finds pull requests that the previous one didn't have, Grepo shows a **system notification** ("3 new pull requests in example/api, …"). Clicking it brings the window forward and opens the Repos page showing only the repositories of the new pull requests, with the other filters cleared and a **Show all** button above the grid to go back. The first fetch ever sends no notification (everything would be new), and neither does a system without notifications.
 
-Each fetch replaces the previous result, saved locally (`github-pull-requests.json`; logging out clears it). The fetch keeps the first 50 results. The Pull Requests page runs its own searches and saves nothing.
+Each fetch replaces the previous result, saved locally (`github-pull-requests.json` for the first profile, `git-<id>-pull-requests.json` for the others; logging out clears it). The fetch keeps the first 50 results. The Pull Requests page runs its own searches and saves nothing.
 
 ### Repositories
 
@@ -41,7 +47,7 @@ Each fetch replaces the previous result, saved locally (`github-pull-requests.js
 
 The result of the last inspection is **saved locally** (`github-repositories.json`) and shown again when you open the section, brought up to date with the local repositories; click **Inspect repositories** to ask GitHub again. Logging out forgets it.
 
-![Settings → Git → Github: the organizations and teams, then the repositories found, cloned or missing](../images/settings-github.png)
+![Settings → Git → a GitHub profile: the organizations and teams, then the repositories found, cloned or missing](../images/settings-github.png)
 
 ![The repositories inspection: cloned and missing repositories, with their folder field and Clone button](../images/settings-github-repositories.png)
 

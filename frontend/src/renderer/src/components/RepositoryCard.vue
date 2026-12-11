@@ -139,7 +139,7 @@
         All
       </button>
       <button
-        v-if="githubLoggedIn && repository.github"
+        v-if="gitLoggedIn && repository.github"
         type="button"
         class="repository-card-action repository-card-action--pull-requests"
         :class="{ 'repository-card-action--on': pullRequestsOpen }"
@@ -200,14 +200,14 @@ const props = withDefaults(
     tagStyles?: Record<string, TagStyle>
     /** The local repositories paths (settings): stripped from the path the card shows. */
     basePaths?: string[]
-    /** Whether the user is logged in to GitHub: the pull requests button needs it. */
-    githubLoggedIn?: boolean
+    /** Whether a git profile is logged in: the pull requests button needs it. */
+    gitLoggedIn?: boolean
   }>(),
   {
     attributes: () => defaultAttributes(),
     tagStyles: () => ({}),
     basePaths: () => [],
-    githubLoggedIn: false
+    gitLoggedIn: false
   }
 )
 
