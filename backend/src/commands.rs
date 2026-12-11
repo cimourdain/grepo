@@ -34,7 +34,7 @@ use chrono::{Local, SecondsFormat, Utc};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -1025,10 +1025,22 @@ pub fn get_available_update(state: State<'_, AppState>) -> Value {
     to_json(&state.updates.available())
 }
 
-/// This build cannot replace itself: see `updates.rs`.
+/// Downloads the newer release, installs it and restarts the app; it only answers when it could
+/// not (see `updates.rs`), and tells the download's progress with `update:progress`.
 #[tauri::command]
-pub fn install_update() -> Value {
-    fail("This build cannot update itself.")
+pub async fn install_update(app: AppHandle, state: State<'_, AppState>) -> Result<Value, String> {
+    if !state.updates.can_install() {
+        return Ok(fail("This build cannot update itself."));
+    }
+    let announcer = app.clone();
+    match crate::updates::install(&app, move |percent| {
+        let _ = announcer.emit("update:progress", percent);
+    })
+    .await
+    {
+        Ok(()) => app.restart(),
+        Err(message) => Ok(fail(&message)),
+    }
 }
 
 /// Shows a notification of new pull requests, which opens the Repos page on their repositories.

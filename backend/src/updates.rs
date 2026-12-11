@@ -2,8 +2,11 @@
 //! too. The newer release the last successful check found is kept (in memory) and reported when
 //! it changes.
 //!
-//! This build cannot replace itself: Tauri's updater needs releases signed with an update key
-//! the project doesn't have yet, so the release is downloaded by hand (`canInstall` is false).
+//! A release build can replace itself (`canInstall`): Tauri's updater plugin downloads the
+//! package the release publishes for this system, checks its signature against the public key of
+//! `tauri.conf.json`, installs it and restarts the app. Any other build (a local or a development
+//! one, unsigned; a Linux build that isn't an AppImage) shows the release's page to download it by
+//! hand.
 
 use serde::Serialize;
 use std::sync::{Arc, Mutex};
@@ -85,6 +88,7 @@ pub type OnAvailableChange = Arc<dyn Fn(Option<AvailableUpdate>) + Send + Sync>;
 
 pub struct AppUpdates {
     current_version: String,
+    can_install: bool,
     api_url: String,
     client: reqwest::Client,
     found: Mutex<Option<AvailableUpdate>>,
@@ -93,17 +97,23 @@ pub struct AppUpdates {
 }
 
 impl AppUpdates {
-    pub fn new(current_version: &str, on_change: OnAvailableChange) -> Arc<Self> {
-        Self::with_api_url(current_version, API_URL, on_change)
+    pub fn new(
+        current_version: &str,
+        can_install: bool,
+        on_change: OnAvailableChange,
+    ) -> Arc<Self> {
+        Self::with_api_url(current_version, API_URL, can_install, on_change)
     }
 
     pub fn with_api_url(
         current_version: &str,
         api_url: &str,
+        can_install: bool,
         on_change: OnAvailableChange,
     ) -> Arc<Self> {
         Arc::new(Self {
             current_version: current_version.to_string(),
+            can_install,
             api_url: api_url.trim_end_matches('/').to_string(),
             client: reqwest::Client::builder()
                 .user_agent("grepo")
@@ -114,6 +124,11 @@ impl AppUpdates {
             on_change,
             timer: Mutex::default(),
         })
+    }
+
+    /// Whether this build can replace itself with a newer release.
+    pub fn can_install(&self) -> bool {
+        self.can_install
     }
 
     /// The newer release the last successful check found, `None` when none.
@@ -207,9 +222,53 @@ impl AppUpdates {
         Ok(UpdateCheck::Available {
             latest_version,
             release_url: format!("https://github.com/{REPOSITORY}/releases/tag/{encoded}"),
-            can_install: false,
+            can_install: self.can_install,
         })
     }
+}
+
+/// Tells whether a build can replace itself: only a release build (the others aren't signed), and,
+/// on Linux, only when it runs from an AppImage (the one package the updater replaces).
+///
+/// * `flavor` - what the build was made as (`GREPO_BUILD`: `release`, `local`…), `None` in development.
+/// * `linux` - whether the system is Linux.
+/// * `appimage` - whether the app runs from an AppImage.
+pub fn can_install_update(flavor: Option<&str>, linux: bool, appimage: bool) -> bool {
+    flavor == Some("release") && (!linux || appimage)
+}
+
+/// Downloads the release published for this system, installs it, and tells the progress as a
+/// percentage. The updater checks the package's signature with the public key of the
+/// configuration: nothing unsigned is installed.
+///
+/// # Errors
+///
+/// The reason the update failed: no release for this system, a download, signature or
+/// installation failure.
+pub async fn install(
+    app: &tauri::AppHandle,
+    on_progress: impl Fn(u8) + Send + 'static,
+) -> Result<(), String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|e| format!("Could not check the update: {e}"))?
+        .ok_or("No newer release is published for this system.")?;
+    let mut downloaded: u64 = 0;
+    update
+        .download_and_install(
+            move |chunk, total| {
+                downloaded += chunk as u64;
+                if let Some(total) = total.filter(|t| *t > 0) {
+                    on_progress((downloaded * 100 / total).min(100) as u8);
+                }
+            },
+            || {},
+        )
+        .await
+        .map_err(|e| format!("Could not install the update: {e}"))
 }
 
 #[cfg(test)]
@@ -227,6 +286,15 @@ mod tests {
         assert_eq!(version_of_tag("nightly"), None);
         assert_eq!(version_of_tag("grepo-0.3.0"), None);
         assert_eq!(version_of_tag("v1.2"), None);
+    }
+
+    #[test]
+    fn only_a_release_build_replaces_itself() {
+        assert!(can_install_update(Some("release"), false, false));
+        assert!(can_install_update(Some("release"), true, true));
+        assert!(!can_install_update(Some("release"), true, false));
+        assert!(!can_install_update(Some("local"), false, false));
+        assert!(!can_install_update(None, false, false));
     }
 
     #[test]
@@ -253,6 +321,7 @@ mod tests {
         let updates = AppUpdates::with_api_url(
             current,
             &base,
+            true,
             Arc::new(move |found| log.lock().unwrap().push(found.map(|f| f.latest_version))),
         );
         (updates, changes)
@@ -269,7 +338,7 @@ mod tests {
             UpdateCheck::Available {
                 latest_version: "0.5.0".into(),
                 release_url: "https://github.com/cimourdain/grepo/releases/tag/grepo-v0.5.0".into(),
-                can_install: false
+                can_install: true
             }
         );
         block_on(updates.check());

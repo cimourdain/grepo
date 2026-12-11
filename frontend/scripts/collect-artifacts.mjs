@@ -5,6 +5,10 @@
 // - win:   `Grepo-Setup-<version>.exe` (the installer) and `Grepo-<version>-portable.exe`
 // - mac:   `Grepo-<version>-arm64.dmg` and `Grepo-<version>-x64.dmg`
 //
+// When the build was signed for the in-app update (`task build-* UPDATER=true`), it also copies what
+// the updater downloads, with its signature (`<name>.sig`): the AppImage, the installer, and on
+// macOS `Grepo-<version>-<arch>.app.tar.gz`. `update-manifest.mjs` then describes them.
+//
 // Usage: node frontend/scripts/collect-artifacts.mjs <linux|win|mac>   (from any folder)
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -30,6 +34,8 @@ function find(folder, extension) {
 function keep(from, name) {
   mkdirSync(out, { recursive: true })
   copyFileSync(from, join(out, name))
+  // The signature the updater checks, present when the build was signed.
+  if (existsSync(`${from}.sig`)) copyFileSync(`${from}.sig`, join(out, `${name}.sig`))
   console.log(`${name} <- ${from}`)
 }
 
@@ -52,6 +58,10 @@ if (platform === 'linux') {
     const folder = join(target, triple, 'release', 'bundle', 'dmg')
     if (!existsSync(folder)) continue
     keep(find(folder, '.dmg'), `Grepo-${version}-${arch}.dmg`)
+    const macos = join(target, triple, 'release', 'bundle', 'macos')
+    if (existsSync(macos) && readdirSync(macos).some((name) => name.endsWith('.app.tar.gz'))) {
+      keep(find(macos, '.app.tar.gz'), `Grepo-${version}-${arch}.app.tar.gz`)
+    }
     found += 1
   }
   if (found === 0) throw new Error(`No disk image found in ${target}.`)
