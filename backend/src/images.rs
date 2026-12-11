@@ -87,7 +87,8 @@ pub type Download = Result<(String, Vec<u8>), String>;
 pub type Fetcher =
     Arc<dyn Fn(String) -> Pin<Box<dyn Future<Output = Download> + Send>> + Send + Sync>;
 
-/// A fetcher over HTTP: `https:` only (a redirection must not leave it), a few seconds, a size limit.
+/// A fetcher over HTTP: `https:` only (a redirection must not leave it), a few seconds, a size
+/// limit, and a `User-Agent` naming the app.
 pub fn http_fetcher() -> Fetcher {
     let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
@@ -98,6 +99,12 @@ pub fn http_fetcher() -> Fetcher {
             }
         }))
         .timeout(TIMEOUT)
+        // Some hosts (Wikimedia's among them) refuse a request that doesn't say who makes it.
+        .user_agent(concat!(
+            "Grepo/",
+            env!("CARGO_PKG_VERSION"),
+            " (+https://github.com/cimourdain/grepo)"
+        ))
         .build()
         .unwrap_or_default();
     Arc::new(move |url| {
@@ -409,9 +416,18 @@ mod tests {
             (22, RULE_IMAGE_MAX_HEIGHT)
         );
         let small = png(10, 10);
-        assert_eq!(resize_image_to(&small, "image/png", RULE_IMAGE_MAX_HEIGHT), small);
-        assert_eq!(resize_image_to(&[1, 2, 3], "image/png", RULE_IMAGE_MAX_HEIGHT), vec![1, 2, 3]);
-        assert_eq!(resize_image_to(&[1, 2, 3], "image/gif", RULE_IMAGE_MAX_HEIGHT), vec![1, 2, 3]);
+        assert_eq!(
+            resize_image_to(&small, "image/png", RULE_IMAGE_MAX_HEIGHT),
+            small
+        );
+        assert_eq!(
+            resize_image_to(&[1, 2, 3], "image/png", RULE_IMAGE_MAX_HEIGHT),
+            vec![1, 2, 3]
+        );
+        assert_eq!(
+            resize_image_to(&[1, 2, 3], "image/gif", RULE_IMAGE_MAX_HEIGHT),
+            vec![1, 2, 3]
+        );
     }
 
     #[test]
