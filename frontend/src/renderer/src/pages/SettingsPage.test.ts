@@ -30,7 +30,7 @@ function installApi(): void {
 }
 
 describe('SettingsPage', () => {
-  it('orders the tabs: General, Github, Rules, View, Theme, Import/Export', async () => {
+  it('shows the section the address names, General without one, with no tab bar', async () => {
     installApi()
     const router = createRouter({
       history: createMemoryHistory(),
@@ -39,14 +39,21 @@ describe('SettingsPage', () => {
     await router.push('/settings')
     const wrapper = mount(SettingsPage, { global: { plugins: [router] } })
     await flushPromises()
-    expect(wrapper.findAll('.page-tab[role="tab"]').map((tab) => tab.text())).toEqual([
-      'General',
-      'Github',
-      'Rules',
-      'View',
-      'Theme',
-      'Import/Export'
-    ])
+    expect(wrapper.find('.page-tab-bar').exists()).toBe(false)
+    expect(wrapper.find('h2').text()).toBe('General')
+    const visible = (): string[] =>
+      wrapper
+        .findAll('.settings-section')
+        .filter((section) => !(section.attributes('style') ?? '').includes('display: none'))
+        .map((section) => section.text())
+    expect(visible()).toHaveLength(1)
+
+    await router.push('/settings/theme')
+    expect(wrapper.find('h2').text()).toBe('Theme')
+    await router.push('/settings/import-export')
+    expect(wrapper.find('h2').text()).toBe('Import/Export')
+    await router.push('/settings/unknown')
+    expect(wrapper.find('h2').text()).toBe('General')
   })
 
   it('has no application name and version footer (they are on the About page)', async () => {

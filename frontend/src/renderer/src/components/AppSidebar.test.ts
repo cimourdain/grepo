@@ -30,17 +30,27 @@ async function sidebarAt(
   return wrapper
 }
 
+/** Whether a `v-show` element is shown (jsdom has no layout: the style tells). */
+function shown(element: { attributes: (name: string) => string | undefined }): boolean {
+  return !(element.attributes('style') ?? '').includes('display: none')
+}
+
 describe('AppSidebar', () => {
   it('lists Repos, then Settings and About at the bottom, About after Settings', async () => {
     const wrapper = await sidebarAt('/repos')
     const links = wrapper.findAll('a.sidebar-link').map((link) => link.text())
-    expect(links).toEqual(['Repos', 'Settings', 'About'])
-    expect(
-      wrapper
-        .find('.sidebar-bottom')
-        .findAll('a')
-        .map((a) => a.attributes('href'))
-    ).toEqual(['/settings', '/about'])
+    expect(links).toEqual([
+      'Repos',
+      'General',
+      'Github',
+      'Rules',
+      'View',
+      'Theme',
+      'Import/Export',
+      'About'
+    ])
+    expect(wrapper.find('.sidebar-bottom button').text()).toBe('Settings')
+    expect(wrapper.find('.sidebar-bottom a[href="/about"]').exists()).toBe(true)
     expect(wrapper.find('a[href="/about"] svg').exists()).toBe(true)
   })
 
@@ -67,7 +77,7 @@ describe('AppSidebar', () => {
   it('highlights the current entry', async () => {
     const wrapper = await sidebarAt('/about')
     expect(wrapper.find('a[href="/about"]').classes()).toContain('sidebar-link--active')
-    expect(wrapper.find('a[href="/settings"]').classes()).not.toContain('sidebar-link--active')
+    expect(wrapper.find('.sidebar-toggle').classes()).not.toContain('sidebar-link--active')
   })
 
   it('shows the Github entry and its Pull Requests page only while logged in', async () => {
@@ -76,8 +86,67 @@ describe('AppSidebar', () => {
 
     const wrapper = await sidebarAt('/github/pull-requests', true)
     const links = wrapper.findAll('a.sidebar-link').map((link) => link.text())
-    expect(links).toEqual(['Repos', 'Github', 'Pull Requests', 'Settings', 'About'])
+    expect(links.filter((link) => link !== 'Github')).toEqual([
+      'Repos',
+      'Pull Requests',
+      'General',
+      'Rules',
+      'View',
+      'Theme',
+      'Import/Export',
+      'About'
+    ])
     expect(wrapper.find('a[href="/github/pull-requests"] svg').exists()).toBe(true)
     expect(wrapper.find('a.sidebar-child').classes()).toContain('sidebar-link--active')
+  })
+
+  it('folds the Settings submenu by default and unfolds it with a click on Settings', async () => {
+    const wrapper = await sidebarAt('/repos')
+    const toggle = wrapper.find('.sidebar-toggle')
+    const menu = (): ReturnType<typeof wrapper.find> => wrapper.find('#sidebar-settings-menu')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(shown(menu())).toBe(false)
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(shown(menu())).toBe(true)
+    expect(
+      menu()
+        .findAll('a')
+        .map((a) => a.attributes('href'))
+    ).toEqual([
+      '/settings/general',
+      '/settings/github',
+      '/settings/rules',
+      '/settings/view',
+      '/settings/theme',
+      '/settings/import-export'
+    ])
+
+    await toggle.trigger('click')
+    expect(shown(menu())).toBe(false)
+  })
+
+  it('unfolds the submenu on a Settings page and highlights its section', async () => {
+    const wrapper = await sidebarAt('/repos')
+    await wrapper.find('.sidebar-toggle').trigger('click')
+    await wrapper.find('.sidebar-toggle').trigger('click')
+    expect(shown(wrapper.find('#sidebar-settings-menu'))).toBe(false)
+
+    const opened = await sidebarAt('/settings/rules')
+    expect(shown(opened.find('#sidebar-settings-menu'))).toBe(true)
+    expect(opened.find('a[href="/settings/rules"]').classes()).toContain('sidebar-link--active')
+    expect(opened.find('a[href="/settings/general"]').classes()).not.toContain(
+      'sidebar-link--active'
+    )
+    expect(opened.find('.sidebar-toggle').classes()).not.toContain('sidebar-link--active')
+
+    await opened.find('.sidebar-toggle').trigger('click')
+    expect(opened.find('.sidebar-toggle').classes()).toContain('sidebar-link--active')
+  })
+
+  it('highlights General on /settings', async () => {
+    const wrapper = await sidebarAt('/settings')
+    expect(wrapper.find('a[href="/settings/general"]').classes()).toContain('sidebar-link--active')
   })
 })

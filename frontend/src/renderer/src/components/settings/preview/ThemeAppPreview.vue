@@ -43,8 +43,10 @@
             <span :class="['mock-link', { 'mock-link--active': page === 'pull-requests' }]">
               Pull Requests
             </span>
-            <span :class="['mock-link', { 'mock-link--active': page === 'settings' }]">
-              Settings
+            <span class="mock-link">Settings ›</span>
+            <span v-if="page === 'settings'" class="mock-children">
+              <span class="mock-link">General</span>
+              <span class="mock-link mock-link--active">Github</span>
             </span>
             <span class="mock-link">About <span class="mock-tag">New</span></span>
           </div>

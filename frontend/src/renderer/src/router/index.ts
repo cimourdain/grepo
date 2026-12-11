@@ -1,6 +1,6 @@
 /**
  * Renderer router: Repos (`/repos`, or opened on a saved preset at `/repos/preset/:presetName`)
- * Github → Pull Requests (`/github/pull-requests`), Settings (`/settings`, a tab of it at `/settings/:tab`) and About (`/about`).
+ * Github → Pull Requests (`/github/pull-requests`), Settings (`/settings`, a section of it at `/settings/:tab`) and About (`/about`).
  */
 import { createRouter, createWebHashHistory } from 'vue-router'
 

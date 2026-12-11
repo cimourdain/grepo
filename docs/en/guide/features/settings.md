@@ -1,6 +1,6 @@
 # Settings
 
-The tabs of the **Settings** page.
+The sections of the **Settings** page. **Settings** in the sidebar is not a page: click it to unfold or fold its submenu (folded by default), whose entries open the sections: **General**, **Github**, **Rules**, **View**, **Theme** and **Import/Export**. The submenu unfolds by itself when a link opens a Settings section.
 
 ## General
 
@@ -39,7 +39,7 @@ Each fetch replaces the previous result, saved locally (`github-pull-requests.js
 - **cloned**: a repository of the Local repositories path has its GitHub remote (the local folders are read again at each inspection); its local path shows;
 - **missing**: not found locally, with its own **folder field** (it suggests your local repositories paths) and a **Clone** button. It runs `git clone` over SSH (`git@github.com:org/name.git`, with your own SSH keys: the token isn't used) into `<folder>/<name>`. The folder is optional: empty, the first Local repositories path is used. A repository cloned into a folder outside the local repositories paths stays "cloned" as long as that folder is a git clone. The folder must not exist yet, and the repository then shows as cloned.
 
-The result of the last inspection is **saved locally** (`github-repositories.json`) and shown again when you open the tab, brought up to date with the local repositories; click **Inspect repositories** to ask GitHub again. Logging out forgets it.
+The result of the last inspection is **saved locally** (`github-repositories.json`) and shown again when you open the section, brought up to date with the local repositories; click **Inspect repositories** to ask GitHub again. Logging out forgets it.
 
 ![Settings → Github: the organizations and teams, then the repositories found, cloned or missing](../images/settings-github.png)
 
@@ -53,7 +53,7 @@ The result of the last inspection is **saved locally** (`github-repositories.jso
 
 ### Regular expressions
 
-Every search query of the Rules tab is a JavaScript regular expression, case-insensitive and matching anywhere in the text. An information block at the top of the tab gives examples: `shop` (contains), `^shop` (starts with), `-web$` (ends with), `^(main|master)$` (exactly), and `^(?!(main|master)$)` (anything but): there is no `!` negation, use a negative lookahead.
+Every search query of the Rules section is a JavaScript regular expression, case-insensitive and matching anywhere in the text. An information block at the top of the section gives examples: `shop` (contains), `^shop` (starts with), `-web$` (ends with), `^(main|master)$` (exactly), and `^(?!(main|master)$)` (anything but): there is no `!` negation, use a negative lookahead.
 
 ### Naming rules
 

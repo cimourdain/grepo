@@ -1,10 +1,7 @@
-<!-- The Settings page of the theme preview (`ThemeAppPreview.vue`): forms, tabs and messages. -->
+<!-- The Settings page of the theme preview (`ThemeAppPreview.vue`): a section's title, forms and messages. -->
 <template>
   <div class="mock-settings">
-    <div class="tabs">
-      <span class="tab tab--selected">Github</span>
-      <span class="tab">Rules <span class="count">3</span></span>
-    </div>
+    <h3 class="title">Github</h3>
     <strong>Repositories</strong>
     <span class="muted">A hint explaining the field below.</span>
     <span class="field">/home/me/code</span>
@@ -41,7 +38,6 @@
   gap: 6px;
 }
 
-.tabs,
 .row,
 .entry {
   display: flex;
@@ -49,25 +45,8 @@
   gap: 6px;
 }
 
-.tabs {
-  border-bottom: 1px solid var(--color-border);
-}
-
-.tab {
-  padding: 2px 6px;
-  border-bottom: 2px solid transparent;
-  color: var(--color-text-muted);
-}
-
-.tab--selected {
-  border-bottom-color: var(--color-accent);
-  color: var(--color-text);
-}
-
-.count {
-  padding: 0 4px;
-  border-radius: 8px;
-  background: var(--color-neutral-surface);
+.title {
+  margin: 0;
   color: var(--color-text);
 }
 
