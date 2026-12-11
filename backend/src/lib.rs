@@ -100,6 +100,17 @@ fn build_state(app: &tauri::AppHandle) -> AppState {
             http_fetcher(),
         )),
     ));
+    // The custom tools' icons: smaller, and kept in a folder of their own.
+    let tool_icons = Arc::new(
+        ImageLoader::new(
+            &home,
+            Some(
+                RemoteImages::new(data_dir.join("remote-icons"), http_fetcher())
+                    .with_max_height(images::TOOL_ICON_MAX_HEIGHT),
+            ),
+        )
+        .with_max_height(images::TOOL_ICON_MAX_HEIGHT),
+    );
     AppState {
         exchange: SettingsExchange {
             settings: settings.clone(),
@@ -120,6 +131,7 @@ fn build_state(app: &tauri::AppHandle) -> AppState {
         themes,
         presets,
         images,
+        tool_icons,
         auth,
         pull_requests,
         pull_request_settings,
@@ -177,6 +189,7 @@ pub fn run() {
             commands::get_repo_rules,
             commands::save_repo_rules,
             commands::get_tools,
+            commands::load_tool_icon,
             commands::save_tools,
             commands::get_repo_views,
             commands::save_repo_views,

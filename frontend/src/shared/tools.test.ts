@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { actionLabel, parseRepositoryAction } from './repository-actions'
 import {
   DEFAULT_TOOLS,
-  isIconUrl,
   parseTools,
   toolActions,
   validateCustomTool,
@@ -49,9 +48,12 @@ describe('tools', () => {
     )
   })
 
-  it('tell an address from a path', () => {
-    expect(isIconUrl('https://example.com/a.png')).toBe(true)
-    expect(isIconUrl('/home/me/a.png')).toBe(false)
+  it('accept an https address or a file as an icon, not another address', () => {
+    expect(validateCustomTool({ ...zed, icon: 'https://example.com/a.png' }, [])).toBe('')
+    expect(validateCustomTool({ ...zed, icon: '/home/me/a.png' }, [])).toBe('')
+    expect(validateCustomTool({ ...zed, icon: 'http://example.com/a.png' }, [])).toBe(
+      'The icon must be an https:// address or a file.'
+    )
   })
 })
 

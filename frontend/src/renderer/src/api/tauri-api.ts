@@ -55,6 +55,7 @@ export function createTauriApi(): IpcApi {
     getRepoRules: () => invoke(IpcChannel.GetRepoRules),
     saveRepoRules: (rules) => invoke(IpcChannel.SaveRepoRules, { rules }),
     getTools: () => invoke(IpcChannel.GetTools),
+    loadToolIcon: (icon) => invoke(IpcChannel.LoadToolIcon, { icon }),
     saveTools: (tools) => invoke(IpcChannel.SaveTools, { tools }),
     getRepoViews: () => invoke(IpcChannel.GetRepoViews),
     saveRepoViews: (views) => invoke(IpcChannel.SaveRepoViews, { views }),

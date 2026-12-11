@@ -1,6 +1,7 @@
 //! The images of the naming rules, read as data URLs (the page's security policy only allows
 //! `data:` images): local files, cached by modification time, and `https:` addresses, downloaded
-//! once into the app's data folder (PNG and JPEG shrunk to the size the cards show).
+//! once into the app's data folder (PNG and JPEG shrunk to the size the cards show). The same
+//! loader, with a smaller size and a folder of its own, serves the custom tools' icons.
 
 use crate::config::expand_path;
 use crate::rules::{is_remote_image_url, RepoRules};
@@ -29,6 +30,8 @@ const IMAGE_TYPES: [&str; 5] = [
 ];
 /// The tallest a rule's image is kept: the biggest card title's height, at twice the density.
 pub const RULE_IMAGE_MAX_HEIGHT: u32 = 88;
+/// The tallest a tool's icon is kept: the buttons show it 16 pixels high, at twice the density.
+pub const TOOL_ICON_MAX_HEIGHT: u32 = 32;
 const JPEG_QUALITY: u8 = 90;
 
 fn mime_of(path: &str) -> Option<&'static str> {
@@ -47,8 +50,8 @@ fn data_url(mime: &str, bytes: &[u8]) -> String {
     format!("data:{mime};base64,{}", STANDARD.encode(bytes))
 }
 
-/// Shrinks a PNG or JPEG taller than the cards need; other types and small images are kept.
-pub fn resize_image(bytes: &[u8], mime: &str) -> Vec<u8> {
+/// Shrinks a PNG or JPEG taller than `max_height`; other types and small images are kept.
+pub fn resize_image_to(bytes: &[u8], mime: &str, max_height: u32) -> Vec<u8> {
     let format = match mime {
         "image/png" => image::ImageFormat::Png,
         "image/jpeg" => image::ImageFormat::Jpeg,
@@ -57,18 +60,13 @@ pub fn resize_image(bytes: &[u8], mime: &str) -> Vec<u8> {
     let Ok(decoded) = image::load_from_memory_with_format(bytes, format) else {
         return bytes.to_vec();
     };
-    if decoded.height() <= RULE_IMAGE_MAX_HEIGHT {
+    if decoded.height() <= max_height {
         return bytes.to_vec();
     }
-    let width = (f64::from(decoded.width()) * f64::from(RULE_IMAGE_MAX_HEIGHT)
-        / f64::from(decoded.height()))
-    .round()
-    .max(1.0) as u32;
-    let resized = decoded.resize_exact(
-        width,
-        RULE_IMAGE_MAX_HEIGHT,
-        image::imageops::FilterType::Lanczos3,
-    );
+    let width = (f64::from(decoded.width()) * f64::from(max_height) / f64::from(decoded.height()))
+        .round()
+        .max(1.0) as u32;
+    let resized = decoded.resize_exact(width, max_height, image::imageops::FilterType::Lanczos3);
     let mut out = std::io::Cursor::new(Vec::new());
     let written = if format == image::ImageFormat::Png {
         resized.write_to(&mut out, image::ImageFormat::Png)
@@ -134,6 +132,7 @@ pub struct RemoteImages {
     fetcher: Fetcher,
     images: Mutex<HashMap<String, String>>,
     failures: Mutex<HashMap<String, Instant>>,
+    max_height: u32,
 }
 
 impl RemoteImages {
@@ -143,7 +142,14 @@ impl RemoteImages {
             fetcher,
             images: Mutex::default(),
             failures: Mutex::default(),
+            max_height: RULE_IMAGE_MAX_HEIGHT,
         }
+    }
+
+    /// Keeps the images no taller than `max_height` pixels.
+    pub fn with_max_height(mut self, max_height: u32) -> Self {
+        self.max_height = max_height;
+        self
     }
 
     fn file(&self, url: &str) -> PathBuf {
@@ -226,7 +232,10 @@ impl RemoteImages {
         if !IMAGE_TYPES.contains(&kind.as_str()) || bytes.len() > MAX_IMAGE_BYTES {
             return Err("Not an image.".into());
         }
-        Ok(data_url(&kind, &resize_image(&bytes, &kind)))
+        Ok(data_url(
+            &kind,
+            &resize_image_to(&bytes, &kind, self.max_height),
+        ))
     }
 
     fn save(&self, url: &str, image: &str) {
@@ -247,6 +256,7 @@ pub struct ImageLoader {
     home: String,
     remote: Option<RemoteImages>,
     cache: Mutex<HashMap<String, (SystemTime, Option<String>)>>,
+    max_height: u32,
 }
 
 impl ImageLoader {
@@ -255,7 +265,21 @@ impl ImageLoader {
             home: home.to_string(),
             remote,
             cache: Mutex::default(),
+            max_height: RULE_IMAGE_MAX_HEIGHT,
         }
+    }
+
+    /// Keeps the local images no taller than `max_height` pixels (the remote ones follow their
+    /// own `RemoteImages`).
+    pub fn with_max_height(mut self, max_height: u32) -> Self {
+        self.max_height = max_height;
+        self
+    }
+
+    /// Downloads the images of addresses not yet kept, so that the next display is served from the
+    /// folder, with no request.
+    pub async fn prefetch_urls(&self, urls: &[String]) {
+        futures_util::future::join_all(urls.iter().map(|url| self.fetch(url))).await;
     }
 
     /// The image of an `https:` address, downloaded when it isn't yet.
@@ -297,7 +321,11 @@ impl ImageLoader {
             }
         }
         let url = (metadata.is_file() && metadata.len() as usize <= MAX_IMAGE_BYTES)
-            .then(|| fs::read(&file).ok().map(|bytes| data_url(mime, &bytes)))
+            .then(|| {
+                fs::read(&file)
+                    .ok()
+                    .map(|bytes| data_url(mime, &resize_image_to(&bytes, mime, self.max_height)))
+            })
             .flatten();
         cache.insert(file, (modified, url.clone()));
         url
@@ -374,16 +402,16 @@ mod tests {
 
     #[test]
     fn shrinks_a_tall_png_only() {
-        let tall = resize_image(&png(100, 400), "image/png");
+        let tall = resize_image_to(&png(100, 400), "image/png", RULE_IMAGE_MAX_HEIGHT);
         let decoded = image::load_from_memory(&tall).unwrap();
         assert_eq!(
             (decoded.width(), decoded.height()),
             (22, RULE_IMAGE_MAX_HEIGHT)
         );
         let small = png(10, 10);
-        assert_eq!(resize_image(&small, "image/png"), small);
-        assert_eq!(resize_image(&[1, 2, 3], "image/png"), vec![1, 2, 3]);
-        assert_eq!(resize_image(&[1, 2, 3], "image/gif"), vec![1, 2, 3]);
+        assert_eq!(resize_image_to(&small, "image/png", RULE_IMAGE_MAX_HEIGHT), small);
+        assert_eq!(resize_image_to(&[1, 2, 3], "image/png", RULE_IMAGE_MAX_HEIGHT), vec![1, 2, 3]);
+        assert_eq!(resize_image_to(&[1, 2, 3], "image/gif", RULE_IMAGE_MAX_HEIGHT), vec![1, 2, 3]);
     }
 
     #[test]
@@ -465,5 +493,54 @@ mod tests {
         block_on(loader.prefetch(&rules));
         assert_eq!(calls.load(Ordering::SeqCst), 2);
         assert!(loader.load("https://example.org/a.png", true).is_some());
+    }
+
+    #[test]
+    fn a_tool_icon_is_shrunk_kept_and_not_downloaded_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let make = || {
+            ImageLoader::new(
+                "/h",
+                Some(
+                    RemoteImages::new(
+                        dir.path().to_path_buf(),
+                        counting("image/png", png(100, 400), calls.clone()),
+                    )
+                    .with_max_height(TOOL_ICON_MAX_HEIGHT),
+                ),
+            )
+            .with_max_height(TOOL_ICON_MAX_HEIGHT)
+        };
+        let url = "https://example.com/tool.png".to_string();
+        let loader = make();
+        block_on(loader.prefetch_urls(std::slice::from_ref(&url)));
+        let shown = loader.load(&url, true).unwrap();
+        let bytes = STANDARD
+            .decode(shown.trim_start_matches("data:image/png;base64,"))
+            .unwrap();
+        let decoded = image::load_from_memory(&bytes).unwrap();
+        assert_eq!(decoded.height(), TOOL_ICON_MAX_HEIGHT);
+        assert_eq!(block_on(loader.fetch(&url)).unwrap(), shown);
+        // Another start of the app reads the folder: no request.
+        assert_eq!(block_on(make().fetch(&url)).unwrap(), shown);
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn a_local_icon_is_shrunk_too() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("tall.png"), png(100, 400)).unwrap();
+        let loader = ImageLoader::new("/h", None).with_max_height(TOOL_ICON_MAX_HEIGHT);
+        let shown = loader
+            .load(&dir.path().join("tall.png").to_string_lossy(), false)
+            .unwrap();
+        let bytes = STANDARD
+            .decode(shown.trim_start_matches("data:image/png;base64,"))
+            .unwrap();
+        assert_eq!(
+            image::load_from_memory(&bytes).unwrap().height(),
+            TOOL_ICON_MAX_HEIGHT
+        );
     }
 }

@@ -37,7 +37,7 @@ The modules of `src/`:
 | `repositories.rs`, `rules.rs`, `jsre.rs`            | The repositories scan and inspection, the naming, branch and tag rules, JavaScript-like regular expressions. |
 | `tools.rs`                                          | The tools (VS Code's settings, the custom tools) of `tools.json`, with their checks.                         |
 | `views.rs`, `presets.rs`, `themes.rs`               | The views, the presets and the custom themes, with their checks.                                             |
-| `images.rs`                                         | The rules' images as data URLs, local or downloaded once and shrunk.                                         |
+| `images.rs`                                         | The rules' and the tools' icons as data URLs, shrunk, local or downloaded once.                              |
 | `github_api.rs`, `github_auth.rs`, `github_data.rs` | The GitHub REST and GraphQL calls, the token login and keyring, and the stores of the GitHub tab.            |
 | `inspect.rs`, `clone.rs`, `refresher.rs`            | The account inspection, `git clone`, and the background pull requests refresh.                               |
 | `actions.rs`, `exchange.rs`                         | The repository actions, and the settings export and import.                                                  |
