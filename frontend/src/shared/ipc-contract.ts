@@ -40,6 +40,7 @@ export const IpcChannel = {
   RefreshRepositories: 'refresh_repositories',
   RunRepositoryAction: 'run_repository_action',
   GetTools: 'get_tools',
+  LoadToolIcon: 'load_tool_icon',
   SaveTools: 'save_tools',
   ListPresets: 'list_presets',
   SavePreset: 'save_preset',
@@ -177,6 +178,8 @@ export interface IpcApi {
   /** The tools of Settings → Tools. */
   getTools: () => Promise<ToolsConfig>
   saveTools: (tools: ToolsConfig) => Promise<Outcome>
+  /** A custom tool's icon as a data URL, shrunk and kept (an `https:` address is downloaded once). */
+  loadToolIcon: (icon: string) => Promise<string | null>
   getRepoViews: () => Promise<RepoViews>
   saveRepoViews: (views: RepoViews) => Promise<Outcome>
   /** Opens a file dialog to choose an image; `null` when cancelled. */

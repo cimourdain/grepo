@@ -1,6 +1,6 @@
 <!--
   The icon of an action's button: Github, Circleci and VS Code have their own; a custom tool shows
-  its image (an address or a local file, read by the app as the images of the rules are) or, without
+  its image (an `https:` address, downloaded once, or a local file; the app shrinks it and keeps it, as it does the images of the rules) or, without
   one or when it can't be read, a terminal.
 
   Usage:
@@ -68,14 +68,13 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 
-import type { IpcApi } from '../../../shared/ipc-contract'
-import { isIconUrl } from '../../../shared/tools'
+import { toolIcon } from '../tools/tool-icons'
 
 const props = withDefaults(
   defineProps<{
     /** The action: `github`, `circleci`, `vscode` or `tool:<id>`. */
     action: string
-    /** A custom tool's icon: an image address or a local path; empty for none. */
+    /** A custom tool's icon: an `https:` address or a local path; empty for none. */
     icon?: string
   }>(),
   { icon: '' }
@@ -88,13 +87,10 @@ watch(
   () => [props.action, props.icon] as const,
   async ([action, icon]) => {
     image.value = ''
-    const api = (window as { api?: IpcApi }).api
-    if (!api || !action.startsWith('tool:') || icon.trim() === '') return
-    try {
-      image.value = (await api.loadImage(icon.trim(), isIconUrl(icon))) ?? ''
-    } catch {
-      image.value = ''
-    }
+    if (!action.startsWith('tool:')) return
+    const shown = await toolIcon(icon)
+    // Another icon may have been asked for meanwhile.
+    if (action === props.action && icon === props.icon) image.value = shown
   },
   { immediate: true }
 )

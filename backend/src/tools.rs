@@ -125,6 +125,12 @@ pub fn validate_tools(tools: &Tools) -> String {
         if tool.command.is_empty() {
             return format!("The tool “{}” needs a command.", tool.name);
         }
+        if tool.icon.contains("://") && !crate::rules::is_remote_image_url(&tool.icon) {
+            return format!(
+                "The icon of “{}” must be an https:// address or a file.",
+                tool.name
+            );
+        }
         let key = tool.name.to_lowercase();
         if names.contains(&key) {
             return format!("Two tools are named “{}”.", tool.name);
@@ -224,6 +230,11 @@ mod tests {
         assert_eq!(
             store.write(&twice).unwrap_err(),
             "Two tools are named “zed”."
+        );
+        let http = json!({"custom": [{"id": "a", "name": "Zed", "icon": "http://x.io/a.png", "command": "x"}]});
+        assert_eq!(
+            store.write(&http).unwrap_err(),
+            "The icon of “Zed” must be an https:// address or a file."
         );
         let vscode = json!({"custom": [{"id": "a", "name": "VS Code", "command": "x"}]});
         assert!(store.write(&vscode).is_err());

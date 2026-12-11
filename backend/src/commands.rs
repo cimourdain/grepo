@@ -57,6 +57,8 @@ pub struct AppState {
     pub themes: CustomThemesStore,
     pub presets: PresetStore,
     pub images: Arc<ImageLoader>,
+    /// The icons of the custom tools.
+    pub tool_icons: Arc<ImageLoader>,
     pub auth: GithubAuthStore,
     pub github_orgs: GithubOrgsStore,
     pub github_repositories: GithubRepositoriesStore,
@@ -451,8 +453,38 @@ pub fn get_tools(state: State<'_, AppState>) -> Value {
 }
 
 #[tauri::command]
-pub fn save_tools(state: State<'_, AppState>, tools: Value) -> Value {
-    outcome(state.tools.write(&tools))
+pub async fn save_tools(state: State<'_, AppState>, tools: Value) -> Result<Value, String> {
+    let saved = state.tools.write(&tools);
+    if saved.is_ok() {
+        // The icons are downloaded now, so that showing the buttons makes no request.
+        let addresses: Vec<String> = state
+            .tools
+            .read()
+            .custom
+            .into_iter()
+            .map(|tool| tool.icon)
+            .filter(|icon| crate::rules::is_remote_image_url(icon))
+            .collect();
+        state.tool_icons.prefetch_urls(&addresses).await;
+    }
+    Ok(outcome(saved))
+}
+
+/// The icon of a custom tool as a data URL, shrunk and kept: an `https:` address is downloaded
+/// once, a local file is read.
+#[tauri::command]
+pub async fn load_tool_icon(
+    state: State<'_, AppState>,
+    icon: Value,
+) -> Result<Option<String>, String> {
+    let Some(icon) = icon.as_str() else {
+        return Ok(None);
+    };
+    Ok(if crate::rules::is_remote_image_url(icon) {
+        state.tool_icons.fetch(icon).await
+    } else {
+        state.tool_icons.load(icon, false)
+    })
 }
 
 #[tauri::command]

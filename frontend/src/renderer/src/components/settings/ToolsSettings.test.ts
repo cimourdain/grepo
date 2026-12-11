@@ -7,7 +7,7 @@ const api = {
   getTools: vi.fn(),
   saveTools: vi.fn(),
   pickImage: vi.fn(),
-  loadImage: vi.fn()
+  loadToolIcon: vi.fn()
 }
 
 /** The tools last sent to the app. */
@@ -22,7 +22,7 @@ beforeEach(() => {
     custom: [{ id: 'a', name: 'Zed', icon: '', command: 'zed {path}' }]
   })
   api.saveTools.mockResolvedValue({ success: true })
-  api.loadImage.mockResolvedValue(null)
+  api.loadToolIcon.mockResolvedValue(null)
   ;(window as unknown as { api: unknown }).api = api
 })
 afterEach(() => vi.useRealTimers())

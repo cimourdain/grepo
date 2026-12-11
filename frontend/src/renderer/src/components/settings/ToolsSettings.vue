@@ -5,7 +5,7 @@
     several repositories: "Never" (one window per repository), "Only Multiple" (a plain window for
     one repository, one workspace window for several: the default) or "Always" (always a workspace,
     even for one repository);
-  - Custom: a form adding a tool (a name, an optional icon, an image address or a local file, and
+  - Custom: a form adding a tool (a name, an optional icon, an `https:` image address or a local file, and
     a command with the placeholders {path}, {name} and {org}), and the list of the tools, each
     editable and deletable.
   Everything saves by itself once valid, and the pages' buttons follow.
@@ -156,6 +156,7 @@ import {
   type ToolsConfig
 } from '../../../../shared/tools'
 import { useAutoSave } from '../../settings/use-auto-save'
+import { forgetToolIcons } from '../../tools/tool-icons'
 import { loadTools } from '../../tools/tools-client'
 import ActionIcon from '../ActionIcon.vue'
 import AutoSaveStatus from './AutoSaveStatus.vue'
@@ -189,6 +190,8 @@ const autoSave = useAutoSave({
 })
 
 onMounted(async () => {
+  // A file may have been replaced since the icons were read.
+  forgetToolIcons()
   if (!api) return
   try {
     const tools = parseTools(await api.getTools())

@@ -49,7 +49,7 @@ export interface CustomTool {
   /** Its unique identifier: the action of its buttons is `tool:<id>`. */
   id: string
   name: string
-  /** An image address (`https:`) or a local file path; empty for none. */
+  /** An image address (`https:` only) or a local file path; empty for none. */
   icon: string
   /** The command, run through the shell in the repository's folder, with the placeholders. */
   command: string
@@ -92,15 +92,6 @@ export function toolActions(tools: ToolsConfig): ToolAction[] {
     actions.push({ action: `tool:${tool.id}`, label: tool.name, builtin: false, icon: tool.icon })
   }
   return actions
-}
-
-/**
- * Tells whether an icon is an address, as opposed to a local path.
- *
- * @param icon - what the user typed.
- */
-export function isIconUrl(icon: string): boolean {
-  return /^https?:\/\//i.test(icon.trim())
 }
 
 /**
@@ -151,6 +142,9 @@ export function validateCustomTool(tool: CustomTool, others: readonly string[]):
     return `A tool is already named “${name}”.`
   }
   if (tool.command.trim() === '') return 'Give the tool a command.'
+  if (tool.icon.includes('://') && !/^https:\/\//i.test(tool.icon.trim())) {
+    return 'The icon must be an https:// address or a file.'
+  }
   return ''
 }
 
