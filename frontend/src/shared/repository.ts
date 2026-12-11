@@ -70,6 +70,39 @@ export function cleanRepositoryName(folderName: string): string {
     .join(' ')
 }
 
+/** The git providers whose icon the app has; `other` is any host it doesn't identify. */
+export type GitProvider = 'github' | 'gitlab' | 'gitea' | 'other'
+
+/** What each provider is called. */
+export const gitProviderLabels: Readonly<Record<GitProvider, string>> = {
+  github: 'GitHub',
+  gitlab: 'GitLab',
+  gitea: 'Gitea',
+  other: 'Git provider'
+}
+
+/**
+ * Identifies the git provider of a remote from its host (`github`, `gitlab`, `gitea` and its
+ * forks Forgejo and Codeberg in its name), as the app does to open its page.
+ *
+ * @param remoteUrl - the repository's remote URL (`git@gitlab.com:group/repo.git`…), if any.
+ * @returns the provider, `other` for an unknown host or a remote that can't be read.
+ *
+ * @example
+ * gitProviderOf('git@gitlab.com:group/repo.git') // 'gitlab'
+ */
+export function gitProviderOf(remoteUrl: string | null | undefined): GitProvider {
+  const url = (remoteUrl ?? '').trim()
+  const match =
+    /^(?:https?|ssh|git):\/\/(?:[^@/]+@)?([\w.-]+)(?::\d+)?\//.exec(url) ??
+    /^(?:[\w.-]+@)?([\w.-]+):(?!\/\/)[^/]+\//.exec(url)
+  const host = match?.[1]?.toLowerCase() ?? ''
+  if (host.includes('github')) return 'github'
+  if (host.includes('gitlab')) return 'gitlab'
+  if (['gitea', 'forgejo', 'codeberg'].some((name) => host.includes(name))) return 'gitea'
+  return 'other'
+}
+
 /**
  * Reads a git remote URL as a GitHub repository.
  *

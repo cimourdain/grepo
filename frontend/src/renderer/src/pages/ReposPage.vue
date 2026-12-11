@@ -10,7 +10,7 @@
     nothing); in the lazy mode, a multi-line text whose references to repositories (links,
     `org/name`, names) are the results (`findReferencedRepositories`); the "Select All" link
     ("Unselect all" once any repository is selected) selecting or unselecting every repository the
-    search shows, followed, only while something is selected, by the selected count; the action menu ("Open in Github", "Open in
+    search shows, followed, only while something is selected, by the selected count; the action menu ("Open in Git provider", "Open in
     Circleci", "Open in VS Code", a custom tool, "Open in All") and the Run button running it on the selection;
   - right (right aligned): the Filter icon (funnel), a popover with Org and Tags sections, each
     org and tag a tri-state checkbox (shown, hidden, not set), and a Pull requests section with a
@@ -467,7 +467,7 @@ const searchMode = ref<SearchMode>('regex')
 /** The text of the mode not in use, given back when switching to it. */
 const otherSearch = ref('')
 const selection = ref(new Set<string>())
-const bulkAction = ref<RepositoryActionChoice>('github')
+const bulkAction = ref<RepositoryActionChoice>('git')
 /** What the action menu offers: the pages, the enabled tools, then everything. */
 const bulkActions = computed(() => [
   ...pageActions,

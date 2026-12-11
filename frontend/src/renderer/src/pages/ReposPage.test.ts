@@ -27,7 +27,7 @@ function repo(folderName: string, cleanName: string): Repository {
       : [],
     realName: `${org}/${folderName}`,
     path: `/w/${folderName}`,
-    remoteUrl: null,
+    remoteUrl: `git@github.com:${org}/${folderName}.git`,
     github: { host: 'github.com', org, name: folderName },
     hasCircleci: false
   }
@@ -131,7 +131,7 @@ describe('ReposPage', () => {
       cards[0]!
         .findAll('.repository-card-actions button')
         .map((b) => b.attributes('aria-label') ?? b.text())
-    ).toEqual(['Github', 'Circleci', 'VS Code', 'All'])
+    ).toEqual(['GitHub', 'Circleci', 'VS Code', 'All'])
     // Github, Circleci and VS Code are icons.
     expect(cards[0]!.findAll('.repository-card-action--icon svg')).toHaveLength(3)
   })
@@ -178,9 +178,9 @@ describe('ReposPage', () => {
     const { wrapper } = await mountPage()
     await wrapper
       .findAll('.repository-card')[1]!
-      .find('.repository-card-action--github')
+      .find('.repository-card-action--git')
       .trigger('click')
-    expect(api.runRepositoryAction).toHaveBeenCalledWith('github', ['/w/shop-web'])
+    expect(api.runRepositoryAction).toHaveBeenCalledWith('git', ['/w/shop-web'])
   })
 
   it('runs the menu action on the selected repositories', async () => {
@@ -670,11 +670,34 @@ describe('ReposPage', () => {
     expect(wrapper.find('.repos-toolbar-left').exists()).toBe(true)
   })
 
+  it('shows the icon and the name of the git provider found from the remote', async () => {
+    const remotes = [
+      'git@gitlab.com:group/sub/a.git',
+      'https://gitea.example.org/o/b.git',
+      'git@bitbucket.org:o/c.git'
+    ]
+    api.getRepositories.mockResolvedValue({
+      ...(await api.getRepositories()),
+      repositories: remotes.map((remoteUrl, index) => ({
+        ...repo(`repo-${index}`, 'Repo'),
+        remoteUrl
+      }))
+    })
+    const { wrapper } = await mountPage()
+    const labels = wrapper
+      .findAll('.repository-card')
+      .map((card) => card.find('.repository-card-action--git').attributes('aria-label'))
+    expect(labels).toEqual(['GitLab', 'Gitea', 'Git provider'])
+    for (const card of wrapper.findAll('.repository-card')) {
+      expect(card.find('.repository-card-action--git svg').exists()).toBe(true)
+    }
+  })
+
   it('prefixes every action of the selector with "Open in "', async () => {
     const { wrapper } = await mountPage()
     await wrapper.find('.repository-card-select').setValue(true)
     expect(wrapper.findAll('.repos-action-select option').map((option) => option.text())).toEqual([
-      'Open in Github',
+      'Open in Git provider',
       'Open in Circleci',
       'Open in VS Code',
       'Open in All'
@@ -692,7 +715,7 @@ describe('ReposPage', () => {
       card
         .findAll('.repository-card-actions button')
         .map((b) => b.attributes('aria-label') ?? b.text())
-    ).toEqual(['Github', 'Circleci', 'Zed', 'All'])
+    ).toEqual(['GitHub', 'Circleci', 'Zed', 'All'])
     await card.find('button[aria-label="Zed"]').trigger('click')
     expect(api.runRepositoryAction).toHaveBeenCalledWith('tool:z', [expect.any(String)])
 
@@ -702,7 +725,7 @@ describe('ReposPage', () => {
         .findAll('.repos-action-select option')
         .map((o) => [(o.element as HTMLOptionElement).value, o.text()])
     ).toEqual([
-      ['github', 'Open in Github'],
+      ['git', 'Open in Git provider'],
       ['circleci', 'Open in Circleci'],
       ['tool:z', 'Open in Zed'],
       ['all', 'Open in All']
@@ -755,7 +778,7 @@ describe('ReposPage', () => {
         ? 'PR'
         : (b.getAttribute('aria-label') ?? b.textContent?.trim())
     )
-    expect(labels).toEqual(['Github', 'Circleci', 'VS Code', 'All', 'PR'])
+    expect(labels).toEqual(['GitHub', 'Circleci', 'VS Code', 'All', 'PR'])
   })
 
   it('keeps the Repos page filters when a preset is visited, and gives them back on return', async () => {

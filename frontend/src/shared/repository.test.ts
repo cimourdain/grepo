@@ -5,6 +5,7 @@ import {
   cleanRepositoryName,
   filterRepositories,
   githubUrlOf,
+  gitProviderOf,
   parseGithubRemote,
   type Repository
 } from './repository'
@@ -83,5 +84,21 @@ describe('filterRepositories', () => {
     const result = filterRepositories(repositories, '(')
     expect(result.error).not.toBe('')
     expect(result.repositories).toHaveLength(3)
+  })
+})
+
+describe('gitProviderOf', () => {
+  it('identifies the provider from the host of any remote form', () => {
+    expect(gitProviderOf('git@github.com:org/repo.git')).toBe('github')
+    expect(gitProviderOf('https://gitlab.com/group/sub/repo.git')).toBe('gitlab')
+    expect(gitProviderOf('ssh://git@git.gitlab.example.org:2222/o/r.git')).toBe('gitlab')
+    expect(gitProviderOf('https://gitea.example.org/o/r')).toBe('gitea')
+    expect(gitProviderOf('git@codeberg.org:o/r.git')).toBe('gitea')
+    expect(gitProviderOf('git@bitbucket.org:o/r.git')).toBe('other')
+  })
+
+  it('falls back to the default git provider without a readable remote', () => {
+    expect(gitProviderOf(null)).toBe('other')
+    expect(gitProviderOf('/local/path')).toBe('other')
   })
 })
