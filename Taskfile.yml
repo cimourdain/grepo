@@ -7,6 +7,9 @@
 #
 # and has a Taskfile of its own, whose tasks are reachable from here as `frontend:test`,
 # `backend:lint`, `docs:build`... The tasks below run them together. `task` alone lists them.
+# Variables given on the command line (`task build-linux BUILD_FLAVOR=release`) reach the root
+# tasks, which pass them on: give them to a root task, not to a `frontend:`, `backend:` or `docs:`
+# one.
 # docs/en/contributing/local-usage.md explains the requirements and the installation per system.
 version: '3'
 
@@ -17,6 +20,13 @@ vars:
   BUILD_FLAVOR: local
   # `task lint FIX=false` (the CI) only reports what ESLint can fix.
   FIX: 'true'
+  # `task build-linux TYPECHECK=false` skips the type check the build starts with (the CI checks it
+  # in its own jobs).
+  TYPECHECK: 'true'
+  # `FAST=true` builds for speed (no link-time optimization), see backend/Taskfile.yml.
+  FAST: 'false'
+  # The macOS targets built, separated by spaces.
+  MAC_TARGETS: 'aarch64-apple-darwin x86_64-apple-darwin'
 
 includes:
   frontend:
@@ -25,13 +35,9 @@ includes:
   backend:
     taskfile: backend/Taskfile.yml
     dir: backend
-    vars:
-      BUILD_FLAVOR: '{{.BUILD_FLAVOR}}'
   docs:
     taskfile: docs/Taskfile.yml
     dir: docs
-    vars:
-      BUILD_FLAVOR: '{{.BUILD_FLAVOR}}'
 
 tasks:
   default:
@@ -69,10 +75,16 @@ tasks:
       - task: frontend:test
       - task: backend:test
 
+  lint-front:
+    desc: 'ESLint the page, the code of the docs site and the CI files. FIX=false only reports.'
+    cmds:
+      - task: frontend:lint
+        vars: { FIX: '{{.FIX}}' }
+
   lint:
     desc: 'Lint everything (ESLint, Markdown lint, rustfmt, Clippy, rustdoc). FIX=false only reports.'
     cmds:
-      - task: frontend:lint
+      - task: lint-front
         vars: { FIX: '{{.FIX}}' }
       - task: docs:lint
       - task: backend:lint
@@ -105,14 +117,24 @@ tasks:
     desc: "Build the app's executable for this system, without a package (backend/target/release/grepo)."
     cmds:
       - task: typecheck
+        if: '{{eq .TYPECHECK "true"}}'
       - task: backend:build
+        vars:
+          BUILD_FLAVOR: '{{.BUILD_FLAVOR}}'
+          FAST: '{{.FAST}}'
+          MAC_TARGETS: '{{.MAC_TARGETS}}'
 
   build-linux:
     desc: 'Build the Linux AppImage, dist/Grepo-<version>.AppImage. On Linux.'
     platforms: [linux]
     cmds:
       - task: typecheck
+        if: '{{eq .TYPECHECK "true"}}'
       - task: backend:package-linux
+        vars:
+          BUILD_FLAVOR: '{{.BUILD_FLAVOR}}'
+          FAST: '{{.FAST}}'
+          MAC_TARGETS: '{{.MAC_TARGETS}}'
       - node frontend/scripts/collect-artifacts.mjs linux
 
   run-build-linux:
@@ -127,7 +149,12 @@ tasks:
     platforms: [windows]
     cmds:
       - task: typecheck
+        if: '{{eq .TYPECHECK "true"}}'
       - task: backend:package-win
+        vars:
+          BUILD_FLAVOR: '{{.BUILD_FLAVOR}}'
+          FAST: '{{.FAST}}'
+          MAC_TARGETS: '{{.MAC_TARGETS}}'
       - node frontend/scripts/collect-artifacts.mjs win
 
   run-build-win:
@@ -142,7 +169,12 @@ tasks:
     platforms: [darwin]
     cmds:
       - task: typecheck
+        if: '{{eq .TYPECHECK "true"}}'
       - task: backend:package-mac
+        vars:
+          BUILD_FLAVOR: '{{.BUILD_FLAVOR}}'
+          FAST: '{{.FAST}}'
+          MAC_TARGETS: '{{.MAC_TARGETS}}'
       - node frontend/scripts/collect-artifacts.mjs mac
 
   run-build-mac:
@@ -156,9 +188,15 @@ tasks:
     desc: 'Build the documentation site (docs/.vitepress/dist); a dead link fails it.'
     cmds:
       - task: docs:build
+        vars:
+          BUILD_FLAVOR: '{{.BUILD_FLAVOR}}'
 
   run-build-docs:
     desc: 'Build the documentation site, then serve the built one.'
     cmds:
       - task: docs:build
+        vars:
+          BUILD_FLAVOR: '{{.BUILD_FLAVOR}}'
       - task: docs:preview
+        vars:
+          BUILD_FLAVOR: '{{.BUILD_FLAVOR}}'

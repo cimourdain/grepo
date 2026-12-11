@@ -43,15 +43,18 @@ if (platform === 'linux') {
   keep(find(join(target, 'release', 'bundle', 'nsis'), '.exe'), `Grepo-Setup-${version}.exe`)
   keep(join(target, 'release', 'grepo.exe'), `Grepo-${version}-portable.exe`)
 } else if (platform === 'mac') {
+  // Both processors by default; `task build-mac MAC_TARGETS=aarch64-apple-darwin` builds one.
+  let found = 0
   for (const [triple, arch] of [
     ['aarch64-apple-darwin', 'arm64'],
     ['x86_64-apple-darwin', 'x64']
   ]) {
-    keep(
-      find(join(target, triple, 'release', 'bundle', 'dmg'), '.dmg'),
-      `Grepo-${version}-${arch}.dmg`
-    )
+    const folder = join(target, triple, 'release', 'bundle', 'dmg')
+    if (!existsSync(folder)) continue
+    keep(find(folder, '.dmg'), `Grepo-${version}-${arch}.dmg`)
+    found += 1
   }
+  if (found === 0) throw new Error(`No disk image found in ${target}.`)
 } else {
   console.error('Usage: node frontend/scripts/collect-artifacts.mjs <linux|win|mac>')
   process.exit(1)

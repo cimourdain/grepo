@@ -17,7 +17,16 @@ The rules are those of `@commitlint/config-conventional` (`.github/commitlint.co
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`, in parallel jobs, each running the [Task](https://taskfile.dev) commands of [Local usage](./local-usage.md): lint (ESLint and Markdown lint), Rust lint (`cargo fmt --check`, clippy and rustdoc), type check (`tsc`, `vue-tsc` and `cargo check`) and tests (Vitest and `cargo test`). It builds no package: the Linux, Windows and macOS packages are built only by the release workflow, when a release pull request was merged, so a change that breaks a package build is found at release time; try `task build-<system>` locally when changing the build. A pull request from a release-please branch skips every job: it only bumps the version and the changelog.
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`, in parallel jobs, each running the [Task](https://taskfile.dev) commands of [Local usage](./local-usage.md):
+
+- `check-doc`: the Markdown lint;
+- `check-front`: ESLint, `tsc`, `vue-tsc` and Vitest (Node only);
+- `check-backend`: `cargo fmt --check`, clippy, rustdoc, `cargo check` and `cargo test` (Rust only, no Tauri CLI);
+- `build-linux`, `build-win`, `build-mac`: the packages, built on their own system. They are built **for speed** (`FAST=true`: no link-time optimization; `TYPECHECK=false`: the check jobs already did it; one macOS processor, the runner's) so that a pull request's CI stays around three minutes once the caches are warm. The files are kept as a workflow artifact for seven days to try them; nothing is published. The packages of a release are made by the release workflow, with the full optimization and both macOS processors.
+
+The builds run on a push to `main` too, because that run fills the Rust cache: a pull request restores the caches of its base branch, so without it every new pull request would compile every crate again (several minutes on each system). A pull request from a release-please branch skips every job: it only bumps the version and the changelog.
+
+The jobs share the setup in `.github/actions/setup-build`: it installs Task, and only what the job asks for: Node and the dependencies (`node`), Rust with its cache and the compile-time system libraries (`rust`), the Tauri CLI and the bundling tools (`package`, the release jobs only). The Rust cache has one key per kind of job (`backend` for the checks, `backend-build` for the pull request builds, `backend-release` for the release), because they compile different profiles and share nothing: a push to `main` fills each, and the pull requests restore them, so a pull request only recompiles the app's own crate. The bundler's downloaded tools (AppImage, NSIS) and the Tauri CLI are cached too.
 
 ## Releases
 

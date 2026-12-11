@@ -1,40 +1,71 @@
 # Prepares a runner to lint, test or build the app: Task (the repository's command runner), the
 # pinned Node and pnpm with the page's and the docs' dependencies and, for a job that compiles the
-# Rust app, the Rust toolchain (with its cache), the Tauri CLI and, on Linux, the system libraries
-# Tauri links to. Shared by the checks (ci.yml), the documentation (docs.yml) and the release
+# Rust app, the Rust toolchain (with its cache) and, on Linux, the system libraries Tauri links to;
+# for a job that packages it, also the Tauri CLI. Shared by the checks (ci.yml), the documentation (docs.yml) and the release
 # workflow (release.yml).
 name: Set up the build
 description: Installs Task, the pinned Node, pnpm, the dependencies and, when asked, Rust.
 
 inputs:
+  node:
+    description: Whether the job needs Node.js, pnpm and the dependencies of the page and the docs (true or false). The Rust checks do not.
+    default: 'true'
   rust:
-    description: Whether the job compiles the Rust app ('true') or only needs Node.
+    description: Whether the job compiles the Rust app (true) or only needs Node (false).
     default: 'false'
   rust-targets:
     description: Extra Rust targets to install, comma separated (the macOS build makes both).
     default: ''
+  cache-key:
+    description: The key of the Rust cache. The checks and the builds compile different profiles, so they must not share one, or the first job to finish would keep the other's files out of the cache.
+    default: backend
+  package:
+    description: Whether the job packages the app (true), which adds the Tauri CLI and the Linux bundling tools. The checks do not need them.
+    default: 'false'
 
 runs:
   using: composite
   steps:
-    - uses: arduino/setup-task@v2
-      with:
-        version: 3.x
-        repo-token: ${{ github.token }}
+    # Task, the repository's command runner (the runners don't have it): the version is pinned so
+    # that the CI doesn't move with a new release; raise it from time to time. Linux and macOS use
+    # the official install script, Windows downloads the release's zip.
+    - name: Install Task
+      if: ${{ runner.os != 'Windows' }}
+      shell: bash
+      env:
+        TASK_VERSION: v3.55.0
+      run: |
+        sh -c "$(curl --location --fail https://taskfile.dev/install.sh)" -- -d -b "$RUNNER_TEMP/task-bin" "$TASK_VERSION"
+        echo "$RUNNER_TEMP/task-bin" >> "$GITHUB_PATH"
+
+    - name: Install Task
+      if: ${{ runner.os == 'Windows' }}
+      shell: pwsh
+      env:
+        TASK_VERSION: v3.55.0
+      run: |
+        $bin = Join-Path $env:RUNNER_TEMP 'task-bin'
+        New-Item -ItemType Directory -Force -Path $bin | Out-Null
+        Invoke-WebRequest "https://github.com/go-task/task/releases/download/$env:TASK_VERSION/task_windows_amd64.zip" -OutFile "$bin/task.zip"
+        Expand-Archive "$bin/task.zip" -DestinationPath $bin -Force
+        $bin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
     # The Node major version comes from frontend/package.json's "engines.node", so CI never drifts
     # from local runs.
     - name: Read the pinned Node version
+      if: ${{ inputs.node == 'true' }}
       id: versions
       shell: bash
       run: echo "node-major=$(jq -r '.engines.node' frontend/package.json | grep -oE '[0-9]+' | head -n 1)" >> "$GITHUB_OUTPUT"
 
     # Installs the pnpm version of the "packageManager" field.
     - uses: pnpm/action-setup@v6
+      if: ${{ inputs.node == 'true' }}
       with:
         package_json_file: frontend/package.json
 
     - uses: actions/setup-node@v7
+      if: ${{ inputs.node == 'true' }}
       with:
         node-version: ${{ steps.versions.outputs.node-major }}
         cache: pnpm
@@ -44,16 +75,22 @@ runs:
 
     # pnpm installs from the lockfile only when it runs in CI.
     - name: Install the dependencies of the page and the docs
+      if: ${{ inputs.node == 'true' }}
       shell: bash
       run: task frontend:install docs:install
 
+    # Only what compiling needs: the runner image already has the compiler, curl, wget and file.
+    # libayatana-appindicator is loaded at run time, so it is only bundled (package). The extra
+    # packages of a packaging job are those of Tauri's AppImage bundler. The packages and their
+    # dependencies are cached: installing them took about 40 seconds.
     - name: Install the system libraries Tauri links to
       if: ${{ inputs.rust == 'true' && runner.os == 'Linux' }}
-      shell: bash
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
-          libssl-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev patchelf
+      uses: awalsh128/cache-apt-pkgs-action@v2
+      with:
+        packages: libwebkit2gtk-4.1-dev libssl-dev librsvg2-dev libdbus-1-dev ${{ inputs.package == 'true' && 'libayatana-appindicator3-dev patchelf' || '' }}
+        # Raise it to renew the cache (the packages' versions are part of its key already).
+        version: '1'
+        execute_install_scripts: true
 
     - name: Install Rust
       if: ${{ inputs.rust == 'true' }}
@@ -62,14 +99,25 @@ runs:
         components: clippy, rustfmt
         targets: ${{ inputs.rust-targets }}
 
+    # One key per kind of job (cache-key), not per job: the run of a push to main fills the cache
+    # the pull requests then restore (a pull request can read its base branch's caches).
     - name: Cache the Rust build
       if: ${{ inputs.rust == 'true' }}
       uses: Swatinem/rust-cache@v2
       with:
         workspaces: backend
+        shared-key: ${{ inputs.cache-key }}
 
-    # The crates, and the Tauri CLI (installed once, then kept by the cache above).
-    - name: Install the crates and the Tauri CLI
-      if: ${{ inputs.rust == 'true' }}
+    # Compiled once, then kept by the cache above (it caches ~/.cargo/bin).
+    - name: Install the Tauri CLI
+      if: ${{ inputs.package == 'true' }}
       shell: bash
-      run: task backend:install
+      run: task backend:install-tauri-cli
+
+    # The tools the bundler downloads (linuxdeploy for the AppImage, NSIS for the installer).
+    - name: Cache the bundler's tools
+      if: ${{ inputs.package == 'true' && runner.os != 'macOS' }}
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.os == 'Windows' && '~/AppData/Local/tauri' || '~/.cache/tauri' }}
+        key: tauri-tools-${{ runner.os }}-v1
