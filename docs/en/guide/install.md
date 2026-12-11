@@ -85,6 +85,8 @@ grepo
 
 Grepo updates itself from its [About page](./features/about.md) when it can (a release build; on Linux, the AppImage). To update by hand, quit Grepo, then run the install script again, or follow steps 3 and 4 with the newer file. Your settings, which live in `~/.config/grepo`, are kept.
 
+The AppImage bundles the media framework (GStreamer) of the web view, so it doesn't depend on the one of your system. A start from a terminal may still print `Gtk-Message: Failed to load module "canberra-gtk-module"`: it comes from your desktop's `GTK_MODULES` setting, asks for a sound module Grepo doesn't use, and is harmless (install `libcanberra-gtk3` to silence it).
+
 ## Windows
 
 Choose the **portable** executable, which installs nothing, or the **installer**. Quit Grepo first if you are replacing a version.

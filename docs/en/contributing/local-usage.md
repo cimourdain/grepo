@@ -44,13 +44,15 @@ Otherwise, install each tool as follows.
    ```sh
    # Debian, Ubuntu
    sudo apt install build-essential curl wget file libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
-     libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev patchelf
+     libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev patchelf \
+     gstreamer1.0-plugins-base gstreamer1.0-plugins-good
    # Arch
    sudo pacman -S --needed base-devel curl wget file webkit2gtk-4.1 xdotool openssl \
-     libayatana-appindicator librsvg dbus patchelf
+     libayatana-appindicator librsvg dbus patchelf gst-plugins-base gst-plugins-good
    # Fedora
    sudo dnf install webkit2gtk4.1-devel openssl-devel curl wget file libxdo-devel \
-     libappindicator-gtk3-devel librsvg2-devel dbus-devel patchelf
+     libappindicator-gtk3-devel librsvg2-devel dbus-devel patchelf \
+     gstreamer1-plugins-base gstreamer1-plugins-good
    ```
 
 2. Task: `sudo snap install task --classic`, `sudo pacman -S go-task`, `brew install go-task`, or `sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b ~/.local/bin`.
