@@ -82,12 +82,13 @@ runs:
     # Only what compiling needs: the runner image already has the compiler, curl, wget and file.
     # libayatana-appindicator is loaded at run time, so it is only bundled (package). The extra
     # packages of a packaging job are those of Tauri's AppImage bundler. The packages and their
-    # dependencies are cached: installing them took about 40 seconds.
+    # dependencies are cached: installing them took about 40 seconds. The GStreamer plugins are the
+    # media framework the AppImage bundles (`bundleMediaFramework`).
     - name: Install the system libraries Tauri links to
       if: ${{ inputs.rust == 'true' && runner.os == 'Linux' }}
       uses: awalsh128/cache-apt-pkgs-action@v2
       with:
-        packages: libwebkit2gtk-4.1-dev libssl-dev librsvg2-dev libdbus-1-dev ${{ inputs.package == 'true' && 'libayatana-appindicator3-dev patchelf' || '' }}
+        packages: libwebkit2gtk-4.1-dev libssl-dev librsvg2-dev libdbus-1-dev ${{ inputs.package == 'true' && 'libayatana-appindicator3-dev patchelf gstreamer1.0-plugins-base gstreamer1.0-plugins-good' || '' }}
         # Raise it to renew the cache (the packages' versions are part of its key already).
         version: '1'
         execute_install_scripts: true
