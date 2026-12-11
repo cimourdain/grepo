@@ -62,6 +62,6 @@ The configuration folder holds `settings.json`, `repositories.json`, `repo-rules
 
 ## Renderer
 
-- `pages/ReposPage.vue`, `pages/PullRequestsPage.vue` (the Github → Pull Requests page, shown in the sidebar while logged in), `pages/SettingsPage.vue` (tabs General, Github, Rules, View, Theme, Import/Export in `components/settings/`). Every Settings form saves by itself through `settings/use-auto-save.ts`: a debounced, validated save of a plain copy, with no Save button.
+- `pages/ReposPage.vue`, `pages/PullRequestsPage.vue` (the Github → Pull Requests page, shown in the sidebar while logged in), `pages/SettingsPage.vue` (sections General, Github, Rules, View, Theme, Import/Export in `components/settings/`, listed in `settings/settings-sections.ts` and opened from the foldable Settings submenu of the sidebar, at `/settings/<section>`). Every Settings form saves by itself through `settings/use-auto-save.ts`: a debounced, validated save of a plain copy, with no Save button.
 - `presets/preset-client.ts`: the shared reactive preset list that the sidebar, Repos and Settings → View follow.
 - `themes/apply-theme.ts`: see [Theme](./theme.md).

@@ -3,8 +3,10 @@
   whose sidebar setting is on listed under it (each opening Repos on that preset), the Github entry
   (GitHub icon, only while logged in to GitHub) with its Pull Requests page under it, and, at the
   bottom, the Settings entry (gear icon) and, after it, the About entry (info icon), followed by an
-  "update" tag while a newer release is known. The current page's entry has the active background
-  (`--color-nav-active`).
+  "update" tag while a newer release is known. The Settings entry is not a page: it is a button
+  folding and unfolding its submenu, one entry per section of the Settings page (collapsed by
+  default, unfolded on its own when a Settings page is opened). The current page's entry has the
+  active background (`--color-nav-active`); the Settings one only while it is folded.
 -->
 <template>
   <nav class="sidebar" aria-label="Main">
@@ -47,17 +49,44 @@
       </template>
     </div>
     <div class="sidebar-bottom">
-      <RouterLink
-        to="/settings"
-        class="sidebar-link"
-        :class="{ 'sidebar-link--active': route.name === 'settings' }"
+      <button
+        type="button"
+        class="sidebar-link sidebar-toggle"
+        :class="{ 'sidebar-link--active': settingsActive && !settingsOpen }"
         aria-label="Settings"
         title="Settings"
+        aria-controls="sidebar-settings-menu"
+        :aria-expanded="settingsOpen"
+        @click="settingsOpen = !settingsOpen"
       >
         <!-- eslint-disable-next-line vue/no-v-html -- static, developer-authored icon markup -->
         <span class="sidebar-icon" v-html="icons.settings"></span>
         <span class="sidebar-label">Settings</span>
-      </RouterLink>
+        <svg
+          class="sidebar-chevron"
+          :class="{ 'sidebar-chevron--open': settingsOpen }"
+          viewBox="0 0 24 24"
+          width="12"
+          height="12"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+      <div v-show="settingsOpen" id="sidebar-settings-menu" class="sidebar-children">
+        <RouterLink
+          v-for="section in settingsSections"
+          :key="section.key"
+          :to="`/settings/${section.key}`"
+          class="sidebar-link sidebar-child"
+          :class="{ 'sidebar-link--active': settingsActive && settingsSection === section.key }"
+        >
+          <span class="sidebar-label">{{ section.label }}</span>
+        </RouterLink>
+      </div>
       <RouterLink
         to="/about"
         class="sidebar-link"
@@ -82,6 +111,7 @@ import type { IpcApi } from '../../../shared/ipc-contract'
 import { presetRoute, presetSidebarLabel } from '../../../shared/repository-presets'
 import { sidebarPresets } from '../presets/preset-client'
 import { useAvailableUpdate } from '../updates/use-available-update'
+import { settingsSectionOf, settingsSections } from '../settings/settings-sections'
 import { icons } from './icons'
 
 const route = useRoute()
@@ -105,6 +135,24 @@ watch(
     } catch {
       githubLoggedIn.value = false
     }
+  },
+  { immediate: true }
+)
+
+/** Whether a Settings page is the current one. */
+const settingsActive = computed(() => route.name === 'settings')
+
+/** The Settings section shown, when a Settings page is the current one. */
+const settingsSection = computed(() => settingsSectionOf(route.params.tab))
+
+/** Whether the Settings submenu is unfolded: folded by default. */
+const settingsOpen = ref(false)
+
+// A link elsewhere in the app can open a Settings page (e.g. "Settings → Rules"): show where it is.
+watch(
+  settingsActive,
+  (active) => {
+    if (active) settingsOpen.value = true
   },
   { immediate: true }
 )
@@ -150,6 +198,15 @@ const reposActive = computed(() => route.name === 'repos')
   text-decoration: none;
 }
 
+.sidebar-toggle {
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .sidebar-link:hover {
   background: var(--color-surface-hover);
   color: var(--color-text);
@@ -159,6 +216,16 @@ const reposActive = computed(() => route.name === 'repos')
 .sidebar-link--active:hover {
   background: var(--color-nav-active);
   color: var(--color-on-nav-active);
+}
+
+.sidebar-chevron {
+  margin-left: auto;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.sidebar-chevron--open {
+  transform: rotate(90deg);
 }
 
 .sidebar-icon {
