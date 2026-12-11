@@ -5,7 +5,8 @@
 # - `check-backend`: rustfmt, Clippy, rustdoc, cargo check and cargo test.
 # - `build-linux`, `build-win`, `build-mac`: the packages, kept as workflow artifacts for a week to
 #   try them. They run on a pull request that changes some of the files they are made of
-#   (`changes`), and on the push to `main` that merges a release-please pull request; no other
+#   (`changes`), on the push to `main` that merges a release-please pull request, and on the weekly
+#   (or manual) run that warms the Rust cache of `main`, which the pull requests restore; no other
 #   push to `main` builds. On a pull request the Linux job only builds the executable: bundling the
 #   AppImage takes over a minute and is done on the release's merge. Nothing is published:
 #   release.yml builds and publishes the release's packages.
@@ -18,6 +19,11 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Warms the caches of `main`: a pull request restores the caches of `main` and its own branch only,
+  # and GitHub evicts the ones unused for a week. Also runnable by hand.
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,7 +35,7 @@ concurrency:
 jobs:
   # Whether a pull request touches what the packages are made of: the app, the page, the icons, the
   # commands and the build's setup. The builds are skipped for one that doesn't (a documentation or
-  # a CI-only change); a push to `main` always builds, to fill the Rust cache. No third-party
+  # a CI-only change); a run that is not a pull request always builds. No third-party
   # action: a `git diff` of the pull request's files.
   changes:
     if: "${{ !startsWith(github.head_ref, 'release-please') }}"
@@ -125,7 +131,7 @@ jobs:
   # packages.
   build-linux:
     needs: changes
-    if: "${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' && (github.event_name == 'pull_request' || startsWith(github.event.head_commit.message, 'chore(main): release')) }}"
+    if: "${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' && (github.event_name != 'push' || startsWith(github.event.head_commit.message, 'chore(main): release')) }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -164,7 +170,7 @@ jobs:
 
   build-win:
     needs: changes
-    if: "${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' && (github.event_name == 'pull_request' || startsWith(github.event.head_commit.message, 'chore(main): release')) }}"
+    if: "${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' && (github.event_name != 'push' || startsWith(github.event.head_commit.message, 'chore(main): release')) }}"
     runs-on: windows-latest
     defaults:
       run:
@@ -194,7 +200,7 @@ jobs:
   # disk image is made by the release.
   build-mac:
     needs: changes
-    if: "${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' && (github.event_name == 'pull_request' || startsWith(github.event.head_commit.message, 'chore(main): release')) }}"
+    if: "${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' && (github.event_name != 'push' || startsWith(github.event.head_commit.message, 'chore(main): release')) }}"
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7

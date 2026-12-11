@@ -18,12 +18,12 @@ function buildConditions(name: string): string[] {
 }
 
 describe('the package builds', () => {
-  it('run in CI on pull requests, and on main only for the merge of a release', () => {
+  it('run in CI on pull requests and warm-up runs, and on a push to main only for the merge of a release', () => {
     const conditions = buildConditions('ci.yml')
     expect(conditions).toHaveLength(3)
     for (const condition of conditions) {
       expect(condition).toContain("!startsWith(github.head_ref, 'release-please')")
-      expect(condition).toContain("github.event_name == 'pull_request'")
+      expect(condition).toContain("github.event_name != 'push'")
       expect(condition).toContain(
         "startsWith(github.event.head_commit.message, 'chore(main): release')"
       )
