@@ -7,12 +7,11 @@
 # `build-windows` (on a Windows runner) and `build-macos` (on a macOS runner) jobs build the packages
 # from the release's tag and attach them to that release: `Grepo-<version>.AppImage`,
 # `Grepo-Setup-<version>.exe`, `Grepo-<version>-portable.exe`, `Grepo-<version>-arm64.dmg` and
-# `Grepo-<version>-x64.dmg`. They run in this workflow, gated on release-please's `release_created`
-# output, because a release created with the default
-# GITHUB_TOKEN does not trigger other workflows' `release` events. The `latest*.yml` files (and the
-# installer's block map) are what the app's updater reads. Their setup is shared with the
-# checks (ci.yml) in .github/actions/setup-build. The packages are not signed with a developer
-# certificate (the macOS app only ad hoc).
+# `Grepo-<version>-x64.dmg` (`scripts/collect-artifacts.mjs` names them after Tauri builds them).
+# They run in this workflow, gated on release-please's `release_created` output, because a release
+# created with the default GITHUB_TOKEN does not trigger other workflows' `release` events. Their
+# setup is shared with the checks (ci.yml) in .github/actions/setup-build. The packages are not
+# signed with a developer certificate (the macOS app only ad hoc).
 #
 # Releases are configured by files, read from the repository: .release/release-please-config.json
 # (release type, package name and the emoji-prefixed CHANGELOG sections per Conventional Commits
@@ -79,6 +78,8 @@ jobs:
           ref: ${{ needs.release-please.outputs.tag_name }}
 
       - uses: ./.github/actions/setup-build
+        with:
+          rust: 'true'
 
       - name: Build the AppImage
         run: pnpm build:linux
@@ -87,10 +88,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
-        run: gh release upload "$TAG_NAME" dist/Grepo-*.AppImage dist/latest-linux.yml --clobber
+        run: gh release upload "$TAG_NAME" dist/Grepo-*.AppImage --clobber
 
-  # On a Windows runner: electron-builder's NSIS target needs Wine to build from Linux. The shell
-  # is bash, so that `gh release upload` gets its file patterns expanded.
+  # On a Windows runner: Tauri's NSIS installer is made on Windows. The shell is bash, so that
+  # `gh release upload` gets its file patterns expanded.
   build-windows:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
@@ -106,6 +107,8 @@ jobs:
           ref: ${{ needs.release-please.outputs.tag_name }}
 
       - uses: ./.github/actions/setup-build
+        with:
+          rust: 'true'
 
       - name: Build the installer and the portable executable
         run: pnpm build:win
@@ -114,9 +117,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
-        run: >-
-          gh release upload "$TAG_NAME" dist/Grepo-Setup-*.exe dist/Grepo-Setup-*.exe.blockmap
-          dist/Grepo-*-portable.exe dist/latest.yml --clobber
+        run: gh release upload "$TAG_NAME" dist/Grepo-Setup-*.exe dist/Grepo-*-portable.exe --clobber
 
   build-macos:
     needs: release-please
@@ -130,6 +131,9 @@ jobs:
           ref: ${{ needs.release-please.outputs.tag_name }}
 
       - uses: ./.github/actions/setup-build
+        with:
+          rust: 'true'
+          rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - name: Build the disk images
         run: pnpm build:mac

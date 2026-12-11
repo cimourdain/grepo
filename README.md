@@ -1,6 +1,6 @@
 # Grepo
 
-Desktop app for Linux, Windows and macOS (Electron, Vue 3, TypeScript) to manage the local repositories of a workspace: browse them as a grid, filter them with regular expressions, and open them on GitHub, CircleCI and VS Code, one at a time or many at once.
+Desktop app for Linux, Windows and macOS (Tauri, Rust, Vue 3, TypeScript) to manage the local repositories of a workspace: browse them as a grid, filter them with regular expressions, and open them on GitHub, CircleCI and VS Code, one at a time or many at once.
 
 ![The Repos page, with mock data](docs/en/guide/images/repos-grid.png)
 
@@ -11,6 +11,6 @@ Desktop app for Linux, Windows and macOS (Electron, Vue 3, TypeScript) to manage
 - 🔀 **Your pull requests, one search away**: list the pull requests awaiting your review or made by you, refresh them in the background, and see them as counts on your repositories.
 - 🎨 **Make it yours**: pick one of the included themes, or create your own with color pickers or CSS, previewed live on mock pages of the app.
 - 🤝 **Share your setup**: export your rules, views, presets and themes and import them on a colleague's computer in seconds.
-- ⬆️ **Easy updates**: Grepo tells you when a new release is out and, with the AppImage or the Windows installer, update in one click.
+- ⬆️ **Release notice**: Grepo tells you when a new release is out and links to it.
 
 🌈 [Read the complete Documentation here](https://cimourdain.github.io/grepo/)

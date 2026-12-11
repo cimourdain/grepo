@@ -9,6 +9,8 @@ Download the file for your system from the assets of the [latest release](https:
 - **git**, to clone repositories from the Github tab, with an SSH key GitHub knows (cloning goes through SSH).
 - The **`code` command** of VS Code in the `PATH`, for the VSCode action.
 - A web browser, for the Github and Circleci actions.
+- On Windows, **WebView2** (already part of Windows 11; the installer downloads it when missing, the portable executable doesn't).
+- On Linux, the AppImage needs `webkit2gtk-4.1` and the system tray libraries (`libayatana-appindicator3`) installed.
 
 ## Linux
 
@@ -176,7 +178,7 @@ In `setup` mode, start Grepo from the Start menu or the desktop shortcut.
 
 :::
 
-To update, quit Grepo, then run the install script again or follow the steps above with the newer file. The installed version also updates from the [About page](./features/about.md).
+To update, quit Grepo, then run the install script again or follow the steps above with the newer file.
 
 Paths can be written in the Windows way (`C:\Sites\repos`, `C:/Sites/repos` or `\\server\share`) or the POSIX way. The Windows build hasn't been tested much yet: if something misbehaves there, please report it.
 

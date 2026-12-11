@@ -97,7 +97,7 @@ const loading = ref(false)
 const errorMessage = ref('')
 
 /**
- * Shows an answer of the main process.
+ * Shows an answer of the app.
  *
  * @param result - the answer.
  */

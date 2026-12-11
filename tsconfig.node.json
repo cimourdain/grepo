@@ -1,14 +1,11 @@
 {
-  "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
-  "include": [
-    "electron.vite.config.*",
-    "vitest.config.*",
-    "src/main/**/*",
-    "src/preload/**/*",
-    "src/shared/**/*"
-  ],
+  "extends": "./tsconfig.base.json",
+  "include": ["vite.config.*", "vitest.config.*", "scripts/**/*", "src/shared/**/*"],
+  "exclude": ["src/shared/**/*.vue"],
   "compilerOptions": {
     "composite": true,
-    "types": ["electron-vite/node"]
+    "lib": ["ESNext"],
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
   }
 }

@@ -1,6 +1,6 @@
 /**
  * Saves a Settings form by itself: whenever what the user typed changes and is valid, it is sent
- * to the main process after a short pause (so typing doesn't save at each key). An invalid input
+ * to the app after a short pause (so typing doesn't save at each key). An invalid input
  * isn't saved: the reason is reported instead. A pending save is made when the page is left.
  *
  * What is sent is a plain copy (JSON), as a reactive proxy can't cross the IPC boundary.

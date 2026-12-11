@@ -1,6 +1,6 @@
 /**
  * The Repos presets shared by the sidebar, the Repos page and Settings: one reactive list, read
- * from the main process, which every change reloads so they all follow.
+ * from the app, which every change reloads so they all follow.
  *
  * @example
  * await loadPresets()

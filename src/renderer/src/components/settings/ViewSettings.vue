@@ -2,7 +2,7 @@
   The View tab of Settings: the Repos presets in the order of the sidebar, each with a toggle
   showing it in the sidebar or not, buttons moving it up or down, an optional sidebar name (empty:
   the preset's own name), its search text (the first line of a lazy search's), and a delete button (asking for confirmation inline).
-  Each change is saved at once through the main process and the shared list is read again, so the
+  Each change is saved at once through the app and the shared list is read again, so the
   sidebar follows. A refused change is said under the list.
 -->
 <template>

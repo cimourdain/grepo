@@ -31,7 +31,7 @@ let stopFollowingNavigation: (() => void) | undefined
 onMounted(() => {
   // The sidebar lists the presets.
   void loadPresets()
-  // The main process sends the page to an address when a notification is clicked.
+  // The app sends the page to an address when a notification is clicked.
   stopFollowingNavigation = (window as { api?: IpcApi }).api?.onNavigate((path) => {
     if (path.startsWith('/')) void router.push(path)
   })

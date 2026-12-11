@@ -17,7 +17,7 @@ The rules are those of `@commitlint/config-conventional` (`commitlint.config.cjs
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`, in parallel jobs: lint (ESLint and Markdown lint), type check, tests, and the Linux build (`pnpm build:linux`, on an Ubuntu runner), the macOS build (`pnpm build:mac`, on a macOS runner) and the Windows build (`pnpm build:win`, on a Windows runner: electron-builder's NSIS target needs Wine to build from Linux), whose files are kept as a workflow artifact for seven days to try them; nothing is published). A push to `main` runs the lint, type check and test jobs only: after a merge, packages are built only by the release workflow, when a release pull request was merged. A pull request from a release-please branch skips every job: it only bumps the version and the changelog.
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`, in parallel jobs: lint (ESLint and Markdown lint), Rust lint (`cargo fmt --check`, clippy and rustdoc), type check (`tsc`, `vue-tsc` and `cargo check`), tests (Vitest and `cargo test`), and the Linux build (`pnpm build:linux`, on an Ubuntu runner), the macOS build (`pnpm build:mac`, on a macOS runner) and the Windows build (`pnpm build:win`, on a Windows runner: Tauri builds each package on its own system), whose files are kept as a workflow artifact for seven days to try them; nothing is published). A push to `main` runs the lint, Rust lint, type check and test jobs only: after a merge, packages are built only by the release workflow, when a release pull request was merged. A pull request from a release-please branch skips every job: it only bumps the version and the changelog.
 
 ## Releases
 
@@ -25,9 +25,9 @@ The rules are those of `@commitlint/config-conventional` (`commitlint.config.cjs
 
 1. On every push to `main`, it opens (or updates) a **release pull request** that bumps the version in `package.json` and writes the `CHANGELOG.md` entry from the Conventional Commits since the last release.
 2. Merging that pull request tags `v<version>` and creates the GitHub release. The workflow then adds to its notes a link to the documentation site (its home page only, so that reorganizing the pages breaks no released link).
-3. The same workflow then builds the Linux AppImage, the Windows installer and portable executable and the macOS disk images from the tag and attaches them to the release (`Grepo-<version>.AppImage`, `Grepo-Setup-<version>.exe`, `Grepo-<version>-portable.exe`, `Grepo-<version>-arm64.dmg`, `Grepo-<version>-x64.dmg`). With them go `latest-linux.yml`, `latest.yml` and the installer's `.blockmap`, which the app's updater reads: without them, installed apps can't update to the release. It does it itself, as a release created with the default token doesn't trigger other workflows.
+3. The same workflow then builds the Linux AppImage, the Windows installer and portable executable and the macOS disk images from the tag and attaches them to the release (`Grepo-<version>.AppImage`, `Grepo-Setup-<version>.exe`, `Grepo-<version>-portable.exe`, `Grepo-<version>-arm64.dmg`, `Grepo-<version>-x64.dmg`). The app has no self-update: Tauri's updater needs a signing key of the project, which doesn't exist yet, so installed apps only tell that a release exists and link to it.
 
-Never edit the version or `CHANGELOG.md` by hand. The packages are unsigned (the macOS app is signed ad hoc and not notarized).
+Never edit the version or `CHANGELOG.md` by hand. The packages are unsigned (not notarized on macOS).
 
 ## Documentation
 

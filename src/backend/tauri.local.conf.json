@@ -1,0 +1,13 @@
+{
+  "productName": "Grepo - Local Build",
+  "identifier": "com.grepo.app.local",
+  "bundle": {
+    "icon": [
+      "icons-local/32x32.png",
+      "icons-local/128x128.png",
+      "icons-local/128x128@2x.png",
+      "icons-local/icon.icns",
+      "icons-local/icon.ico"
+    ]
+  }
+}

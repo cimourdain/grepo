@@ -6,3 +6,5 @@ dist
 .pnpm-store
 docs/.vitepress/cache
 docs/.vitepress/dist
+src/backend/target
+src/backend/gen

@@ -14,7 +14,7 @@ import type { NamePart } from './repo-rules'
 export const DEFAULT_PULL_REQUESTS_QUERY =
   'is:pr (review-requested:@me OR author:@me) state:open archived:false sort:updated-desc -draft:true status:success -review:approved'
 
-/** The longest query the main process accepts. */
+/** The longest query the app accepts. */
 export const MAX_QUERY_LENGTH = 500
 
 /** The CI status of a pull request's last commit; `none` when it has no checks. */

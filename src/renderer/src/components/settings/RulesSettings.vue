@@ -596,7 +596,7 @@ async function browse(rule: NamingRule): Promise<void> {
   if (path) rule.value = path
 }
 
-/** The rules as the page edits them, in the shape the main process saves. */
+/** The rules as the page edits them, in the shape the app saves. */
 function currentRules(): RepoRules {
   return {
     namingRules: namingRules.value.map((rule) => ({ ...rule })),

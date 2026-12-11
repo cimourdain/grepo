@@ -1,5 +1,5 @@
 /**
- * The newer release the main process knows of, kept up to date while the component lives: what the
+ * The newer release the app knows of, kept up to date while the component lives: what the
  * sidebar's "update" tag and the About page show.
  *
  * @example

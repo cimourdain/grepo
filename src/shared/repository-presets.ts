@@ -1,6 +1,6 @@
 /**
  * Repos presets: a saved state of the Repos page (search text, org and tag filters, view, shown attributes, sort order), optionally listed in the sidebar under
- * Repos. Pure helpers, shared by the main process (which saves them) and the page.
+ * Repos. Pure helpers, shared by the app (which saves them) and the page.
  *
  * @example
  * presetRoute('Web apps') // '/repos/preset/Web%20apps'

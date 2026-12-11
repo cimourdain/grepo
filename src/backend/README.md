@@ -1,0 +1,67 @@
+# Grepo backend
+
+The Rust half of [Grepo](../../README.md): a [Tauri 2](https://v2.tauri.app/) app that owns the window, the tray icon, the notifications and everything that touches the system. The page (`src/renderer`, Vue 3) runs in the app's webview and has no system access of its own: it calls the commands of this crate.
+
+## Purpose
+
+- Find the local git repositories of a workspace and read their remote and branch, without running `git`.
+- Store the user's configuration as JSON files (settings, naming rules, views, presets, custom themes) and export or import it.
+- Talk to GitHub with a personal access token kept in the system keyring: organizations, teams, repositories, CODEOWNERS and the pull requests, refreshed in the background with a notification on new ones.
+- Run the Repos page actions (GitHub, CircleCI, VS Code, all) on repositories, and `git clone` over SSH.
+- Check GitHub for a newer release of Grepo.
+- Apply the page's regular expressions with JavaScript's semantics, so the Rust and the page agree.
+
+## Structure
+
+```text
+src/backend/
+  Cargo.toml              crate `grepo` (library `grepo_lib`, binary `grepo`)
+  build.rs                tauri-build, rebuilt when `GREPO_BUILD` changes
+  tauri.conf.json         window, security policy (CSP), bundle targets, build commands
+  tauri.local.conf.json   overrides of a local build (name, identifier, icons)
+  capabilities/           the permissions the page gets (`core:default` only)
+  data/themes.json        what custom themes are validated against, generated from src/shared
+  icons/, icons-local/    the app's icons for a release and for a local build
+  src/                    the code, one module per concern
+```
+
+The modules of `src/`:
+
+| Module                                              | Role                                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `main.rs`, `lib.rs`                                 | Entry point; `run()` builds the state, registers the commands, creates the tray and the window.              |
+| `commands.rs`                                       | One `#[tauri::command]` per method of `window.api`: validates the page's input, calls a module.              |
+| `config.rs`, `json_file.rs`                         | Where the configuration folder is, the settings, and atomic JSON files.                                      |
+| `repositories.rs`, `rules.rs`, `jsre.rs`            | The repositories scan and inspection, the naming, branch and tag rules, JavaScript-like regular expressions. |
+| `views.rs`, `presets.rs`, `themes.rs`               | The views, the presets and the custom themes, with their checks.                                             |
+| `images.rs`                                         | The rules' images as data URLs, local or downloaded once and shrunk.                                         |
+| `github_api.rs`, `github_auth.rs`, `github_data.rs` | The GitHub REST and GraphQL calls, the token login and keyring, and the stores of the GitHub tab.            |
+| `inspect.rs`, `clone.rs`, `refresher.rs`            | The account inspection, `git clone`, and the background pull requests refresh.                               |
+| `actions.rs`, `exchange.rs`                         | The repository actions, and the settings export and import.                                                  |
+| `desktop.rs`, `updates.rs`                          | The window, the tray, the notifications and the app's flavor; the check for a new release.                   |
+| `test_support.rs`                                   | A small local HTTP server for the tests (test builds only).                                                  |
+
+The contract with the page is `src/shared/ipc-contract.ts`; `scripts/ipc-contract.test.ts` checks that the commands registered in `lib.rs` are exactly its commands. [Architecture](../../docs/en/contributing/architecture.md) describes the modules and the saved files in detail.
+
+## Standalone usage
+
+The crate builds and is tested without the JavaScript tooling, with a [Rust](https://rustup.rs/) toolchain and, on Linux, [Tauri's system libraries](https://v2.tauri.app/start/prerequisites/#linux). Run these from `src/backend/`:
+
+```sh
+cargo test                                          # the unit tests (no network, no keyring)
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items --open
+```
+
+These debug commands don't need the page's bundle. A release build embeds `out/renderer`, so run `pnpm build:renderer` from the repository root first (the packaging scripts do it).
+
+To run the app, use the repository root's `make run-dev` (`pnpm dev`): it serves the page with Vite and rebuilds the app on every change. A bare `cargo run` also works while `pnpm dev:renderer` is running (the page comes from `http://localhost:5173`). Packages are built with `make build-linux`, `build-win` or `build-mac` (`pnpm tauri build`, which embeds the page); `make build-system-unpacked` builds the executable alone, at `target/release/grepo`.
+
+The app reads and writes `~/.config/grepo` (the system's config folder, `grepo`). To try it without touching your own configuration, point `XDG_CONFIG_HOME` (Linux) or `HOME` to an empty folder.
+
+## Documentation
+
+- The code is documented with [rustdoc](https://doc.rust-lang.org/rustdoc/): `cargo doc --no-deps --document-private-items --open` renders every module, private ones included (the crate has no public API). The CI fails on a rustdoc warning.
+- [AGENT.md](./AGENT.md) holds the Rust, rustdoc and Tauri rules to follow when changing this folder.
+- [Architecture](../../docs/en/contributing/architecture.md), [code patterns](../../docs/en/contributing/code-patterns.md) and [local usage](../../docs/en/contributing/local-usage.md) cover the whole project.

@@ -1,7 +1,17 @@
-# Prepares a runner to lint, test or build the app: the pinned Node and pnpm, and the dependencies.
-# Shared by the checks (ci.yml) and the release workflow (release.yml).
+# Prepares a runner to lint, test or build the app: the pinned Node and pnpm, the dependencies and,
+# for a job that compiles the Rust app, the Rust toolchain (with its cache) and, on Linux, the
+# system libraries Tauri links to. Shared by the checks (ci.yml) and the release workflow
+# (release.yml).
 name: Set up the build
-description: Installs the pinned Node, pnpm and the dependencies.
+description: Installs the pinned Node, pnpm, the dependencies and, when asked, Rust.
+
+inputs:
+  rust:
+    description: Whether the job compiles the Rust app ('true') or only needs Node.
+    default: 'false'
+  rust-targets:
+    description: Extra Rust targets to install, comma separated (the macOS build makes both).
+    default: ''
 
 runs:
   using: composite
@@ -24,3 +34,24 @@ runs:
     - name: Install dependencies
       shell: bash
       run: pnpm install --frozen-lockfile
+
+    - name: Install the system libraries Tauri links to
+      if: ${{ inputs.rust == 'true' && runner.os == 'Linux' }}
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
+          libssl-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev patchelf
+
+    - name: Install Rust
+      if: ${{ inputs.rust == 'true' }}
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        components: clippy, rustfmt
+        targets: ${{ inputs.rust-targets }}
+
+    - name: Cache the Rust build
+      if: ${{ inputs.rust == 'true' }}
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: src/backend
