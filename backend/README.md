@@ -8,7 +8,7 @@ The Rust half of [Grepo](../README.md): a [Tauri 2](https://v2.tauri.app/) app t
 - Store the user's configuration as JSON files (settings, naming rules, views, presets, custom themes) and export or import it.
 - Talk to git services (GitHub, GitLab, Gitea profiles; orgs, repositories and pull requests for GitHub so far) with personal access tokens kept in the system keyring: organizations, teams, repositories, CODEOWNERS and the pull requests, refreshed in the background with a notification on new ones.
 - Run the Repos page actions (git provider, CircleCI, VS Code, the custom tools, all) on repositories, and `git clone` over SSH.
-- Check GitHub for a newer release of Grepo.
+- Check GitHub for a newer release of Grepo, and install it (Tauri's updater plugin, signed packages).
 - Apply the page's regular expressions with JavaScript's semantics, so the Rust and the page agree.
 
 ## Structure

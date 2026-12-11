@@ -7,6 +7,8 @@ version: '3'
 # Taskfile or the command line. The variables derived from them are defined in the tasks, not here:
 # a Taskfile's own variables are computed before the command line's are known.
 #
+# - UPDATER_ARGS: `UPDATER=true` (the release) also makes the signed packages the updater downloads,
+#   which needs the signing key in `TAURI_SIGNING_PRIVATE_KEY` (and its password).
 # - LOCAL_CONFIG: what makes a local build, its own name, identifier and icons.
 # - FAST_ARGS: FAST=true builds for speed, not for size or run time: no link-time optimization and
 #   parallel code generation (the release profile of Cargo.toml has the opposite). The CI uses it on
@@ -85,6 +87,7 @@ tasks:
   package-linux:
     desc: 'Build the Linux AppImage (target/release/bundle/appimage).'
     vars:
+      UPDATER_ARGS: '{{if eq (.UPDATER | default "false") "true"}}--config tauri.updater.conf.json{{end}}'
       LOCAL_CONFIG: '{{if eq (.BUILD_FLAVOR | default "local") "local"}}--config tauri.local.conf.json{{end}}'
       FAST_ARGS: '{{if eq (.FAST | default "false") "true"}}-- --config profile.release.lto=false --config profile.release.codegen-units=16{{end}}'
     preconditions:
@@ -95,14 +98,15 @@ tasks:
     cmds:
       # A fast build skips the stripping of the libraries the AppImage bundles (about 20 seconds):
       # the executable is stripped by the release profile anyway.
-      - cmd: NO_STRIP=true cargo tauri build --bundles appimage {{.LOCAL_CONFIG}} {{.FAST_ARGS}}
+      - cmd: NO_STRIP=true cargo tauri build --bundles appimage {{.LOCAL_CONFIG}} {{.UPDATER_ARGS}} {{.FAST_ARGS}}
         if: '{{eq (.FAST | default "false") "true"}}'
-      - cmd: cargo tauri build --bundles appimage {{.LOCAL_CONFIG}}
+      - cmd: cargo tauri build --bundles appimage {{.LOCAL_CONFIG}} {{.UPDATER_ARGS}}
         if: '{{ne (.FAST | default "false") "true"}}'
 
   package-win:
     desc: 'Build the Windows NSIS installer and the executable (target/release).'
     vars:
+      UPDATER_ARGS: '{{if eq (.UPDATER | default "false") "true"}}--config tauri.updater.conf.json{{end}}'
       LOCAL_CONFIG: '{{if eq (.BUILD_FLAVOR | default "local") "local"}}--config tauri.local.conf.json{{end}}'
       FAST_ARGS: '{{if eq (.FAST | default "false") "true"}}-- --config profile.release.lto=false --config profile.release.codegen-units=16{{end}}'
     preconditions:
@@ -111,11 +115,12 @@ tasks:
     env:
       GREPO_BUILD: '{{.BUILD_FLAVOR | default "local"}}'
     cmds:
-      - cargo tauri build --bundles nsis {{.LOCAL_CONFIG}} {{.FAST_ARGS}}
+      - cargo tauri build --bundles nsis {{.LOCAL_CONFIG}} {{.UPDATER_ARGS}} {{.FAST_ARGS}}
 
   package-mac:
     desc: 'Build the macOS disk images, for both processors by default (needs both Rust targets); MAC_TARGETS picks others.'
     vars:
+      UPDATER_ARGS: '{{if eq (.UPDATER | default "false") "true"}}--config tauri.updater.conf.json{{end}}'
       LOCAL_CONFIG: '{{if eq (.BUILD_FLAVOR | default "local") "local"}}--config tauri.local.conf.json{{end}}'
       FAST_ARGS: '{{if eq (.FAST | default "false") "true"}}-- --config profile.release.lto=false --config profile.release.codegen-units=16{{end}}'
     preconditions:
@@ -127,4 +132,4 @@ tasks:
       - for:
           var: MAC_TARGETS
           split: ' '
-        cmd: cargo tauri build --bundles dmg --target {{.ITEM}} {{.LOCAL_CONFIG}} {{.FAST_ARGS}}
+        cmd: cargo tauri build --bundles app,dmg --target {{.ITEM}} {{.LOCAL_CONFIG}} {{.UPDATER_ARGS}} {{.FAST_ARGS}}

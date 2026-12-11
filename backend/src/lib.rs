@@ -117,6 +117,11 @@ fn build_state(app: &tauri::AppHandle) -> AppState {
     let announcer = app.clone();
     let updates = AppUpdates::new(
         &app.package_info().version.to_string(),
+        updates::can_install_update(
+            option_env!("GREPO_BUILD"),
+            cfg!(target_os = "linux"),
+            std::env::var_os("APPIMAGE").is_some(),
+        ),
         Arc::new(move |found| {
             let _ = announcer.emit("update:available-changed", found);
         }),
@@ -179,6 +184,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let state = build_state(app.handle());
             state.schedule_update_checks();

@@ -83,7 +83,7 @@ grepo
 
 :::
 
-To update by hand, quit Grepo, then run the install script again, or follow steps 3 and 4 with the newer file. Your settings, which live in `~/.config/grepo`, are kept.
+Grepo updates itself from its [About page](./features/about.md) when it can (a release build; on Linux, the AppImage). To update by hand, quit Grepo, then run the install script again, or follow steps 3 and 4 with the newer file. Your settings, which live in `~/.config/grepo`, are kept.
 
 ## Windows
 

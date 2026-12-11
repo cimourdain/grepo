@@ -16,6 +16,12 @@
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDhDQjE5OUMyMkE0RDVDREEKUldUYVhFMHF3cG14akM2S2ZhMjE4Q256TzdTYS80MUo1WnhEYWRzbTZoU2JTL3RSdDNzb1dsSVoK",
+      "endpoints": ["https://github.com/cimourdain/grepo/releases/latest/download/latest.json"]
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["appimage", "nsis", "dmg"],

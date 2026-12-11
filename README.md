@@ -36,6 +36,7 @@ Desktop app for Linux, Windows and macOS (Tauri, Rust, Vue 3, TypeScript) to man
 - 🚀 **One click, anywhere**: jump to a repository on its git provider (GitHub, GitLab, Gitea…), CircleCI, VS Code or your own tools (a command per tool, set in Settings → Tools), or open a whole selection at once.
 - ☁️ **Your git accounts, in sync**: add GitHub, GitLab or Gitea profiles in Settings → Git; see the repositories your teams own and clone the missing ones without leaving the app.
 - 🔀 **Your pull requests, one search away**: list the pull requests awaiting your review or made by you, refresh them in the background, and see them as counts on your repositories.
+- 🔄 **Stays up to date**: Grepo tells you when a release is out, and installs it (signed) from its About page.
 - 🎨 **Make it yours**: pick one of the included themes, or create your own with color pickers or CSS, previewed live on mock pages of the app.
 - 🤝 **Share your setup**: export your rules, views, presets and themes and import them on a colleague's computer in seconds.
 - ⬆️ **Release notice**: Grepo tells you when a new release is out and links to it.
