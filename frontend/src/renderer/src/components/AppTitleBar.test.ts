@@ -57,4 +57,19 @@ describe('AppTitleBar', () => {
     ;(window as unknown as { api?: unknown }).api = undefined
     expect(mount(AppTitleBar).find('.app-title-bar').exists()).toBe(false)
   })
+
+  it('starts moving the window when the bar is pressed, and maximizes on a double click', async () => {
+    api.getWindowChrome.mockResolvedValue({ drawsControls: true, maximized: false })
+    const wrapper = mount(AppTitleBar)
+    await flushPromises()
+    await wrapper.find('.app-title-bar-name').trigger('mousedown', { button: 0, detail: 1 })
+    await wrapper.find('.app-title-bar-name').trigger('mousedown', { button: 0, detail: 2 })
+    // A press on a button is its own, and the other mouse buttons don't move the window.
+    await wrapper.find('.app-title-bar-minimize').trigger('mousedown', { button: 0, detail: 1 })
+    await wrapper.find('.app-title-bar-name').trigger('mousedown', { button: 2, detail: 1 })
+    expect(api.applyWindowControl.mock.calls.map((call) => call[0])).toEqual([
+      'start-drag',
+      'toggle-maximize'
+    ])
+  })
 })
