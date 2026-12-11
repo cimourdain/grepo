@@ -3,24 +3,35 @@
 # for the checks; running or packaging the app builds the page (frontend/) first.
 version: '3'
 
-vars:
-  # `local` or `release`, see the root Taskfile.
-  BUILD_FLAVOR: local
-  # What makes a local build: its own name, identifier and icons.
-  LOCAL_CONFIG: '{{if eq .BUILD_FLAVOR "local"}}--config tauri.local.conf.json{{end}}'
+# BUILD_FLAVOR (`local` or `release`, local by default), FAST and MAC_TARGETS are given by the root
+# Taskfile or the command line. The variables derived from them are defined in the tasks, not here:
+# a Taskfile's own variables are computed before the command line's are known.
+#
+# - LOCAL_CONFIG: what makes a local build, its own name, identifier and icons.
+# - FAST_ARGS: FAST=true builds for speed, not for size or run time: no link-time optimization and
+#   parallel code generation (the release profile of Cargo.toml has the opposite). The CI uses it on
+#   pull requests, where a package only has to build and to be tried; releases keep the profile.
 
 tasks:
   install:
     desc: 'Download the crates and install the Tauri CLI (`cargo install tauri-cli`, a few minutes).'
+    cmds:
+      - task: fetch
+      - task: install-tauri-cli
+
+  fetch:
+    desc: 'Download the crates (`cargo fetch --locked`); the checks need nothing more.'
     preconditions:
       - sh: cargo --version
         msg: 'The Rust toolchain is missing. Install rustup (https://rustup.rs). See docs/en/contributing/local-usage.md.'
     cmds:
       - cargo fetch --locked
-      - task: install-tauri-cli
 
   install-tauri-cli:
-    internal: true
+    desc: 'Install the Tauri CLI (`cargo install tauri-cli`, a few minutes): running and packaging the app need it, the checks do not.'
+    preconditions:
+      - sh: cargo --version
+        msg: 'The Rust toolchain is missing. Install rustup (https://rustup.rs). See docs/en/contributing/local-usage.md.'
     status:
       - cargo tauri --version
     cmds:
@@ -60,41 +71,60 @@ tasks:
 
   build:
     desc: 'Build the executable for this system without a package (target/release/grepo).'
+    vars:
+      LOCAL_CONFIG: '{{if eq (.BUILD_FLAVOR | default "local") "local"}}--config tauri.local.conf.json{{end}}'
+      FAST_ARGS: '{{if eq (.FAST | default "false") "true"}}-- --config profile.release.lto=false --config profile.release.codegen-units=16{{end}}'
     preconditions:
       - sh: cargo tauri --version
         msg: 'The Tauri CLI is missing: run `task install`.'
     env:
-      GREPO_BUILD: '{{.BUILD_FLAVOR}}'
+      GREPO_BUILD: '{{.BUILD_FLAVOR | default "local"}}'
     cmds:
-      - cargo tauri build --no-bundle {{.LOCAL_CONFIG}}
+      - cargo tauri build --no-bundle {{.LOCAL_CONFIG}} {{.FAST_ARGS}}
 
   package-linux:
     desc: 'Build the Linux AppImage (target/release/bundle/appimage).'
+    vars:
+      LOCAL_CONFIG: '{{if eq (.BUILD_FLAVOR | default "local") "local"}}--config tauri.local.conf.json{{end}}'
+      FAST_ARGS: '{{if eq (.FAST | default "false") "true"}}-- --config profile.release.lto=false --config profile.release.codegen-units=16{{end}}'
     preconditions:
       - sh: cargo tauri --version
         msg: 'The Tauri CLI is missing: run `task install`.'
     env:
-      GREPO_BUILD: '{{.BUILD_FLAVOR}}'
+      GREPO_BUILD: '{{.BUILD_FLAVOR | default "local"}}'
     cmds:
-      - cargo tauri build --bundles appimage {{.LOCAL_CONFIG}}
+      # A fast build skips the stripping of the libraries the AppImage bundles (about 20 seconds):
+      # the executable is stripped by the release profile anyway.
+      - cmd: NO_STRIP=true cargo tauri build --bundles appimage {{.LOCAL_CONFIG}} {{.FAST_ARGS}}
+        if: '{{eq (.FAST | default "false") "true"}}'
+      - cmd: cargo tauri build --bundles appimage {{.LOCAL_CONFIG}}
+        if: '{{ne (.FAST | default "false") "true"}}'
 
   package-win:
     desc: 'Build the Windows NSIS installer and the executable (target/release).'
+    vars:
+      LOCAL_CONFIG: '{{if eq (.BUILD_FLAVOR | default "local") "local"}}--config tauri.local.conf.json{{end}}'
+      FAST_ARGS: '{{if eq (.FAST | default "false") "true"}}-- --config profile.release.lto=false --config profile.release.codegen-units=16{{end}}'
     preconditions:
       - sh: cargo tauri --version
         msg: 'The Tauri CLI is missing: run `task install`.'
     env:
-      GREPO_BUILD: '{{.BUILD_FLAVOR}}'
+      GREPO_BUILD: '{{.BUILD_FLAVOR | default "local"}}'
     cmds:
-      - cargo tauri build --bundles nsis {{.LOCAL_CONFIG}}
+      - cargo tauri build --bundles nsis {{.LOCAL_CONFIG}} {{.FAST_ARGS}}
 
   package-mac:
-    desc: 'Build the macOS disk images for both processors (needs both Rust targets).'
+    desc: 'Build the macOS disk images, for both processors by default (needs both Rust targets); MAC_TARGETS picks others.'
+    vars:
+      LOCAL_CONFIG: '{{if eq (.BUILD_FLAVOR | default "local") "local"}}--config tauri.local.conf.json{{end}}'
+      FAST_ARGS: '{{if eq (.FAST | default "false") "true"}}-- --config profile.release.lto=false --config profile.release.codegen-units=16{{end}}'
     preconditions:
       - sh: cargo tauri --version
         msg: 'The Tauri CLI is missing: run `task install`.'
     env:
-      GREPO_BUILD: '{{.BUILD_FLAVOR}}'
+      GREPO_BUILD: '{{.BUILD_FLAVOR | default "local"}}'
     cmds:
-      - cargo tauri build --bundles dmg --target aarch64-apple-darwin {{.LOCAL_CONFIG}}
-      - cargo tauri build --bundles dmg --target x86_64-apple-darwin {{.LOCAL_CONFIG}}
+      - for:
+          var: MAC_TARGETS
+          split: ' '
+        cmd: cargo tauri build --bundles dmg --target {{.ITEM}} {{.LOCAL_CONFIG}} {{.FAST_ARGS}}

@@ -2,9 +2,8 @@
 # pnpm. Run from the repository root as `task docs:<name>`, or through the root tasks.
 version: '3'
 
-vars:
-  # `local` or `release`, see the root Taskfile: the site shows the name and icon of that build.
-  BUILD_FLAVOR: local
+# BUILD_FLAVOR (`local` or `release`, `local` by default) comes from the root Taskfile or the command
+# line: the site shows the name and icon of that build.
 
 tasks:
   install:
@@ -29,13 +28,13 @@ tasks:
   build:
     desc: 'Build the site into docs/.vitepress/dist; a dead link fails it.'
     env:
-      GREPO_BUILD: '{{.BUILD_FLAVOR}}'
+      GREPO_BUILD: '{{.BUILD_FLAVOR | default "local"}}'
     cmds:
       - pnpm build
 
   preview:
     desc: 'Serve the built site.'
     env:
-      GREPO_BUILD: '{{.BUILD_FLAVOR}}'
+      GREPO_BUILD: '{{.BUILD_FLAVOR | default "local"}}'
     cmds:
       - pnpm preview

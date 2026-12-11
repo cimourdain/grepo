@@ -121,12 +121,22 @@ This runs `pnpm install` in `frontend/` and in `docs/`, then `cargo fetch` and t
 | `task build-docs`            | Build the documentation site into `docs/.vitepress/dist`; a dead link fails it.                                                                                           |
 | `task run-build-docs`        | Build the documentation site, then serve the built one.                                                                                                                   |
 
-Each folder's tasks are also reachable alone, with the folder as prefix: `task frontend:test`, `task backend:lint`, `task docs:build`... (`task --list-all` shows them). A build task with `BUILD_FLAVOR=release` (`task build-linux BUILD_FLAVOR=release`) makes what the CI makes, see [Notes](#notes).
+Each folder's tasks are also reachable alone, with the folder as prefix: `task frontend:test`, `task backend:lint`, `task docs:build`... (`task --list-all` shows them). Variables change what a root task does, for example `task build-linux BUILD_FLAVOR=release TYPECHECK=false FAST=true` (what the CI runs on a pull request):
+
+| Variable       | Values                                                                   | Effect                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BUILD_FLAVOR` | `local` (default), `release`                                             | The name and icon of what `build-*` and `build-docs` make, see [Notes](#notes).                                                                        |
+| `FAST`         | `false` (default), `true`                                                | `true` skips link-time optimization and uses parallel code generation: a much faster build, for a bigger and slower executable. Releases don't use it. |
+| `TYPECHECK`    | `true` (default), `false`                                                | `false` skips the type check a `build-*` starts with.                                                                                                  |
+| `MAC_TARGETS`  | both processors (default), `aarch64-apple-darwin`, `x86_64-apple-darwin` | The disk images `build-mac` makes.                                                                                                                     |
+| `FIX`          | `true` (default), `false`                                                | `task lint FIX=false` only reports what ESLint can fix.                                                                                                |
+
+Give a variable to a root task (`task build-linux`, `task lint`), not to one of a folder (`task backend:package-linux`): the root passes them on.
 
 ### Working on one folder
 
 - **`frontend/`** needs Node.js and pnpm only (no Rust): `task frontend:install docs:install`, then `task frontend:test`, `task frontend:lint`, `task frontend:typecheck`. Its tests also read the files of `backend/`, `docs/` and `.github/` (they check the contract with the app, the theme data and the documentation), and load the docs site's configuration: that is why `docs:install` is needed too.
-- **`backend/`** needs Rust only for the checks (no Node): `task backend:install`, then `task backend:test`, `task backend:lint`, `task backend:typecheck`. Running or packaging the app builds the page too, so it needs Node and pnpm (`task run-dev`).
+- **`backend/`** needs Rust only for the checks (no Node): `task backend:fetch` (the crates), then `task backend:test`, `task backend:lint`, `task backend:typecheck`. Running or packaging the app builds the page too, so it needs Node and pnpm, and the Tauri CLI (`task backend:install-tauri-cli`, part of `task install`): `task run-dev`.
 - **`docs/`** needs Node.js and pnpm only: `task docs:install`, then `task docs:dev`, `task docs:build`, `task docs:lint`.
 
 ## Notes

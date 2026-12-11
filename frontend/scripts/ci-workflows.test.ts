@@ -1,7 +1,7 @@
 /**
- * Tests when the workflows build the packages: never in ci.yml (pull requests, pushes to main),
- * and after a merge only for a release (release.yml), and the documentation link a release's notes
- * get.
+ * Tests when the workflows build the packages: in ci.yml for every branch but the release-please
+ * ones, and after a merge only for a release (release.yml), and the documentation link a release's
+ * notes get.
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -18,17 +18,37 @@ function buildConditions(name: string): string[] {
 }
 
 describe('the package builds', () => {
-  it('are not made by the CI checks, on a pull request or a push to main', () => {
-    expect(buildConditions('ci.yml')).toHaveLength(0)
-    expect(readFileSync(resolve(__dirname, '../../.github/workflows/ci.yml'), 'utf8')).not.toMatch(
-      /task (run-)?build|upload-artifact/
-    )
+  it('run in CI on every branch but the release-please ones, to fill the Rust cache', () => {
+    const conditions = buildConditions('ci.yml')
+    expect(conditions).toHaveLength(3)
+    for (const condition of conditions) {
+      expect(condition).toContain("!startsWith(github.head_ref, 'release-please')")
+    }
+  })
+
+  it('are skipped for a pull request that changes none of their files', () => {
+    const workflow = readFileSync(resolve(__dirname, '../../.github/workflows/ci.yml'), 'utf8')
+    expect(buildConditions('ci.yml')).toHaveLength(3)
+    for (const condition of buildConditions('ci.yml')) {
+      expect(condition).toContain("needs.changes.outputs.app == 'true'")
+    }
+    expect(workflow).toContain('echo "app=true" >> "$GITHUB_OUTPUT"')
   })
 
   it('run after a merge only when it made a release', () => {
     const conditions = buildConditions('release.yml')
     expect(conditions).toHaveLength(3)
     for (const condition of conditions) expect(condition).toContain("release_created == 'true'")
+  })
+
+  it('are made for speed in CI (no link-time optimization, no type check)', () => {
+    const workflow = readFileSync(resolve(__dirname, '../../.github/workflows/ci.yml'), 'utf8')
+    const builds = workflow.match(/run: task build-.*/g) ?? []
+    expect(builds).toHaveLength(3)
+    for (const build of builds) {
+      expect(build).toContain('FAST=true')
+      expect(build).toContain('TYPECHECK=false')
+    }
   })
 })
 

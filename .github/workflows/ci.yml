@@ -1,13 +1,16 @@
-# Checks the code: ESLint and the Markdown lint, rustfmt, Clippy and rustdoc, the type check and the
-# test suites (Vitest and cargo). The jobs run in parallel.
+# Checks the code and builds the packages, in parallel jobs:
 #
-# - A pull request from a branch that isn't a release-please one: every check.
-# - A pull request from a release-please branch (its name starts with `release-please`): no check,
-#   it only bumps the version and the changelog.
-# - A push to `main`: every check.
+# - `check-doc`: the Markdown lint.
+# - `check-front`: ESLint, the page's type check and Vitest.
+# - `check-backend`: rustfmt, Clippy, rustdoc, cargo check and cargo test.
+# - `build-linux`, `build-win`, `build-mac`: the packages, kept as workflow artifacts for a week to
+#   try them. A pull request that changes none of the files they are made of (`changes`) skips
+#   them. They always run on a push to `main`: that run fills the Rust cache the pull requests
+#   restore (a cache is only visible to its own branch and the base branch), which is what keeps
+#   them short. Nothing is published: release.yml builds and publishes the release's packages.
 #
-# No package is built here: the Linux, Windows and macOS packages are built only by release.yml,
-# when a release pull request was merged.
+# A pull request from a release-please branch (its name starts with `release-please`) skips every
+# job: it only bumps the version and the changelog.
 name: CI
 
 on:
@@ -23,58 +26,175 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
+  # Whether a pull request touches what the packages are made of: the app, the page, the icons, the
+  # commands and the build's setup. The builds are skipped for one that doesn't (a documentation or
+  # a CI-only change); a push to `main` always builds, to fill the Rust cache. No third-party
+  # action: a `git diff` of the pull request's files.
+  changes:
+    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Filter the changed files
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files="$(git diff --name-only "$BASE" "$GITHUB_SHA")"
+          echo "$files"
+          if echo "$files" | grep -qE '^(backend|frontend|resources)/|^(Taskfile\.yml|version\.txt)$|^\.github/(workflows/ci\.yml|actions/setup-build/)'; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The Markdown lint of every Markdown file of the repository.
+  check-doc:
     # `github.head_ref` is the pull request's branch, empty on a push.
     if: ${{ !startsWith(github.head_ref, 'release-please') }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-build
+
+      - name: Markdown lint
+        run: task docs:lint
+
+  # The page: ESLint (also on the docs site's code and the CI's files), type check (tsc, vue-tsc) and
+  # the Vitest tests. Node only, no Rust.
+  check-front:
+    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-build
 
       # `task lint` fixes the files (eslint --fix): CI only checks them.
       - name: ESLint
-        run: task frontend:lint FIX=false
+        run: task lint-front FIX=false
 
-      - name: Markdown lint
-        run: task docs:lint
+      - name: Type check
+        run: task frontend:typecheck
 
-  # rustfmt, Clippy and rustdoc, which need the Rust toolchain and, on Linux, Tauri's system libraries.
-  lint-rust:
+      - name: Tests (Vitest)
+        run: task frontend:test
+
+  # The app: rustfmt, Clippy and rustdoc, cargo check and cargo test, in one job so that the
+  # runner, the system libraries, the toolchain and the compiled crates are set up once (Clippy and
+  # cargo check share their compiled dependencies). No Node and no Tauri CLI: the checks need neither.
+  check-backend:
     if: ${{ !startsWith(github.head_ref, 'release-please') }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-build
         with:
+          node: 'false'
           rust: 'true'
+
+      # Fails when Cargo.lock is out of date (`--locked`); the build jobs fetch what they compile.
+      - name: Download the crates
+        run: task backend:fetch
 
       - name: rustfmt, Clippy and rustdoc
         run: task backend:lint
 
-  typecheck:
-    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+      - name: Type check (cargo check)
+        run: task backend:typecheck
+
+      - name: Tests (cargo test)
+        run: task backend:test
+
+  # The packages are built for speed, with the checks already done by the jobs above: no type check
+  # here (TYPECHECK=false), no link-time optimization (FAST=true), one macOS processor (the
+  # runner's). `BUILD_FLAVOR=release`: the plain name and the release icon, like the published
+  # packages.
+  build-linux:
+    needs: changes
+    if: ${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-build
         with:
           rust: 'true'
+          package: 'true'
+          cache-key: backend-build
 
-      - name: Type check (tsc, vue-tsc, cargo check)
-        run: task typecheck
+      - name: Build the AppImage
+        run: task build-linux BUILD_FLAVOR=release TYPECHECK=false FAST=true
 
-  test:
-    if: ${{ !startsWith(github.head_ref, 'release-please') }}
-    runs-on: ubuntu-latest
+      - name: Keep the AppImage
+        uses: actions/upload-artifact@v7
+        with:
+          name: grepo-linux
+          path: dist/Grepo-*.AppImage
+          retention-days: 7
+
+  build-win:
+    needs: changes
+    if: ${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' }}
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-build
         with:
           rust: 'true'
+          package: 'true'
+          cache-key: backend-build
 
-      - name: Tests (Vitest, then cargo test)
-        run: task tests
+      - name: Build the installer and the portable executable
+        run: task build-win BUILD_FLAVOR=release TYPECHECK=false FAST=true
+
+      - name: Keep the installer and the portable executable
+        uses: actions/upload-artifact@v7
+        with:
+          name: grepo-windows
+          path: |
+            dist/Grepo-Setup-*.exe
+            dist/Grepo-*-portable.exe
+          retention-days: 7
+
+  # `macos-latest` is an Apple Silicon machine: only its own processor is built here, the Intel
+  # disk image is made by the release.
+  build-mac:
+    needs: changes
+    if: ${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-build
+        with:
+          rust: 'true'
+          package: 'true'
+          rust-targets: aarch64-apple-darwin
+          cache-key: backend-build
+
+      - name: Build the disk image
+        run: task build-mac BUILD_FLAVOR=release TYPECHECK=false FAST=true MAC_TARGETS=aarch64-apple-darwin
+
+      - name: Keep the disk image
+        uses: actions/upload-artifact@v7
+        with:
+          name: grepo-macos
+          path: dist/Grepo-*.dmg
+          retention-days: 7
