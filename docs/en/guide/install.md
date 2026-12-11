@@ -65,7 +65,7 @@ GREPO_VERSION=latest
   if [ "$GREPO_VERSION" != latest ]; then release="tags/grepo-v$GREPO_VERSION"; fi
   printf 'Looking for the release: %s\n' "$GREPO_VERSION"
   url=$(curl -fsSL "https://api.github.com/repos/cimourdain/grepo/releases/$release" |
-    grep -o 'https://[^"]*/releases/download/[^"]*\.AppImage')
+    grep -o 'https://[^"]*/releases/download/[^"]*\.AppImage' | head -n 1)
   printf 'Downloading %s to %s\n' "$url" "$EXECUTABLES_PATH/grepo"
   curl -fL -o "$EXECUTABLES_PATH/grepo" "$url"
   printf 'Making %s executable\n' "$EXECUTABLES_PATH/grepo"
@@ -252,7 +252,7 @@ GREPO_VERSION=latest
   if [ "$GREPO_VERSION" != latest ]; then release="tags/grepo-v$GREPO_VERSION"; fi
   printf 'Looking for the release: %s\n' "$GREPO_VERSION"
   url=$(curl -fsSL "https://api.github.com/repos/cimourdain/grepo/releases/$release" |
-    grep -o "https://[^\"]*/releases/download/[^\"]*-$arch\.dmg")
+    grep -o "https://[^\"]*/releases/download/[^\"]*-$arch\.dmg" | head -n 1)
   printf 'Downloading %s to %s\n' "$url" "$TMP_PATH/grepo.dmg"
   mkdir -p "$TMP_PATH"
   curl -fL -o "$TMP_PATH/grepo.dmg" "$url"
