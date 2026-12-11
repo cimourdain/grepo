@@ -47,7 +47,7 @@ jobs:
       - name: Build the site
         env:
           DOCS_BASE: /${{ github.event.repository.name }}/
-        run: task docs:build BUILD_FLAVOR=release
+        run: task build-docs BUILD_FLAVOR=release
 
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
