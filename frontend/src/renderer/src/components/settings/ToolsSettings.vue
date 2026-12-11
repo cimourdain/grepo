@@ -2,7 +2,7 @@
   The Tools page of Settings: the tools the buttons of the Repos and Pull Requests pages open a
   repository with. Two sections:
   - Supported tools: VS Code, enabled by default (a disabled tool has no button), and how it opens
-    several repositories: "Never" (one window per repository), "Only Multiple" (a plain window for
+    repositories ("Open in a VS Code workspace:"): "Never" (one window per repository), "Only Multiple" (a plain window for
     one repository, one workspace window for several: the default) or "Always" (always a workspace,
     even for one repository);
   - Custom: a form adding a tool (a name, an optional icon, an `https:` image address or a local file, and
@@ -26,15 +26,17 @@
             >When enabled, its button is on every repository and pull request.</span
           >
         </label>
-        <label class="settings-field">
-          <span>Open multiple repositories in a workspace</span>
-          <select v-model="vscode.workspaceMode" :disabled="!vscode.enabled">
-            <option v-for="mode in workspaceModes" :key="mode" :value="mode">
-              {{ workspaceModeLabels[mode] }}
-            </option>
-          </select>
+        <div class="settings-field">
+          <label class="tool-mode">
+            <span>Open in a VS Code workspace:</span>
+            <select v-model="vscode.workspaceMode" :disabled="!vscode.enabled">
+              <option v-for="mode in workspaceModes" :key="mode" :value="mode">
+                {{ workspaceModeLabels[mode] }}
+              </option>
+            </select>
+          </label>
           <span class="settings-hint">{{ workspaceModeHints[vscode.workspaceMode] }}</span>
-        </label>
+        </div>
       </div>
     </section>
 
@@ -304,8 +306,15 @@ async function pickIcon(): Promise<void> {
   color: var(--color-text);
 }
 
-.settings-field select {
-  align-self: flex-start;
+.tool-mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.tool-mode select {
+  font-weight: normal;
 }
 
 .tool-form {

@@ -54,7 +54,7 @@ The result of the last inspection is **saved locally** (`github-repositories.jso
 **VS Code** is the only supported tool for now:
 
 - **Enabled**: on by default; when disabled, its button and its menu entry are gone.
-- **Open multiple repositories in a workspace**: how the repositories are opened, with the `code` command (which must be in the `PATH`):
+- **Open in a VS Code workspace:** (a selector): how the repositories are opened, with the `code` command (which must be in the `PATH`):
   - **Never**: each repository opens in a window of its own, with one command per repository.
   - **Only Multiple** (default): a repository (the button of a card or of a pull request) opens in a plain window, without a workspace; several selected repositories open together in one window, through a temporary workspace file.
   - **Always**: repositories open in a workspace, even a single one.
