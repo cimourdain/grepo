@@ -1,9 +1,10 @@
-# Prepares a runner to lint, test or build the app: the pinned Node and pnpm, the dependencies and,
-# for a job that compiles the Rust app, the Rust toolchain (with its cache) and, on Linux, the
-# system libraries Tauri links to. Shared by the checks (ci.yml) and the release workflow
-# (release.yml).
+# Prepares a runner to lint, test or build the app: Task (the repository's command runner), the
+# pinned Node and pnpm with the page's and the docs' dependencies and, for a job that compiles the
+# Rust app, the Rust toolchain (with its cache), the Tauri CLI and, on Linux, the system libraries
+# Tauri links to. Shared by the checks (ci.yml), the documentation (docs.yml) and the release
+# workflow (release.yml).
 name: Set up the build
-description: Installs the pinned Node, pnpm, the dependencies and, when asked, Rust.
+description: Installs Task, the pinned Node, pnpm, the dependencies and, when asked, Rust.
 
 inputs:
   rust:
@@ -16,24 +17,35 @@ inputs:
 runs:
   using: composite
   steps:
-    # The Node major version comes from package.json's "engines.node" (like the Makefile), so CI
-    # never drifts from local builds.
+    - uses: arduino/setup-task@v2
+      with:
+        version: 3.x
+        repo-token: ${{ github.token }}
+
+    # The Node major version comes from frontend/package.json's "engines.node", so CI never drifts
+    # from local runs.
     - name: Read the pinned Node version
       id: versions
       shell: bash
-      run: echo "node-major=$(jq -r '.engines.node' package.json | grep -oE '[0-9]+' | head -n 1)" >> "$GITHUB_OUTPUT"
+      run: echo "node-major=$(jq -r '.engines.node' frontend/package.json | grep -oE '[0-9]+' | head -n 1)" >> "$GITHUB_OUTPUT"
 
-    # Installs the pnpm version of package.json's "packageManager" field.
+    # Installs the pnpm version of the "packageManager" field.
     - uses: pnpm/action-setup@v6
+      with:
+        package_json_file: frontend/package.json
 
     - uses: actions/setup-node@v7
       with:
         node-version: ${{ steps.versions.outputs.node-major }}
         cache: pnpm
+        cache-dependency-path: |
+          frontend/pnpm-lock.yaml
+          docs/pnpm-lock.yaml
 
-    - name: Install dependencies
+    # pnpm installs from the lockfile only when it runs in CI.
+    - name: Install the dependencies of the page and the docs
       shell: bash
-      run: pnpm install --frozen-lockfile
+      run: task frontend:install docs:install
 
     - name: Install the system libraries Tauri links to
       if: ${{ inputs.rust == 'true' && runner.os == 'Linux' }}
@@ -54,4 +66,10 @@ runs:
       if: ${{ inputs.rust == 'true' }}
       uses: Swatinem/rust-cache@v2
       with:
-        workspaces: src/backend
+        workspaces: backend
+
+    # The crates, and the Tauri CLI (installed once, then kept by the cache above).
+    - name: Install the crates and the Tauri CLI
+      if: ${{ inputs.rust == 'true' }}
+      shell: bash
+      run: task backend:install

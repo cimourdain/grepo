@@ -12,16 +12,16 @@ on:
     paths:
       - 'docs/**'
       - 'resources/app-icon.svg'
-      - 'src/shared/app-identity.ts'
-      - 'pnpm-lock.yaml'
+      - 'frontend/src/shared/app-identity.ts'
+      - 'docs/pnpm-lock.yaml'
       - '.github/workflows/docs.yml'
       - '.release/release-please-manifest.json'
   pull_request:
     paths:
       - 'docs/**'
       - 'resources/app-icon.svg'
-      - 'src/shared/app-identity.ts'
-      - 'pnpm-lock.yaml'
+      - 'frontend/src/shared/app-identity.ts'
+      - 'docs/pnpm-lock.yaml'
       - '.github/workflows/docs.yml'
       - '.release/release-please-manifest.json'
   workflow_dispatch:
@@ -39,30 +39,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The Node major version comes from package.json's "engines.node" (like the Makefile).
-      - name: Read the pinned Node version
-        id: versions
-        run: echo "node-major=$(jq -r '.engines.node' package.json | grep -oE '[0-9]+' | head -n 1)" >> "$GITHUB_OUTPUT"
-
-      # Installs the pnpm version of package.json's "packageManager" field.
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ steps.versions.outputs.node-major }}
-          cache: pnpm
+      - uses: ./.github/actions/setup-build
 
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'
 
-      # The site needs no install script, so they are skipped.
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts
-
       - name: Build the site
         env:
           DOCS_BASE: /${{ github.event.repository.name }}/
-        run: pnpm docs:build
+        run: task docs:build BUILD_FLAVOR=release
 
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

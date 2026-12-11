@@ -2,16 +2,16 @@
  * VitePress configuration of the documentation site, generated from the Markdown files of
  * `docs/en/`: its menu, and heading anchors built like GitHub's, so the pages' links to their own
  * headings work on both. Its name and favicon are the app's: those of a development run when
- * served by `docs:dev`, of a local build when built with `GREPO_BUILD=local` (`make build-docs`).
+ * served by `docs:dev`, of a local build when built with `GREPO_BUILD=local` (`task build-docs`).
  * Published on GitHub Pages under `/<repository>/`: the workflow
  * (`.github/workflows/docs.yml`) sets `DOCS_BASE` to that; locally the site is served from `/`.
  *
- * Used by the `docs:dev`, `docs:build` and `docs:preview` scripts (`make docs-dev`, `make build-docs`, `make run-build-docs`).
+ * Used by the `docs:dev`, `docs:build` and `docs:preview` scripts (`task docs-dev`, `task build-docs`, `task run-build-docs`).
  */
 import { readFileSync } from 'node:fs'
 import type { ConfigEnv } from 'vite'
 import { defineConfig, type UserConfig } from 'vitepress'
-import { appDisplayName, appIconName, type AppFlavor } from '../../src/shared/app-identity'
+import { appDisplayName, appIconName, type AppFlavor } from '../../frontend/src/shared/app-identity'
 
 /**
  * Builds a heading's anchor as GitHub does: lower case, punctuation removed, each space a hyphen.

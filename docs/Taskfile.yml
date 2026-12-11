@@ -1,0 +1,41 @@
+# The documentation site (VitePress, from docs/en/) and the Markdown lint of the whole repository:
+# pnpm. Run from the repository root as `task docs:<name>`, or through the root tasks.
+version: '3'
+
+vars:
+  # `local` or `release`, see the root Taskfile: the site shows the name and icon of that build.
+  BUILD_FLAVOR: local
+
+tasks:
+  install:
+    desc: "Install the site's dependencies (pnpm install)."
+    preconditions:
+      - sh: pnpm --version
+        msg: 'pnpm is missing. See docs/en/contributing/local-usage.md.'
+    cmds:
+      - pnpm install
+
+  lint:
+    desc: 'Lint every Markdown file of the repository.'
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - node docs/node_modules/markdownlint-cli2/markdownlint-cli2-bin.mjs --config docs/.markdownlint-cli2.jsonc
+
+  dev:
+    desc: 'Serve the site with hot reload, at http://localhost:5173.'
+    cmds:
+      - pnpm dev
+
+  build:
+    desc: 'Build the site into docs/.vitepress/dist; a dead link fails it.'
+    env:
+      GREPO_BUILD: '{{.BUILD_FLAVOR}}'
+    cmds:
+      - pnpm build
+
+  preview:
+    desc: 'Serve the built site.'
+    env:
+      GREPO_BUILD: '{{.BUILD_FLAVOR}}'
+    cmds:
+      - pnpm preview

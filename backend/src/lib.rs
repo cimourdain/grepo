@@ -1,0 +1,217 @@
+//! Grepo's Rust side: the window, the tray, the notifications, the stores of the configuration
+//! folder and the commands the page calls (`window.api`, see `frontend/src/shared/ipc-contract.ts`).
+
+mod actions;
+mod clone;
+mod commands;
+mod config;
+mod desktop;
+mod exchange;
+mod github_api;
+mod github_auth;
+mod github_data;
+mod images;
+mod inspect;
+mod json_file;
+mod jsre;
+mod presets;
+mod refresher;
+mod repositories;
+mod rules;
+#[cfg(test)]
+mod test_support;
+mod themes;
+mod updates;
+mod views;
+
+use commands::AppState;
+use config::{ConfigLocation, SettingsStore};
+use exchange::SettingsExchange;
+use github_auth::{GithubAuthStore, Keyring};
+use github_data::{
+    GithubOrgsStore, GithubRepositoriesStore, PullRequestSettingsStore, PullRequestsStore,
+};
+use images::{http_fetcher, ImageLoader, RemoteImages};
+use presets::PresetStore;
+use refresher::{PullRequestsRefresher, RefresherDependencies};
+use repositories::RepositoryStore;
+use rules::RulesStore;
+use std::sync::{Arc, Mutex};
+#[cfg(target_os = "macos")]
+use tauri::RunEvent;
+use tauri::{Emitter, Manager};
+use themes::CustomThemesStore;
+use updates::AppUpdates;
+use views::ViewsStore;
+
+/// Builds what the commands use, and starts the background work.
+fn build_state(app: &tauri::AppHandle) -> AppState {
+    let home = dirs::home_dir().map_or_else(|| "/".to_string(), |p| config::path_text(&p));
+    // The app's data folder is `grepo` in the system's configuration folder (`~/.config/grepo`).
+    let data_dir = dirs::config_dir()
+        .unwrap_or_else(|| std::path::PathBuf::from(&home).join(".config"))
+        .join("grepo");
+    let location = ConfigLocation::new(&home, data_dir.clone());
+    let settings = SettingsStore::new(location.clone(), &home);
+    let rules = RulesStore::new(location.clone());
+    let views = ViewsStore::new(location.clone());
+    let presets = PresetStore::new(location.clone());
+    let themes = CustomThemesStore::new(location.clone());
+    let auth = GithubAuthStore::new(location.clone(), Arc::new(Keyring));
+    let pull_requests = PullRequestsStore::new(location.clone());
+    let pull_request_settings = PullRequestSettingsStore::new(location.clone());
+
+    let notifier = app.clone();
+    let search_auth = auth.clone();
+    let login_auth = auth.clone();
+    let refresher = PullRequestsRefresher::new(RefresherDependencies {
+        settings: pull_request_settings.clone(),
+        store: pull_requests.clone(),
+        search: Arc::new(move |query| {
+            let auth = search_auth.clone();
+            Box::pin(async move {
+                let api = github_api::GithubApi::new(Arc::new(move || auth.token()));
+                api.search_pull_requests(&query)
+                    .await
+                    .map_err(|e| e.message)
+            })
+        }),
+        is_logged_in: Arc::new(move || login_auth.state().logged_in),
+        on_new_pull_requests: Arc::new(move |fresh| {
+            commands::notify_new_pull_requests(&notifier, &fresh)
+        }),
+    });
+
+    let announcer = app.clone();
+    let updates = AppUpdates::new(
+        &app.package_info().version.to_string(),
+        Arc::new(move |found| {
+            let _ = announcer.emit("update:available-changed", found);
+        }),
+    );
+
+    let images = Arc::new(ImageLoader::new(
+        &home,
+        Some(RemoteImages::new(
+            data_dir.join("remote-images"),
+            http_fetcher(),
+        )),
+    ));
+    AppState {
+        exchange: SettingsExchange {
+            settings: settings.clone(),
+            rules: rules.clone(),
+            views: views.clone(),
+            presets: presets.clone(),
+            themes: themes.clone(),
+        },
+        repositories: RepositoryStore::new(location.clone()),
+        github_orgs: GithubOrgsStore::new(location.clone()),
+        github_repositories: GithubRepositoriesStore::new(location.clone()),
+        home,
+        location,
+        settings,
+        rules,
+        views,
+        themes,
+        presets,
+        images,
+        auth,
+        pull_requests,
+        pull_request_settings,
+        refresher,
+        updates,
+        run_git: commands::default_git(),
+        pending_import: Mutex::new(None),
+    }
+}
+
+/// Starts the app.
+pub fn run() {
+    // An app started from the macOS Finder doesn't see `code`: see `desktop::gui_path`.
+    #[cfg(target_os = "macos")]
+    std::env::set_var(
+        "PATH",
+        desktop::gui_path(true, &std::env::var("PATH").unwrap_or_default()),
+    );
+
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
+        .setup(|app| {
+            let state = build_state(app.handle());
+            state.schedule_update_checks();
+            state.refresher.reschedule();
+            let home = std::path::PathBuf::from(&state.home);
+            app.manage(state);
+            desktop::install_desktop_integration(&home);
+            let tray = desktop::create_tray(app.handle())?;
+            app.manage(tray);
+            desktop::create_window(app.handle())?;
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::get_window_chrome,
+            commands::apply_window_control,
+            commands::open_external,
+            commands::get_settings,
+            commands::save_general_settings,
+            commands::set_color_theme,
+            commands::list_custom_themes,
+            commands::create_custom_theme,
+            commands::delete_custom_theme,
+            commands::get_repositories,
+            commands::refresh_repositories,
+            commands::run_repository_action,
+            commands::list_presets,
+            commands::save_preset,
+            commands::update_preset,
+            commands::delete_preset,
+            commands::configure_preset,
+            commands::move_preset,
+            commands::get_repo_rules,
+            commands::save_repo_rules,
+            commands::get_repo_views,
+            commands::save_repo_views,
+            commands::pick_image,
+            commands::load_image,
+            commands::reload_image,
+            commands::export_settings,
+            commands::preview_import,
+            commands::apply_import,
+            commands::get_github_login,
+            commands::login_to_github,
+            commands::logout_from_github,
+            commands::get_saved_pull_requests,
+            commands::search_pull_requests,
+            commands::get_pull_request_settings,
+            commands::save_pull_request_settings,
+            commands::refresh_pull_requests,
+            commands::get_github_orgs,
+            commands::inspect_github_orgs,
+            commands::set_github_selection,
+            commands::get_github_repositories,
+            commands::inspect_github_repositories,
+            commands::clone_github_repository,
+            commands::check_for_update,
+            commands::get_available_update,
+            commands::install_update,
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while building the app");
+
+    app.run(|app, event| {
+        // The macOS app stays alive, in the Dock, once its window is closed.
+        #[cfg(target_os = "macos")]
+        match event {
+            RunEvent::ExitRequested {
+                api, code: None, ..
+            } => api.prevent_exit(),
+            RunEvent::Reopen { .. } => desktop::show_window(app),
+            _ => {}
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = (app, event);
+    });
+}
