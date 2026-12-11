@@ -14,7 +14,7 @@ Set Grepo up once it is [installed](./install.md).
 
 Under **Updates**, **Check for new releases every (hours)** sets how often Grepo asks GitHub for a new release in the background (default 12, from 1 to 168; empty: never). It also checks when it starts.
 
-The **Local configuration path** (default `${HOME}/.config/grepo`) is where Grepo saves `settings.json`, `repositories.json`, `presets.json` and `github-auth.json`. Choosing another folder copies the existing files there (without overwriting files it already holds). The choice itself is remembered in `location.json` of the default folder.
+The **Local configuration path** (default `${HOME}/.config/grepo`) is where Grepo saves `settings.json`, `repositories.json`, `presets.json` and the git profiles (`git-profiles.json`). Choosing another folder copies the existing files there (without overwriting files it already holds). The choice itself is remembered in `location.json` of the default folder.
 
 Settings has no Save button: each form saves **by itself**, a moment after you stop typing, once what you typed is valid. A line under the form says "Saved.", or "Not saved yet: …" with the reason when an input is invalid (nothing is saved until it is fixed). The configuration path is the one exception to the pause: it is saved when you leave its field or press Enter, because saving moves the configuration to the new folder.
 
@@ -23,6 +23,6 @@ Settings has no Save button: each form saves **by itself**, a moment after you s
 The features are described page by page:
 
 - [Repositories](./features/repositories.md): the search, filters, sort, views, actions and presets;
-- [Pull Requests](./features/pull-requests.md): the pull requests found by a GitHub search;
-- [Settings](./features/settings.md): the local folders, GitHub, the rules, views, themes, import and export;
+- [Pull Requests](./features/pull-requests.md): the pull requests of your git profiles (GitHub, GitLab, Gitea);
+- [Settings](./features/settings.md): the local folders, the git profiles, the tools, the rules, views, themes, import and export;
 - [About](./features/about.md): the version and the updates.

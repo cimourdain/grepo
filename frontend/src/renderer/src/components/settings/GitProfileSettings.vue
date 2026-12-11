@@ -175,6 +175,12 @@ async function remove(): Promise<void> {
 
 <style src="./settings-form.css"></style>
 <style scoped>
+.settings-tab > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .profile-delete {
   display: flex;
   flex-wrap: wrap;

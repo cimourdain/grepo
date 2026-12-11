@@ -47,9 +47,9 @@ Each fetch replaces the previous result, saved locally (`github-pull-requests.js
 
 The result of the last inspection is **saved locally** (`github-repositories.json`) and shown again when you open the section, brought up to date with the local repositories; click **Inspect repositories** to ask GitHub again. Logging out forgets it.
 
-![Settings → Git → a GitHub profile: the organizations and teams, then the repositories found, cloned or missing](../images/settings-github.png)
+![Settings → Git: the form adding a profile, one tab per profile (provider icon and name), then the organizations and teams of a GitHub profile](../images/settings-git.png)
 
-![The repositories inspection: cloned and missing repositories, with their folder field and Clone button](../images/settings-github-repositories.png)
+![The repositories inspection: cloned and missing repositories, with their folder field and Clone button](../images/settings-git-repositories.png)
 
 ## Tools
 
@@ -74,6 +74,8 @@ Define your own tools. The form has:
 - **Command**: run through the shell (`sh -c`, or `cmd /C` on Windows) in the repository's folder, once per repository when several are selected. It can use the placeholders `{path}` (the repository's local path), `{name}` (its name) and `{org}` (its GitHub organization, empty without a remote). Each is replaced by its value, already quoted for the shell: don't put quotes around it. For example `zed {path}`, or `my-script {org} {name}`.
 
 The list below the form shows the tools; each can be **edited** (the form is filled with it) or **deleted**.
+
+![Settings → Tools: VS Code's settings, the form and the custom tools with their icons](../images/settings-tools.png)
 
 A command that can't start, or a tool deleted meanwhile, is reported under the buttons like any other failed action.
 

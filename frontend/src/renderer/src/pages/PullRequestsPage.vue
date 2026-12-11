@@ -357,6 +357,12 @@ watch(() => route.params.profile, load)
 </script>
 
 <style scoped>
+.pull-requests-page h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .pull-requests-page {
   display: flex;
   flex-direction: column;
