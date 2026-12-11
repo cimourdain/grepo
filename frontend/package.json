@@ -1,6 +1,6 @@
 {
   "name": "grepo",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "Desktop app to manage the local repositories of a workspace: browse, filter, and open them on GitHub, CircleCI and VS Code.",
   "author": "",
   "private": true,
