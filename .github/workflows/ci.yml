@@ -4,10 +4,11 @@
 # - `check-front`: ESLint, the page's type check and Vitest.
 # - `check-backend`: rustfmt, Clippy, rustdoc, cargo check and cargo test.
 # - `build-linux`, `build-win`, `build-mac`: the packages, kept as workflow artifacts for a week to
-#   try them. A pull request that changes none of the files they are made of (`changes`) skips
-#   them. They always run on a push to `main`: that run fills the Rust cache the pull requests
-#   restore (a cache is only visible to its own branch and the base branch), which is what keeps
-#   them short. Nothing is published: release.yml builds and publishes the release's packages.
+#   try them. They run on a pull request that changes some of the files they are made of
+#   (`changes`), and on the push to `main` that merges a release-please pull request; no other
+#   push to `main` builds. On a pull request the Linux job only builds the executable: bundling the
+#   AppImage takes over a minute and is done on the release's merge. Nothing is published:
+#   release.yml builds and publishes the release's packages.
 #
 # A pull request from a release-please branch (its name starts with `release-please`) skips every
 # job: it only bumps the version and the changelog.
@@ -31,7 +32,7 @@ jobs:
   # a CI-only change); a push to `main` always builds, to fill the Rust cache. No third-party
   # action: a `git diff` of the pull request's files.
   changes:
-    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    if: "${{ !startsWith(github.head_ref, 'release-please') }}"
     runs-on: ubuntu-latest
     outputs:
       app: ${{ steps.filter.outputs.app }}
@@ -61,7 +62,7 @@ jobs:
   # The Markdown lint of every Markdown file of the repository.
   check-doc:
     # `github.head_ref` is the pull request's branch, empty on a push.
-    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    if: "${{ !startsWith(github.head_ref, 'release-please') }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -74,7 +75,7 @@ jobs:
   # The page: ESLint (also on the docs site's code and the CI's files), type check (tsc, vue-tsc) and
   # the Vitest tests. Node only, no Rust.
   check-front:
-    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    if: "${{ !startsWith(github.head_ref, 'release-please') }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -95,7 +96,7 @@ jobs:
   # runner, the system libraries, the toolchain and the compiled crates are set up once (Clippy and
   # cargo check share their compiled dependencies). No Node and no Tauri CLI: the checks need neither.
   check-backend:
-    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    if: "${{ !startsWith(github.head_ref, 'release-please') }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -124,7 +125,7 @@ jobs:
   # packages.
   build-linux:
     needs: changes
-    if: ${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' }}
+    if: "${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' && (github.event_name == 'pull_request' || startsWith(github.event.head_commit.message, 'chore(main): release')) }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -135,10 +136,26 @@ jobs:
           package: 'true'
           cache-key: backend-build
 
+      # A pull request builds the executable only (no bundle): the AppImage's bundling is the
+      # slowest step of the job, and the release's merge checks it.
+      - name: Build the executable
+        if: github.event_name == 'pull_request'
+        run: task build-system-unpacked BUILD_FLAVOR=release TYPECHECK=false FAST=true
+
+      - name: Keep the executable
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: grepo-linux
+          path: backend/target/release/grepo
+          retention-days: 7
+
       - name: Build the AppImage
+        if: github.event_name != 'pull_request'
         run: task build-linux BUILD_FLAVOR=release TYPECHECK=false FAST=true
 
       - name: Keep the AppImage
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: grepo-linux
@@ -147,7 +164,7 @@ jobs:
 
   build-win:
     needs: changes
-    if: ${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' }}
+    if: "${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' && (github.event_name == 'pull_request' || startsWith(github.event.head_commit.message, 'chore(main): release')) }}"
     runs-on: windows-latest
     defaults:
       run:
@@ -177,7 +194,7 @@ jobs:
   # disk image is made by the release.
   build-mac:
     needs: changes
-    if: ${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' }}
+    if: "${{ !startsWith(github.head_ref, 'release-please') && needs.changes.outputs.app == 'true' && (github.event_name == 'pull_request' || startsWith(github.event.head_commit.message, 'chore(main): release')) }}"
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7

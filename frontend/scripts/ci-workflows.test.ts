@@ -18,12 +18,26 @@ function buildConditions(name: string): string[] {
 }
 
 describe('the package builds', () => {
-  it('run in CI on every branch but the release-please ones, to fill the Rust cache', () => {
+  it('run in CI on pull requests, and on main only for the merge of a release', () => {
     const conditions = buildConditions('ci.yml')
     expect(conditions).toHaveLength(3)
     for (const condition of conditions) {
       expect(condition).toContain("!startsWith(github.head_ref, 'release-please')")
+      expect(condition).toContain("github.event_name == 'pull_request'")
+      expect(condition).toContain(
+        "startsWith(github.event.head_commit.message, 'chore(main): release')"
+      )
     }
+  })
+
+  it('do not bundle the AppImage on a pull request', () => {
+    const workflow = readFileSync(resolve(__dirname, '../../.github/workflows/ci.yml'), 'utf8')
+    const linux = workflow.slice(
+      workflow.indexOf('  build-linux:'),
+      workflow.indexOf('  build-win:')
+    )
+    expect(linux).toContain('task build-system-unpacked')
+    expect(linux).toMatch(/Build the AppImage\n\s+if: github.event_name != 'pull_request'/)
   })
 
   it('are skipped for a pull request that changes none of their files', () => {
@@ -44,7 +58,7 @@ describe('the package builds', () => {
   it('are made for speed in CI (no link-time optimization, no type check)', () => {
     const workflow = readFileSync(resolve(__dirname, '../../.github/workflows/ci.yml'), 'utf8')
     const builds = workflow.match(/run: task build-.*/g) ?? []
-    expect(builds).toHaveLength(3)
+    expect(builds).toHaveLength(4)
     for (const build of builds) {
       expect(build).toContain('FAST=true')
       expect(build).toContain('TYPECHECK=false')

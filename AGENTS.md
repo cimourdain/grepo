@@ -18,6 +18,8 @@ Read [docs/en/contributing/local-usage.md](./docs/en/contributing/local-usage.md
 
 Read [docs/en/contributing/dev-workflow.md](./docs/en/contributing/dev-workflow.md) before committing: it holds the Conventional Commits convention release-please reads, the CI, the release process and the documentation site. Never edit the version or `CHANGELOG.md` by hand.
 
+Sign every commit (GPG or SSH signature): keep `commit.gpgsign` enabled (`git config commit.gpgsign true`), and never bypass it with `--no-gpg-sign` or `-c commit.gpgsign=false`. This includes commits made by rebase, amend or squash. If signing fails (no key, no passphrase prompt available), stop and tell the user instead of committing unsigned.
+
 ## Per-Change Checklist
 
 Before considering any change complete:
