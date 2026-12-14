@@ -4,7 +4,7 @@ What may come next in Grepo. The items are ideas, not commitments; the first is 
 
 ## 1. GitLab and Gitea, as GitHub is
 
-[Git profiles](../guide/features/settings.md#git) of GitLab and Gitea can log in, but only GitHub profiles fetch data. Support, for them:
+[Git profiles](../guide/features/settings/git.md) of GitLab and Gitea can log in, but only GitHub profiles fetch data. Support, for them:
 
 - the organizations (groups), teams and repositories, and **cloning** the missing repositories;
 - **fetching the pull requests** (merge requests), in the background and on their profile page;

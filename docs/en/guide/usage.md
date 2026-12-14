@@ -24,5 +24,5 @@ The features are described page by page:
 
 - [Repositories](./features/repositories.md): the search, filters, sort, views, actions and presets;
 - [Pull Requests](./features/pull-requests.md): the pull requests of your git profiles (GitHub, GitLab, Gitea);
-- [Settings](./features/settings.md): the local folders, the git profiles, the tools, the rules, views, themes, import and export;
-- [About](./features/about.md): the version and the updates.
+- [Settings](./features/settings/index.md): the local folders, the git profiles, the tools, the rules, views, themes, updates, import and export;
+- [About](./features/about.md): the version and the links to the repository and the documentation.
