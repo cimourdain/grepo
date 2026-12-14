@@ -5,7 +5,7 @@
     repositories ("Open in a VS Code workspace:"): "Never" (one window per repository), "Only Multiple" (a plain window for
     one repository, one workspace window for several: the default) or "Always" (always a workspace,
     even for one repository);
-  - Custom: a form adding a tool (a name, an optional icon, an `https:` image address or a local file, and
+  - Custom: a form adding a tool, its fields and its button on one line (a name, an optional icon, an `https:` image address or a local file, and
     a command with the placeholders {path}, {name} and {org}), and the list of the tools, each
     editable and deletable.
   Everything saves by itself once valid, and the pages' buttons follow.
@@ -319,11 +319,26 @@ async function pickIcon(): Promise<void> {
 
 .tool-form {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
+}
+
+.tool-form .settings-field {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.tool-form .settings-field:nth-of-type(2) {
+  flex-grow: 2;
+}
+
+.tool-form > .settings-message {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .tool-icon-input {
