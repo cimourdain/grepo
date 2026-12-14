@@ -14,7 +14,7 @@
 
 ## Custom
 
-Define your own tools. The form has:
+Define your own tools. The form, on one line with its **Add the tool** button, has:
 
 - **Name**: shown when you hover its button and in the action menu; every tool has its own name.
 - **Icon** (optional): an `https://…` image address or a local file (**Choose…** opens a file dialog). It is shown on the tool's button, on the repositories and on the pull requests. The image is shrunk (to 32 pixels high) and kept in Grepo's data folder: an address is downloaded once and never requested again when buttons are shown, and a local file is read again when it changes. A terminal icon is shown without an icon, or when the image can't be read (the address is tried again a few minutes later).
