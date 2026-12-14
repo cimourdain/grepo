@@ -1,5 +1,37 @@
 # Changelog
 
+## [1.1.0](https://github.com/cimourdain/grepo/compare/grepo-v1.0.0...grepo-v1.1.0) (2026-12-14)
+
+
+### :rocket: Features
+
+* let a git profile leave its personal repositories out of the scope ([2c6505f](https://github.com/cimourdain/grepo/commit/2c6505f2f558e005cc501efca491d0c5f386296e))
+* move the updates to Settings → Updates, with the changelog of the new release ([4fe7039](https://github.com/cimourdain/grepo/commit/4fe703977094a3fbcc34c035963e37e42da96615))
+* publish the Linux and Windows update manifests, and offer only complete releases ([c1a23df](https://github.com/cimourdain/grepo/commit/c1a23dfe11fcf027b8a9f37af2a6a45c0888442e))
+* put the custom tool form's fields and button on one line ([ed962bf](https://github.com/cimourdain/grepo/commit/ed962bf5f95d89fcd478bbfd7e50bdb631465fee))
+* rename the Rename rules settings page to Renaming rules ([9f5ef11](https://github.com/cimourdain/grepo/commit/9f5ef11d68288660322220c9a7fe9b5f66fc3f88))
+* split the Rules settings into Rename rules and Tags, with a collapsed regular expressions help ([6479418](https://github.com/cimourdain/grepo/commit/6479418adbdc72e7ca73c22594fd30b0dd87b1b9))
+
+
+### :bug: Bug Fixes
+
+* build the docs site as a release, with the production icon ([94afd75](https://github.com/cimourdain/grepo/commit/94afd758dfa6377cd2a64c858eb21359b0d67377))
+* bundle the media framework in the AppImage ([3370b71](https://github.com/cimourdain/grepo/commit/3370b713d7ac2d476cd9f4b9b91cc7ad678d830b))
+* install the AppImage and disk image the scripts find once, not twice ([2044edc](https://github.com/cimourdain/grepo/commit/2044edc92ac5ccb597548833ec1ac9c5e0267a50))
+* make the Settings entry of the docs sidebar only fold its pages ([262fa94](https://github.com/cimourdain/grepo/commit/262fa9402d8b97ecb4aedc3ec506971dd20d6004))
+* open links and start tools without the AppImage's environment ([942d466](https://github.com/cimourdain/grepo/commit/942d466cf7b0929736f489ea84b103345e0d4678))
+
+
+### :memo: Documentation
+
+* document the personal repositories choice of a git profile ([5eaf243](https://github.com/cimourdain/grepo/commit/5eaf243f0f794f62127506afc73bff4df9e30382))
+* enlarge an image full-screen on click, and refresh the tools screenshot ([174a714](https://github.com/cimourdain/grepo/commit/174a7141ba2f537317ae794f2898c73c7bde1343))
+* rename the Rename rules page to Renaming rules, refresh the screenshots ([28a8d54](https://github.com/cimourdain/grepo/commit/28a8d5490ee62fdb2341639d94e6f46b55e54249))
+* show how custom tools appear on the Repos page ([2a3e75c](https://github.com/cimourdain/grepo/commit/2a3e75c28f0509a73dff98113f9d64e4bb882b46))
+* show renamed repositories on the Repos page in the Rename rules page ([c6163e9](https://github.com/cimourdain/grepo/commit/c6163e91c7abae2b158b52b823b69baf9bddb697))
+* split the rules settings page into Rename rules and Tags ([bb35ae5](https://github.com/cimourdain/grepo/commit/bb35ae54cfcfb14ee8487b6fcf086cb686f7971f))
+* split the settings guide into pages and show several git profiles ([3e6fef6](https://github.com/cimourdain/grepo/commit/3e6fef67af046af74b6036ddaf7cbc912b5609b7))
+
 ## [1.0.0](https://github.com/cimourdain/grepo/compare/grepo-v0.5.0...grepo-v1.0.0) (2026-12-11)
 
 
