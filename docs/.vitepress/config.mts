@@ -8,14 +8,10 @@
  *
  * Used by the `docs:dev`, `docs:build` and `docs:preview` scripts (`task docs-dev`, `task build-docs`, `task run-build-docs`).
  */
-import { readFileSync } from "node:fs";
-import type { ConfigEnv } from "vite";
-import { defineConfig, type UserConfig } from "vitepress";
-import {
-  appDisplayName,
-  appIconName,
-  type AppFlavor,
-} from "../../frontend/src/shared/app-identity";
+import { readFileSync } from 'node:fs'
+import type { ConfigEnv } from 'vite'
+import { defineConfig, type UserConfig } from 'vitepress'
+import { appDisplayName, appIconName, type AppFlavor } from '../../frontend/src/shared/app-identity'
 
 /**
  * Builds a heading's anchor as GitHub does: lower case, punctuation removed, each space a hyphen.
@@ -29,8 +25,8 @@ function githubAnchor(heading: string): string {
   return heading
     .trim()
     .toLowerCase()
-    .replace(/[^\p{Letter}\p{Number}\p{Mark} _-]/gu, "")
-    .replace(/ /g, "-");
+    .replace(/[^\p{Letter}\p{Number}\p{Mark} _-]/gu, '')
+    .replace(/ /g, '-')
 }
 
 /**
@@ -40,112 +36,101 @@ function githubAnchor(heading: string): string {
  * @returns the favicon's address.
  */
 function faviconOf(flavor: AppFlavor): string {
-  const file = new URL(
-    `../../resources/${appIconName(flavor)}.svg`,
-    import.meta.url,
-  );
-  return `data:image/svg+xml,${encodeURIComponent(readFileSync(file, "utf8"))}`;
+  const file = new URL(`../../resources/${appIconName(flavor)}.svg`, import.meta.url)
+  return `data:image/svg+xml,${encodeURIComponent(readFileSync(file, 'utf8'))}`
 }
 
 export default ({ command, mode }: ConfigEnv): UserConfig => {
-  const dev = command === "serve" && mode === "development";
-  const built: AppFlavor =
-    process.env["GREPO_BUILD"] === "local" ? "local" : "release";
-  const flavor: AppFlavor = dev ? "dev" : built;
-  const title = appDisplayName(flavor);
+  const dev = command === 'serve' && mode === 'development'
+  const built: AppFlavor = process.env['GREPO_BUILD'] === 'local' ? 'local' : 'release'
+  const flavor: AppFlavor = dev ? 'dev' : built
+  const title = appDisplayName(flavor)
   return defineConfig({
     title,
     // The home page's heading is in its frontmatter.
     transformPageData: ({ frontmatter }) => {
-      if (frontmatter["hero"]) frontmatter["hero"].name = title;
+      if (frontmatter['hero']) frontmatter['hero'].name = title
     },
-    description:
-      "Browse, filter and open the local repositories of a workspace.",
-    srcDir: "en",
-    base: process.env.DOCS_BASE ?? "/",
+    description: 'Browse, filter and open the local repositories of a workspace.',
+    srcDir: 'en',
+    base: process.env.DOCS_BASE ?? '/',
     cleanUrls: true,
     head: [
       [
-        "link",
+        'link',
         {
-          rel: "icon",
-          type: "image/svg+xml",
-          href: faviconOf(flavor),
-        },
-      ],
+          rel: 'icon',
+          type: 'image/svg+xml',
+          href: faviconOf(flavor)
+        }
+      ]
     ],
     markdown: {
-      anchor: { slugify: githubAnchor },
+      anchor: { slugify: githubAnchor }
     },
     themeConfig: {
       nav: [
-        { text: "Guide", link: "/guide/install", activeMatch: "/guide/" },
-        {
-          text: "Contributing",
-          link: "/contributing/",
-          activeMatch: "/contributing/",
-        },
+        { text: 'Guide', link: '/guide/install', activeMatch: '/guide/' },
+        { text: 'Contributing', link: '/contributing/', activeMatch: '/contributing/' }
       ],
-      socialLinks: [
-        { icon: "github", link: "https://github.com/cimourdain/grepo" },
-      ],
+      socialLinks: [{ icon: 'github', link: 'https://github.com/cimourdain/grepo' }],
       sidebar: {
-        "/guide/": [
+        '/guide/': [
           {
-            text: "Guide",
-            base: "/guide/",
+            text: 'Guide',
+            base: '/guide/',
             collapsed: false,
             items: [
-              { text: "Installation", link: "install" },
-              { text: "Usage", link: "usage" },
-            ],
+              { text: 'Installation', link: 'install' },
+              { text: 'Usage', link: 'usage' }
+            ]
           },
           {
-            text: "Features",
-            base: "/guide/features/",
+            text: 'Features',
+            base: '/guide/features/',
             collapsed: false,
             items: [
-              { text: "Repositories", link: "repositories" },
-              { text: "Pull Requests", link: "pull-requests" },
+              { text: 'Repositories', link: 'repositories' },
+              { text: 'Pull Requests', link: 'pull-requests' },
               {
-                text: "Settings",
-                link: "settings/",
-                base: "/guide/features/settings/",
+                text: 'Settings',
+                base: '/guide/features/settings/',
                 collapsed: true,
                 items: [
-                  { text: "General", link: "general" },
-                  { text: "Git", link: "git" },
-                  { text: "Tools", link: "tools" },
-                  { text: "Rules", link: "rules" },
-                  { text: "View", link: "view" },
-                  { text: "Theme", link: "theme" },
-                  { text: "Updates", link: "updates" },
-                  { text: "Import/Export", link: "import-export" },
-                ],
+                  { text: 'Overview', link: 'index' },
+                  { text: 'General', link: 'general' },
+                  { text: 'Git', link: 'git' },
+                  { text: 'Tools', link: 'tools' },
+                  { text: 'Rules', link: 'rules' },
+                  { text: 'View', link: 'view' },
+                  { text: 'Theme', link: 'theme' },
+                  { text: 'Updates', link: 'updates' },
+                  { text: 'Import/Export', link: 'import-export' }
+                ]
               },
-              { text: "About", link: "about" },
-            ],
-          },
+              { text: 'About', link: 'about' }
+            ]
+          }
         ],
-        "/contributing/": [
+        '/contributing/': [
           {
-            text: "Contributing",
-            base: "/contributing/",
+            text: 'Contributing',
+            base: '/contributing/',
             collapsed: false,
             items: [
-              { text: "Introduction", link: "index" },
-              { text: "Local usage", link: "local-usage" },
-              { text: "Code patterns", link: "code-patterns" },
-              { text: "Development workflow", link: "dev-workflow" },
-              { text: "Architecture", link: "architecture" },
-              { text: "Themes", link: "theme" },
-              { text: "Roadmap", link: "roadmap" },
-            ],
-          },
-        ],
+              { text: 'Introduction', link: 'index' },
+              { text: 'Local usage', link: 'local-usage' },
+              { text: 'Code patterns', link: 'code-patterns' },
+              { text: 'Development workflow', link: 'dev-workflow' },
+              { text: 'Architecture', link: 'architecture' },
+              { text: 'Themes', link: 'theme' },
+              { text: 'Roadmap', link: 'roadmap' }
+            ]
+          }
+        ]
       },
       outline: { level: [2, 3] },
-      search: { provider: "local" },
-    },
-  });
-};
+      search: { provider: 'local' }
+    }
+  })
+}
