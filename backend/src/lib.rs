@@ -2,6 +2,7 @@
 //! folder and the commands the page calls (`window.api`, see `frontend/src/shared/ipc-contract.ts`).
 
 mod actions;
+mod child_env;
 mod clone;
 mod commands;
 mod config;
