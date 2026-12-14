@@ -17,7 +17,11 @@
 # installer, the macOS `.app.tar.gz`) with the update key, the repository secrets
 # `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (`UPDATER=true`), and attach
 # their `.sig` files. Then `update-manifest` writes `latest.json`, the file the app reads (the
-# endpoint of backend/tauri.conf.json), from those signatures.
+# endpoint of backend/tauri.conf.json), from those signatures. Before it, the same job writes the
+# update manifests of the Linux and the Windows packages, `latest-linux.yml` and `latest.yml`
+# (`frontend/scripts/update-yml.mjs`, from the AppImage and the installer). `latest.json` is
+# attached last: the app takes a release for published only once the files of its system,
+# `latest.json` included, are attached (backend/src/updates.rs).
 #
 # Releases are configured by files, read from the repository: .release/release-please-config.json
 # (release type, package name, the files holding the version and the emoji-prefixed CHANGELOG
@@ -177,14 +181,26 @@ jobs:
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
 
-      - name: Write latest.json from the signatures and attach it to the release
+      - name: Write latest-linux.yml and latest.yml from the packages and attach them to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
         run: |
           mkdir dist
-          gh release download "$TAG_NAME" --pattern '*.sig' --dir dist
+          gh release download "$TAG_NAME" --pattern 'Grepo-*.AppImage' --pattern 'Grepo-Setup-*.exe' --dir dist
+          published=$(gh release view "$TAG_NAME" --json publishedAt --jq .publishedAt)
+          node frontend/scripts/update-yml.mjs "$TAG_NAME" "$published"
+          gh release upload "$TAG_NAME" dist/latest-linux.yml dist/latest.yml --clobber
+
+      # Last: its presence tells the app the release is complete.
+      - name: Write latest.json from the signatures and attach it to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          gh release download "$TAG_NAME" --pattern '*.sig' --dir dist --clobber
           gh release view "$TAG_NAME" --json body --jq .body > release-notes.md
           node frontend/scripts/update-manifest.mjs "$TAG_NAME" "$GH_REPO" release-notes.md
           gh release upload "$TAG_NAME" dist/latest.json --clobber

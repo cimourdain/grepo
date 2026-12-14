@@ -77,3 +77,16 @@ describe('the release notes', () => {
     expect(workflow).not.toContain('## Documentation')
   })
 })
+
+describe('the update manifests', () => {
+  const workflow = readFileSync(resolve(__dirname, '../../.github/workflows/release.yml'), 'utf8')
+
+  it('are attached to the release, latest.json last', () => {
+    const yml = workflow.indexOf(
+      'gh release upload "$TAG_NAME" dist/latest-linux.yml dist/latest.yml'
+    )
+    const json = workflow.indexOf('gh release upload "$TAG_NAME" dist/latest.json')
+    expect(yml).toBeGreaterThan(-1)
+    expect(json).toBeGreaterThan(yml)
+  })
+})

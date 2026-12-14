@@ -2,6 +2,10 @@
 //! too. The newer release the last successful check found is kept (in memory) and reported when
 //! it changes.
 //!
+//! A release only counts once every file this system needs is attached to it (`required_assets`):
+//! the release workflow creates the release first, then attaches the packages as they are built,
+//! and `latest.json` last. Until then the check answers with the newest complete release.
+//!
 //! A release build can replace itself (`canInstall`): Tauri's updater plugin downloads the
 //! package the release publishes for this system, checks its signature against the public key of
 //! `tauri.conf.json`, installs it and restarts the app. Any other build (a local or a development
@@ -64,6 +68,39 @@ pub fn version_of_tag(tag: &str) -> Option<String> {
     (valid && preceded_ok).then(|| version.to_string())
 }
 
+/// The files a release must have attached for a system to use it: its packages and signature, its
+/// update manifest, and `latest.json`, which the release workflow attaches last.
+///
+/// * `version` - the release's version (`1.2.3`).
+/// * `os` - the system, as `std::env::consts::OS` names it.
+/// * `arch` - the processor, as `std::env::consts::ARCH` names it.
+pub fn required_assets(version: &str, os: &str, arch: &str) -> Vec<String> {
+    let mut files: Vec<String> = match os {
+        "linux" => vec![
+            format!("Grepo-{version}.AppImage"),
+            format!("Grepo-{version}.AppImage.sig"),
+            "latest-linux.yml".into(),
+        ],
+        "windows" => vec![
+            format!("Grepo-Setup-{version}.exe"),
+            format!("Grepo-Setup-{version}.exe.sig"),
+            format!("Grepo-{version}-portable.exe"),
+            "latest.yml".into(),
+        ],
+        "macos" => {
+            let arch = if arch == "aarch64" { "arm64" } else { "x64" };
+            vec![
+                format!("Grepo-{version}-{arch}.dmg"),
+                format!("Grepo-{version}-{arch}.app.tar.gz"),
+                format!("Grepo-{version}-{arch}.app.tar.gz.sig"),
+            ]
+        }
+        _ => vec![],
+    };
+    files.push("latest.json".into());
+    files
+}
+
 /// Tells whether a `major.minor.patch` version comes after another one.
 pub fn is_newer_version(version: &str, than: &str) -> bool {
     let numbers = |text: &str| -> Vec<u64> {
@@ -90,6 +127,10 @@ pub struct AppUpdates {
     current_version: String,
     can_install: bool,
     api_url: String,
+    /// The system the app runs on (`std::env::consts::OS`): decides which files a release needs.
+    os: String,
+    /// The processor the app runs on (`std::env::consts::ARCH`).
+    arch: String,
     client: reqwest::Client,
     found: Mutex<Option<AvailableUpdate>>,
     on_change: OnAvailableChange,
@@ -115,6 +156,8 @@ impl AppUpdates {
             current_version: current_version.to_string(),
             can_install,
             api_url: api_url.trim_end_matches('/').to_string(),
+            os: std::env::consts::OS.to_string(),
+            arch: std::env::consts::ARCH.to_string(),
             client: reqwest::Client::builder()
                 .user_agent("grepo")
                 .timeout(TIMEOUT)
@@ -198,11 +241,12 @@ impl AppUpdates {
         }
     }
 
+    /// The newest published release with every file of this system attached, compared with the app.
     async fn latest(&self) -> Result<UpdateCheck, String> {
         let response = self
             .client
             .get(format!(
-                "{}/repos/{REPOSITORY}/releases/latest",
+                "{}/repos/{REPOSITORY}/releases?per_page=10",
                 self.api_url
             ))
             .header("Accept", "application/vnd.github+json")
@@ -212,9 +256,36 @@ impl AppUpdates {
         if !response.status().is_success() {
             return Err(format!("GitHub answered {}.", response.status().as_u16()));
         }
-        let body: serde_json::Value = response.json().await.map_err(|e| e.to_string())?;
-        let tag = body["tag_name"].as_str().unwrap_or("");
-        let latest_version = version_of_tag(tag).ok_or("The latest release has no version.")?;
+        let releases: serde_json::Value = response.json().await.map_err(|e| e.to_string())?;
+        let found = releases
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find_map(|release| {
+                if release["draft"].as_bool() == Some(true)
+                    || release["prerelease"].as_bool() == Some(true)
+                {
+                    return None;
+                }
+                let tag = release["tag_name"].as_str()?;
+                let version = version_of_tag(tag)?;
+                let names: Vec<&str> = release["assets"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|asset| asset["name"].as_str())
+                    .collect();
+                required_assets(&version, &self.os, &self.arch)
+                    .iter()
+                    .all(|required| names.contains(&required.as_str()))
+                    .then(|| (tag.to_string(), version))
+            });
+        // No complete release yet (the first one is still being built): nothing newer to offer.
+        let Some((tag, latest_version)) = found else {
+            return Ok(UpdateCheck::UpToDate {
+                latest_version: self.current_version.clone(),
+            });
+        };
         if !is_newer_version(&latest_version, &self.current_version) {
             return Ok(UpdateCheck::UpToDate { latest_version });
         }
@@ -306,6 +377,96 @@ mod tests {
         assert!(!is_newer_version("0.3.0", "0.3.0"));
     }
 
+    /// A release as GitHub lists it, with the files of this system attached, or only `latest.json`.
+    fn release(tag: &str, complete: bool) -> serde_json::Value {
+        let version = version_of_tag(tag).unwrap_or_default();
+        let files = if complete {
+            required_assets(&version, std::env::consts::OS, std::env::consts::ARCH)
+        } else {
+            vec!["latest.json".to_string()]
+        };
+        json!({
+            "tag_name": tag,
+            "assets": files.iter().map(|name| json!({"name": name})).collect::<Vec<_>>()
+        })
+    }
+
+    #[test]
+    fn a_release_needs_the_files_of_each_system() {
+        assert_eq!(
+            required_assets("1.2.0", "linux", "x86_64"),
+            [
+                "Grepo-1.2.0.AppImage",
+                "Grepo-1.2.0.AppImage.sig",
+                "latest-linux.yml",
+                "latest.json"
+            ]
+        );
+        assert_eq!(
+            required_assets("1.2.0", "windows", "x86_64"),
+            [
+                "Grepo-Setup-1.2.0.exe",
+                "Grepo-Setup-1.2.0.exe.sig",
+                "Grepo-1.2.0-portable.exe",
+                "latest.yml",
+                "latest.json"
+            ]
+        );
+        assert_eq!(
+            required_assets("1.2.0", "macos", "aarch64"),
+            [
+                "Grepo-1.2.0-arm64.dmg",
+                "Grepo-1.2.0-arm64.app.tar.gz",
+                "Grepo-1.2.0-arm64.app.tar.gz.sig",
+                "latest.json"
+            ]
+        );
+        assert!(required_assets("1.2.0", "macos", "x86_64")[0].ends_with("-x64.dmg"));
+        assert_eq!(
+            required_assets("1.2.0", "freebsd", "x86_64"),
+            ["latest.json"]
+        );
+    }
+
+    #[test]
+    fn ignores_the_releases_missing_a_file_of_this_system() {
+        let (updates, _) = setup("0.4.0", |_| {
+            (
+                200,
+                vec![],
+                json!([
+                    release("grepo-v0.6.0", false),
+                    {"tag_name": "grepo-v0.5.5", "draft": true, "assets": []},
+                    release("grepo-v0.5.0", true),
+                    release("grepo-v0.4.0", true)
+                ])
+                .to_string(),
+            )
+        });
+        assert_eq!(
+            block_on(updates.check()),
+            UpdateCheck::Available {
+                latest_version: "0.5.0".into(),
+                release_url: "https://github.com/cimourdain/grepo/releases/tag/grepo-v0.5.0".into(),
+                can_install: true
+            }
+        );
+        let (updates, changes) = setup("0.4.0", |_| {
+            (
+                200,
+                vec![],
+                json!([release("grepo-v0.5.0", false)]).to_string(),
+            )
+        });
+        assert_eq!(
+            block_on(updates.check()),
+            UpdateCheck::UpToDate {
+                latest_version: "0.4.0".into()
+            }
+        );
+        assert!(changes.lock().unwrap().is_empty());
+    }
+
     type Changes = Arc<Mutex<Vec<Option<String>>>>;
 
     fn setup(
@@ -330,7 +491,11 @@ mod tests {
     #[test]
     fn finds_a_newer_release_and_reports_the_change_once() {
         let (updates, changes) = setup("0.4.0", |_| {
-            (200, vec![], json!({"tag_name": "grepo-v0.5.0"}).to_string())
+            (
+                200,
+                vec![],
+                json!([release("grepo-v0.5.0", true)]).to_string(),
+            )
         });
         let check = block_on(updates.check());
         assert_eq!(
@@ -349,7 +514,7 @@ mod tests {
     #[test]
     fn up_to_date_forgets_a_known_release() {
         let (updates, changes) = setup("0.5.0", |_| {
-            (200, vec![], json!({"tag_name": "v0.5.0"}).to_string())
+            (200, vec![], json!([release("v0.5.0", true)]).to_string())
         });
         *updates.found.lock().unwrap() = Some(AvailableUpdate {
             status: "available",
@@ -384,15 +549,11 @@ mod tests {
         );
         assert!(updates.available().is_some());
         assert!(changes.lock().unwrap().is_empty());
-        let (updates, _) = setup("0.4.0", |_| {
-            (200, vec![], json!({"tag_name": "latest"}).to_string())
-        });
-        assert_eq!(
+        let (updates, _) = setup("0.4.0", |_| (200, vec![], "not json".into()));
+        assert!(matches!(
             block_on(updates.check()),
-            UpdateCheck::Error {
-                message: "Could not check for updates: The latest release has no version.".into()
-            }
-        );
+            UpdateCheck::Error { .. }
+        ));
     }
 
     #[test]
