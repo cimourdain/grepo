@@ -24,4 +24,16 @@ The list below the form shows the tools; each can be **edited** (the form is fil
 
 ![Settings → Tools: VS Code's settings, the form and the custom tools with their icons](../../images/settings-tools.png)
 
+### On the Repos page
+
+A custom tool appears on the [Repos page](../repositories.md#actions) as soon as it is saved, with no restart:
+
+- **A button on every card**, after the VS Code one and in the order of the list below the form, showing the tool's icon (a terminal without one). Hover it to read the tool's name. Clicking it runs the tool's command in that repository's folder. The cards of the pull requests of a local repository get the same button.
+- **An entry of the action menu**, **Open in** followed by the tool's name, after VS Code and before **All**. It runs the command once per ticked repository, each in its own folder, with `{path}`, `{name}` and `{org}` replaced by that repository's values.
+- **A part of All**: the **All** button of a card and the **Open in All** entry run the tool along with the Git provider, Circleci and the other enabled tools.
+
+In the screenshot, two custom tools (**Zed** and **PyCharm**, each with an icon) add the orange and the green buttons after VS Code on every card. Two repositories are ticked and **Open in Zed** is chosen: **Run** executes `zed {path}` in the folder of each. Editing a tool changes its buttons and its entry at once; deleting it removes them. Disabling VS Code removes only its own button and entry.
+
+![The Repos page with two custom tools: a button per tool on each card, and Open in Zed chosen in the action menu for two selected repositories](../../images/settings-tools-repos.png)
+
 A command that can't start, or a tool deleted meanwhile, is reported under the buttons like any other failed action.
