@@ -1,7 +1,9 @@
 <!--
-  The "Organizations and teams" part of the Github tab, shown once logged in: the account's
-  organizations, each with the account's teams in it, as nested checkboxes. A disabled
-  organization (or team) is left out of the repositories inspection; everything starts enabled.
+  The "Organizations and teams" part of the Github tab, shown once logged in: a checkbox for the
+  account's personal repositories (included by default in the repositories inspection and the
+  pull requests fetch), then the account's organizations, each with the account's teams in it, as
+  nested checkboxes. A disabled organization (or team) is left out of the repositories
+  inspection; everything starts enabled.
   The first time, the account is inspected on its own; "Refresh" inspects it again. Each checkbox
   is saved at once. Emits `change` when the selection changes, for the repositories panel.
 
@@ -38,6 +40,20 @@
     </p>
     <p v-if="view?.inspection && view.inspection.orgs.length === 0" class="settings-hint">
       This account belongs to no organization.
+    </p>
+    <label v-if="view" class="org-name personal">
+      <input
+        type="checkbox"
+        :checked="view.selection.includePersonal"
+        aria-label="Include my personal repositories"
+        @change="togglePersonal(($event.target as HTMLInputElement).checked)"
+      />
+      Include my personal repositories
+    </label>
+    <p v-if="view" class="settings-hint personal-hint">
+      The repositories you own yourself, outside any organization: they are listed by the
+      repositories inspection below, and their pull requests are kept in the background fetch.
+      Included by default.
     </p>
     <ul v-if="view?.inspection" class="org-list">
       <li v-for="org in view.inspection.orgs" :key="org.login" class="org">
@@ -175,7 +191,8 @@ async function save(selection: GithubSelection): Promise<void> {
     // Plain copies: reactive proxies can't cross the IPC boundary (they aren't structured-cloneable).
     const result = await api?.setGitSelection(props.profile, {
       disabledOrgs: [...selection.disabledOrgs],
-      disabledTeams: [...selection.disabledTeams]
+      disabledTeams: [...selection.disabledTeams],
+      includePersonal: selection.includePersonal
     })
     if (result && !result.success) errorMessage.value = result.message
   } catch {
@@ -208,6 +225,15 @@ function toggleOrg(login: string, enabled: boolean): Promise<void> {
     ...selection,
     disabledOrgs: withValue(selection.disabledOrgs, login.toLowerCase(), !enabled)
   })
+}
+
+/**
+ * Includes or leaves out the personal repositories.
+ *
+ * @param included - whether they are in scope.
+ */
+function togglePersonal(included: boolean): Promise<void> {
+  return save({ ...view.value!.selection, includePersonal: included })
 }
 
 /**
@@ -259,6 +285,14 @@ function toggleTeam(org: string, slug: string, enabled: boolean): Promise<void> 
   align-items: center;
   gap: 6px;
   font-weight: 600;
+}
+
+.personal {
+  margin-top: 4px;
+}
+
+.personal-hint {
+  margin: 0;
 }
 
 .org-no-teams {

@@ -1,7 +1,8 @@
 <!--
   The "Repositories" part of the Github tab, shown once logged in: "Inspect repositories" lists
   the repositories of which an enabled team is a code owner (named in its CODEOWNERS file), among
-  the repositories the enabled teams have access to. Each is marked "cloned" (found locally, with
+  the repositories the enabled teams have access to, and, unless they are left out in the
+  organizations part, the account's personal repositories (shown as "personal"). Each is marked "cloned" (found locally, with
   its path) or "missing". A missing one has its own folder field (suggesting the local
   repositories paths; empty: the first of them) and a Clone button; cloning goes through SSH, into
   a folder of the repository's name inside that folder.
@@ -46,7 +47,9 @@
           <a :href="repository.htmlUrl" target="_blank" rel="noopener noreferrer">{{
             repository.fullName
           }}</a>
-          <span class="remote-teams">{{ repository.teams.join(', ') }}</span>
+          <span class="remote-teams">{{
+            repository.teams.length > 0 ? repository.teams.join(', ') : 'personal'
+          }}</span>
         </div>
         <span
           class="remote-status"

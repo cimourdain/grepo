@@ -36,6 +36,11 @@ export interface GithubSelection {
   disabledOrgs: string[]
   /** Teams as `org/slug` (see `teamKey`). */
   disabledTeams: string[]
+  /**
+   * Whether the personal repositories (the account's own, outside any organization) are in the
+   * scope of the repositories inspection and of the pull requests fetch. Default: yes.
+   */
+  includePersonal: boolean
 }
 
 /** The inspection and the selection, as Settings shows them. */
@@ -81,7 +86,11 @@ export interface PullRequest {
 export type CloneResult = { success: true; path: string } | { success: false; message: string }
 
 /** What a user without choices has selected: everything. */
-export const NO_DISABLED: Readonly<GithubSelection> = { disabledOrgs: [], disabledTeams: [] }
+export const NO_DISABLED: Readonly<GithubSelection> = {
+  disabledOrgs: [],
+  disabledTeams: [],
+  includePersonal: true
+}
 
 /**
  * Writes the key of a team: `org/slug`, lower case (GitHub names are case-insensitive).
@@ -110,7 +119,11 @@ export function parseSelection(value: unknown): GithubSelection {
           )
         ]
       : []
-  return { disabledOrgs: strings(raw.disabledOrgs), disabledTeams: strings(raw.disabledTeams) }
+  return {
+    disabledOrgs: strings(raw.disabledOrgs),
+    disabledTeams: strings(raw.disabledTeams),
+    includePersonal: typeof raw.includePersonal === 'boolean' ? raw.includePersonal : true
+  }
 }
 
 /**

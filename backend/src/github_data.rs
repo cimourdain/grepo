@@ -40,12 +40,32 @@ pub struct GithubInspection {
     pub sso_required: Vec<String>,
 }
 
-/// What the user disabled, as lower case `org` and `org/team` keys.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+/// What the user disabled, as lower case `org` and `org/team` keys, and whether the account's own
+/// repositories are in scope too.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GithubSelection {
     pub disabled_orgs: Vec<String>,
     pub disabled_teams: Vec<String>,
+    /// Whether the personal repositories (those the account owns, outside any organization) are
+    /// in the scope of the repositories inspection and of the pull requests fetch.
+    #[serde(default = "include_personal_by_default")]
+    pub include_personal: bool,
+}
+
+/// What a selection without a choice has: the personal repositories are included.
+fn include_personal_by_default() -> bool {
+    true
+}
+
+impl Default for GithubSelection {
+    fn default() -> Self {
+        Self {
+            disabled_orgs: vec![],
+            disabled_teams: vec![],
+            include_personal: true,
+        }
+    }
 }
 
 /// The saved inspection and the selection.
@@ -94,6 +114,7 @@ pub fn parse_selection(value: &Value) -> GithubSelection {
     GithubSelection {
         disabled_orgs: strings(&value["disabledOrgs"]),
         disabled_teams: strings(&value["disabledTeams"]),
+        include_personal: value["includePersonal"].as_bool().unwrap_or(true),
     }
 }
 
@@ -472,6 +493,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let location = ConfigLocation::new("/h", dir.path().to_path_buf());
         (dir, location)
+    }
+
+    #[test]
+    fn the_personal_repositories_are_included_unless_the_selection_says_otherwise() {
+        assert!(parse_selection(&json!({})).include_personal);
+        assert!(parse_selection(&json!({"includePersonal": "no"})).include_personal);
+        assert!(!parse_selection(&json!({"includePersonal": false})).include_personal);
+        assert!(GithubSelection::default().include_personal);
+        let saved: GithubSelection =
+            serde_json::from_value(json!({"disabledOrgs": [], "disabledTeams": []})).unwrap();
+        assert!(saved.include_personal);
+        assert_eq!(
+            serde_json::to_value(GithubSelection::default()).unwrap()["includePersonal"],
+            json!(true)
+        );
     }
 
     #[test]
