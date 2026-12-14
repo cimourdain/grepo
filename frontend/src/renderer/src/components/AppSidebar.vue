@@ -4,8 +4,9 @@
   (git icon, only while a git profile is logged in) with its Pull Requests page (all the profiles'
   pull requests) under it, then one entry per logged-in profile (its service's icon and its name)
   for the pull requests of that profile, and, at the
-  bottom, the Settings entry (gear icon) and, after it, the About entry (info icon), followed by an
-  "update" tag while a newer release is known. The Settings entry is not a page: it is a button
+  bottom, the Settings entry (gear icon) and, after it, the About entry (info icon). While a newer
+  release is known, an "update" tag follows the Updates entry of the Settings submenu, and the
+  Settings entry too while the submenu is folded. The Settings entry is not a page: it is a button
   folding and unfolding its submenu, one entry per section of the Settings page (collapsed by
   default, unfolded on its own when a Settings page is opened). The current page's entry has the
   active background (`--color-nav-active`); the Settings one only while it is folded.
@@ -73,8 +74,10 @@
         type="button"
         class="sidebar-link sidebar-toggle"
         :class="{ 'sidebar-link--active': settingsActive && !settingsOpen }"
-        aria-label="Settings"
-        title="Settings"
+        :aria-label="update && !settingsOpen ? 'Settings: update available' : 'Settings'"
+        :title="
+          update && !settingsOpen ? `Version ${update.latestVersion} is available` : 'Settings'
+        "
         aria-controls="sidebar-settings-menu"
         :aria-expanded="settingsOpen"
         @click="settingsOpen = !settingsOpen"
@@ -82,6 +85,7 @@
         <!-- eslint-disable-next-line vue/no-v-html -- static, developer-authored icon markup -->
         <span class="sidebar-icon" v-html="icons.settings"></span>
         <span class="sidebar-label">Settings</span>
+        <span v-if="update && !settingsOpen" class="sidebar-tag">update</span>
         <svg
           class="sidebar-chevron"
           :class="{ 'sidebar-chevron--open': settingsOpen }"
@@ -105,19 +109,19 @@
           :class="{ 'sidebar-link--active': settingsActive && settingsSection === section.key }"
         >
           <span class="sidebar-label">{{ section.label }}</span>
+          <span v-if="update && section.key === 'updates'" class="sidebar-tag">update</span>
         </RouterLink>
       </div>
       <RouterLink
         to="/about"
         class="sidebar-link"
         :class="{ 'sidebar-link--active': route.name === 'about' }"
-        :aria-label="update ? 'About: update available' : 'About'"
-        :title="update ? `Version ${update.latestVersion} is available` : 'About'"
+        aria-label="About"
+        title="About"
       >
         <!-- eslint-disable-next-line vue/no-v-html -- static, developer-authored icon markup -->
         <span class="sidebar-icon" v-html="icons.about"></span>
         <span class="sidebar-label">About</span>
-        <span v-if="update" class="sidebar-tag">update</span>
       </RouterLink>
     </div>
   </nav>

@@ -250,6 +250,7 @@ pub fn run() {
             commands::clone_git_repository,
             commands::check_for_update,
             commands::get_available_update,
+            commands::get_update_changelog,
             commands::install_update,
         ])
         .build(tauri::generate_context!())

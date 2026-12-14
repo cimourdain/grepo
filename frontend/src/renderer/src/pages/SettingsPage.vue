@@ -11,6 +11,8 @@
   - View: the view styling configurations of the Repos page (font size, item width) and the
     Repos presets (the sidebar's lines);
   - Theme: the color theme, included or custom;
+  - Updates: the frequency of the background checks for a new release, the check, the changelog
+    and the update itself;
   - Import/Export (last): export the local repositories paths, the rules and the View
     settings to a JSON file, and import such a file.
   The hidden sections stay mounted, so what they hold survives switching section (a form's input,
@@ -36,6 +38,9 @@
     <div v-show="current.key === 'theme'" class="settings-section">
       <ThemeSettings :key="generation" />
     </div>
+    <div v-show="current.key === 'updates'" class="settings-section">
+      <UpdatesSettings :key="generation" />
+    </div>
     <div v-show="current.key === 'import-export'" class="settings-section">
       <ImportExportSettings @imported="generation++" />
     </div>
@@ -52,6 +57,7 @@ import ImportExportSettings from '../components/settings/ImportExportSettings.vu
 import RulesSettings from '../components/settings/RulesSettings.vue'
 import ThemeSettings from '../components/settings/ThemeSettings.vue'
 import ToolsSettings from '../components/settings/ToolsSettings.vue'
+import UpdatesSettings from '../components/settings/UpdatesSettings.vue'
 import ViewsSettings from '../components/settings/ViewsSettings.vue'
 import ViewSettings from '../components/settings/ViewSettings.vue'
 import { settingsSectionOf, settingsSections } from '../settings/settings-sections'

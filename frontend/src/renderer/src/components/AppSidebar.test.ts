@@ -50,6 +50,7 @@ describe('AppSidebar', () => {
       'Rules',
       'View',
       'Theme',
+      'Updates',
       'Import/Export',
       'About'
     ])
@@ -58,7 +59,7 @@ describe('AppSidebar', () => {
     expect(wrapper.find('a[href="/about"] svg').exists()).toBe(true)
   })
 
-  it('tags About with "update" while a newer release is known', async () => {
+  it('tags the Updates entry of Settings, not About, while a newer release is known', async () => {
     let change: (update: unknown) => void = () => {}
     const wrapper = await sidebarAt('/repos', false, {
       getAvailableUpdate: async () => null,
@@ -71,7 +72,10 @@ describe('AppSidebar', () => {
 
     change({ status: 'available', latestVersion: '0.3.0' })
     await flushPromises()
-    expect(wrapper.find('a[href="/about"] .sidebar-tag').text()).toBe('update')
+    expect(wrapper.find('a[href="/settings/updates"] .sidebar-tag').text()).toBe('update')
+    // Folded, the Settings entry carries the tag too, so that it is seen.
+    expect(wrapper.find('.sidebar-toggle .sidebar-tag').text()).toBe('update')
+    expect(wrapper.find('a[href="/about"] .sidebar-tag').exists()).toBe(false)
 
     change(null)
     await flushPromises()
@@ -101,6 +105,7 @@ describe('AppSidebar', () => {
       'Rules',
       'View',
       'Theme',
+      'Updates',
       'Import/Export',
       'About'
     ])
@@ -132,6 +137,7 @@ describe('AppSidebar', () => {
       '/settings/rules',
       '/settings/view',
       '/settings/theme',
+      '/settings/updates',
       '/settings/import-export'
     ])
 
