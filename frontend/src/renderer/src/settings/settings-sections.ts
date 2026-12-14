@@ -3,7 +3,7 @@ export const settingsSections = [
   { key: 'general', label: 'General' },
   { key: 'git', label: 'Git' },
   { key: 'tools', label: 'Tools' },
-  { key: 'rename-rules', label: 'Rename rules' },
+  { key: 'renaming-rules', label: 'Renaming rules' },
   { key: 'tags', label: 'Tags' },
   { key: 'view', label: 'View' },
   { key: 'theme', label: 'Theme' },
@@ -24,6 +24,6 @@ export function settingsSectionOf(tab: unknown): SettingsSectionKey {
   // The Git section was once the Github one.
   if (tab === 'github') return 'git'
   // The Rules section was split in two: the naming rules came first.
-  if (tab === 'rules') return 'rename-rules'
+  if (tab === 'rules') return 'renaming-rules'
   return settingsSections.find((section) => section.key === tab)?.key ?? 'general'
 }

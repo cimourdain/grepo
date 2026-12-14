@@ -6,7 +6,7 @@
   - Git: the git profiles (GitHub, GitLab, Gitea accounts), a tab each;
   - Tools: the tools the repositories' and pull requests' buttons open them with (VS Code, custom
     ones);
-  - Rename rules: the naming rules (the repository name displayed in the Repos page) and the
+  - Renaming rules: the naming rules (the repository name displayed in the Repos page) and the
     branch rules;
   - Tags: the tags rules and the tag styles (one component, `RulesSettings`, holds both tabs'
     rules: they are saved together);
@@ -30,10 +30,13 @@
       <GitSettings />
     </div>
     <div v-show="current.key === 'tools'" class="settings-section"><ToolsSettings /></div>
-    <div v-show="current.key === 'rename-rules' || current.key === 'tags'" class="settings-section">
+    <div
+      v-show="current.key === 'renaming-rules' || current.key === 'tags'"
+      class="settings-section"
+    >
       <RulesSettings
         :key="generation"
-        :section="current.key === 'tags' ? 'tags' : 'rename-rules'"
+        :section="current.key === 'tags' ? 'tags' : 'renaming-rules'"
       />
     </div>
     <div v-show="current.key === 'view'" class="settings-section">
