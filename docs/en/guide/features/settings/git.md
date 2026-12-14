@@ -26,6 +26,8 @@ A profile that isn't logged in asks for a token. Here the **Gitea** profile has 
 
 ## Organizations and teams
 
+**Include my personal repositories** comes first, checked by default: the repositories you own yourself, outside any organization. When it is checked, the repositories inspection below also lists them (shown as _personal_, as no team owns them), and the [pull requests](#pull-request) of your own repositories are kept by the background fetch. Unchecked, they are left out of both. It is saved at once, and applies to the next inspection and the next fetch.
+
 The organizations you belong to, each with your teams in it, as nested checkboxes. Everything starts enabled; a disabled organization (and so its teams) or team is left out below. The account is inspected on its own the first time, and **Refresh organizations and teams** inspects it again. Listing teams needs the `read:org` scope on the token. For an organization that uses SAML single sign-on, the token must also be authorized for it (github.com/settings/tokens → the token → **Configure SSO**): otherwise GitHub silently leaves that organization's teams out, and Grepo shows a warning naming the organization.
 
 ## Pull request
@@ -36,13 +38,15 @@ The organizations you belong to, each with your teams in it, as nested checkboxe
 - **Auto Refresh frequency** (minutes, 1 to 1440): how often the fetch runs by itself. Empty (the default): never; the pull requests are then only fetched with the button below. When set, the fetch also runs when Grepo starts and when you log in.
 - **Force refresh**: fetches now, with the saved query. The line next to it says when the last fetch was and how many pull requests it found, and a failure says why. The failed fetch keeps the previous result.
 
+When [**Include my personal repositories**](#organizations-and-teams) is unchecked, the pull requests of the repositories you own yourself (those whose owner is your account) are removed from the result of each fetch, whatever the query finds; they aren't counted either.
+
 When a fetch finds pull requests that the previous one didn't have, Grepo shows a **system notification** ("3 new pull requests in example/api, …"). Clicking it brings the window forward and opens the Repos page showing only the repositories of the new pull requests, with the other filters cleared and a **Show all** button above the grid to go back. The first fetch ever sends no notification (everything would be new), and neither does a system without notifications.
 
 Each fetch replaces the previous result, saved locally (`github-pull-requests.json` for the first profile, `git-<id>-pull-requests.json` for the others; logging out clears it). The fetch keeps the first 50 results. The Pull Requests page runs its own searches and saves nothing.
 
 ## Repositories
 
-**Inspect repositories** lists the repositories of which an enabled team is a **code owner**, that is, named (`@org/team`) in its CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS`, in GitHub's order). To keep the number of requests low, only the repositories an enabled team has access to are checked (a team can only own code in a repository it has access to), and archived repositories are left out. Each repository is marked:
+**Inspect repositories** lists the repositories of which an enabled team is a **code owner**, that is, named (`@org/team`) in its CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS`, in GitHub's order). To keep the number of requests low, only the repositories an enabled team has access to are checked (a team can only own code in a repository it has access to), and archived repositories are left out. Unless **Include my personal repositories** is unchecked, the repositories you own yourself are listed too, with _personal_ in place of a team, and without a CODEOWNERS check. Each repository is marked:
 
 - **cloned**: a repository of the Local repositories path has its GitHub remote (the local folders are read again at each inspection); its local path shows;
 - **missing**: not found locally, with its own **folder field** (it suggests your local repositories paths) and a **Clone** button. It runs `git clone` over SSH (`git@github.com:org/name.git`, with your own SSH keys: the token isn't used) into `<folder>/<name>`. The folder is optional: empty, the first Local repositories path is used. A repository cloned into a folder outside the local repositories paths stays "cloned" as long as that folder is a git clone. The folder must not exist yet, and the repository then shows as cloned.
