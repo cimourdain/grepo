@@ -1,5 +1,8 @@
 <!--
-  The Rules tab of Settings, three parts saved together, by themselves (no Save button):
+  The Rename rules and Tags tabs of Settings, three parts saved together, by themselves (no Save
+  button). One component holds them all, so that a save never overwrites the other tab's rules; the
+  `section` prop tells which tab is shown (Rename rules: the naming and branch rules; Tags: the
+  tags rules), each with the collapsed regular expressions help (`RegexHelp`):
 
   - Naming rules: define the repository name displayed in the repositories page. Each rule has a search query (a regular
     expression, case-insensitive) and a replacement, a text (`$1`… are the query's groups), a local
@@ -20,353 +23,349 @@
 <template>
   <section class="settings-tab">
     <div class="settings-tab">
-      <section class="rules-section" aria-label="About regular expressions">
-        <h4>Regular expressions</h4>
-        <p class="settings-hint">
-          Every search query of the rules below is a JavaScript regular expression, tested without
-          regard to case. It matches when the pattern is found anywhere in the text. Basic examples:
-        </p>
-        <ul class="regex-examples">
-          <li><code>shop</code>: contains “shop”</li>
-          <li><code>^shop</code>: starts with “shop”</li>
-          <li><code>-web$</code>: ends with “-web”</li>
-          <li><code>^(main|master)$</code>: is exactly “main” or “master”</li>
-          <li><code>^feature/</code>: starts with “feature/”</li>
-          <li><code>^(?!(main|master)$)</code>: is anything but “main” or “master”</li>
-          <li><code>shop-(.*)-web</code>: in a replacement, <code>$1</code> is the part between</li>
-        </ul>
-        <p class="settings-hint">
-          There is no <code>!</code> negation: use a negative lookahead <code>(?!…)</code>. Escape
-          special characters (<code>. * + ? ( ) [ ] | \</code>) with a backslash to match them
-          literally.
-        </p>
-      </section>
+      <div v-show="shows('rename-rules')" class="settings-tab">
+        <RegexHelp />
 
-      <section class="rules-section" aria-label="Naming rules">
-        <h4>Naming rules</h4>
-        <p class="settings-hint">
-          Define the repository name displayed in the repositories page (the card's title), built
-          from the repository's folder name. Search queries are regular expressions, applied in
-          order, each on the result of the previous one; the replacement is a text or an image.
-          Dashes and underscores then separate the words, each starting with a capital letter.
-        </p>
-        <p v-if="namingRules.length === 0" class="settings-hint">No naming rules.</p>
-        <ul class="rule-list">
-          <li v-for="(rule, index) in namingRules" :key="index" class="rule naming-rule">
-            <input
-              v-model="rule.search"
-              type="text"
-              class="rule-search"
-              :class="{ 'rule-search--invalid': !isValidRegex(rule.search) }"
-              placeholder="Search query (regex)"
-              spellcheck="false"
-              :aria-label="`Naming rule ${index + 1} search query`"
-            />
-            <span aria-hidden="true">→</span>
-            <select v-model="rule.type" :aria-label="`Naming rule ${index + 1} replacement type`">
-              <option value="text">Text</option>
-              <option value="image">Local Image</option>
-              <option value="remote-image">Remote Image</option>
-            </select>
-            <input
-              v-model="rule.value"
-              type="text"
-              class="rule-value"
-              :placeholder="valuePlaceholders[rule.type]"
-              spellcheck="false"
-              :aria-label="`Naming rule ${index + 1} replacement`"
-            />
-            <template v-if="rule.type !== 'text'">
-              <button v-if="rule.type === 'image'" type="button" @click="browse(rule)">
-                Browse…
-              </button>
-              <button
-                v-else
-                type="button"
-                class="rule-image-reload"
-                title="Download the image again"
-                :disabled="!isRemoteImageUrl(rule.value) || reloading.has(rule.value)"
-                @click="reload(rule.value)"
-              >
-                {{ reloading.has(rule.value) ? 'Reloading…' : 'Reload' }}
-              </button>
-              <img
-                v-if="previews[rule.value]"
-                :src="previews[rule.value]!"
-                class="rule-image-preview"
-                alt="Replacement image"
-              />
-              <span v-else-if="rule.value" class="rule-image-missing" title="Image not readable"
-                >?</span
-              >
-              <span
-                v-if="rule.type === 'remote-image' && reloadFailures.has(rule.value)"
-                class="rule-image-missing"
-                role="alert"
-                >The download failed.</span
-              >
-            </template>
-            <span class="rule-moves">
-              <button
-                type="button"
-                :disabled="index === 0"
-                aria-label="Move up"
-                @click="move(namingRules, index, -1)"
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                :disabled="index === namingRules.length - 1"
-                aria-label="Move down"
-                @click="move(namingRules, index, 1)"
-              >
-                ↓
-              </button>
-              <button type="button" aria-label="Delete rule" @click="namingRules.splice(index, 1)">
-                Delete
-              </button>
-            </span>
-          </li>
-        </ul>
-        <button type="button" class="settings-button" @click="addNamingRule">
-          Add a naming rule
-        </button>
-        <label class="settings-field">
-          <span>Try a repository name</span>
-          <input
-            v-model="sampleName"
-            type="text"
-            spellcheck="false"
-            placeholder="shop-checkout-payment-pay-landingpage"
-            aria-label="Repository name to try"
-          />
-          <small class="settings-hint"
-            >Displayed name: <strong class="rule-sample">{{ sampleResult }}</strong></small
-          >
-        </label>
-      </section>
-
-      <section class="rules-section" aria-label="Branch rules">
-        <h4>Branch rules</h4>
-        <p class="settings-hint">
-          Define the branch name displayed on the cards (when the Branch attribute is shown), built
-          from the repository's current branch. Search queries are regular expressions, applied in
-          order, each on the result of the previous one; the replacement is a text or an image. The
-          branch is otherwise shown as it is.
-        </p>
-        <p v-if="branchRules.length === 0" class="settings-hint">No branch rules.</p>
-        <ul class="rule-list">
-          <li v-for="(rule, index) in branchRules" :key="index" class="rule branch-rule">
-            <input
-              v-model="rule.search"
-              type="text"
-              class="rule-search"
-              :class="{ 'rule-search--invalid': !isValidRegex(rule.search) }"
-              placeholder="Search query (regex)"
-              spellcheck="false"
-              :aria-label="`Branch rule ${index + 1} search query`"
-            />
-            <span aria-hidden="true">→</span>
-            <select v-model="rule.type" :aria-label="`Branch rule ${index + 1} replacement type`">
-              <option value="text">Text</option>
-              <option value="image">Local Image</option>
-              <option value="remote-image">Remote Image</option>
-            </select>
-            <input
-              v-model="rule.value"
-              type="text"
-              class="rule-value"
-              :placeholder="valuePlaceholders[rule.type]"
-              spellcheck="false"
-              :aria-label="`Branch rule ${index + 1} replacement`"
-            />
-            <template v-if="rule.type !== 'text'">
-              <button v-if="rule.type === 'image'" type="button" @click="browse(rule)">
-                Browse…
-              </button>
-              <button
-                v-else
-                type="button"
-                class="rule-image-reload"
-                title="Download the image again"
-                :disabled="!isRemoteImageUrl(rule.value) || reloading.has(rule.value)"
-                @click="reload(rule.value)"
-              >
-                {{ reloading.has(rule.value) ? 'Reloading…' : 'Reload' }}
-              </button>
-              <img
-                v-if="previews[rule.value]"
-                :src="previews[rule.value]!"
-                class="rule-image-preview"
-                alt="Replacement image"
-              />
-              <span v-else-if="rule.value" class="rule-image-missing" title="Image not readable"
-                >?</span
-              >
-              <span
-                v-if="rule.type === 'remote-image' && reloadFailures.has(rule.value)"
-                class="rule-image-missing"
-                role="alert"
-                >The download failed.</span
-              >
-            </template>
-            <span class="rule-moves">
-              <button
-                type="button"
-                :disabled="index === 0"
-                aria-label="Move up"
-                @click="move(branchRules, index, -1)"
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                :disabled="index === branchRules.length - 1"
-                aria-label="Move down"
-                @click="move(branchRules, index, 1)"
-              >
-                ↓
-              </button>
-              <button type="button" aria-label="Delete rule" @click="branchRules.splice(index, 1)">
-                Delete
-              </button>
-            </span>
-          </li>
-        </ul>
-        <button type="button" class="settings-button" @click="addBranchRule">
-          Add a branch rule
-        </button>
-        <label class="settings-field">
-          <span>Try a branch name</span>
-          <input
-            v-model="sampleBranch"
-            type="text"
-            spellcheck="false"
-            placeholder="feature/login-form"
-            aria-label="Branch name to try"
-          />
-          <small class="settings-hint"
-            >Displayed branch: <strong class="rule-sample">{{ sampleBranchResult }}</strong></small
-          >
-        </label>
-      </section>
-
-      <section class="rules-section" aria-label="Tags rules">
-        <h4>Tags rules</h4>
-        <p class="settings-hint">
-          Give tags to the repositories whose name, org or path matches a search query (a regular
-          expression), tested on the target you choose. A rule gives all its tags, separated by
-          commas; every matching rule applies.
-        </p>
-        <p v-if="tagRules.length === 0" class="settings-hint">No tag rules.</p>
-        <ul class="rule-list">
-          <li v-for="(rule, index) in tagRules" :key="index" class="rule tag-rule">
-            <select
-              v-model="rule.target"
-              class="rule-target"
-              :aria-label="`Tag rule ${index + 1} target`"
-              title="What the query is tested on"
-            >
-              <option v-for="target in tagRuleTargets" :key="target" :value="target">
-                {{ tagRuleTargetLabels[target] }}
-              </option>
-            </select>
-            <input
-              v-model="rule.search"
-              type="text"
-              class="rule-search"
-              :class="{ 'rule-search--invalid': !isValidRegex(rule.search) }"
-              placeholder="Search query (regex)"
-              spellcheck="false"
-              :aria-label="`Tag rule ${index + 1} search query`"
-            />
-            <span aria-hidden="true">→</span>
-            <input
-              v-model="rule.tags"
-              type="text"
-              class="rule-value"
-              placeholder="Tags, separated by commas"
-              spellcheck="false"
-              :aria-label="`Tag rule ${index + 1} tags`"
-            />
-            <span v-for="tag in splitTags(rule.tags)" :key="tag" class="tag-color">
-              <span class="tag-color-chip" :style="tagCss(tag, tagStyleDrafts)">{{ tag }}</span>
-              <button
-                type="button"
-                class="tag-style-button"
-                :aria-label="`Style of the tag ${tag}`"
-                :title="`Style of the tag ${tag}`"
-                @click="styledTag = tag"
-              >
-                <BrushIcon />
-              </button>
-            </span>
-            <span class="rule-moves">
-              <button
-                type="button"
-                :disabled="index === 0"
-                aria-label="Move up"
-                @click="move(tagRules, index, -1)"
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                :disabled="index === tagRules.length - 1"
-                aria-label="Move down"
-                @click="move(tagRules, index, 1)"
-              >
-                ↓
-              </button>
-              <button type="button" aria-label="Delete rule" @click="tagRules.splice(index, 1)">
-                Delete
-              </button>
-            </span>
-          </li>
-        </ul>
-        <button
-          type="button"
-          class="settings-button"
-          @click="tagRules.push({ search: '', tags: '', target: 'name' })"
-        >
-          Add a tag rule
-        </button>
-
-        <div class="tag-tester" aria-label="Tag rules tester">
-          <h5>Try the tag rules</h5>
+        <section class="rules-section" aria-label="Naming rules">
+          <h4>Naming rules</h4>
           <p class="settings-hint">
-            Choose a target and type a value: the tags the rules with that target give it are shown.
+            Define the repository name displayed in the repositories page (the card's title), built
+            from the repository's folder name. Search queries are regular expressions, applied in
+            order, each on the result of the previous one; the replacement is a text or an image.
+            Dashes and underscores then separate the words, each starting with a capital letter.
           </p>
-          <div class="rule">
-            <select v-model="testTarget" aria-label="Tester target">
-              <option v-for="target in tagRuleTargets" :key="target" :value="target">
-                {{ tagRuleTargetLabels[target] }}
-              </option>
-            </select>
+          <p v-if="namingRules.length === 0" class="settings-hint">No naming rules.</p>
+          <ul class="rule-list">
+            <li v-for="(rule, index) in namingRules" :key="index" class="rule naming-rule">
+              <input
+                v-model="rule.search"
+                type="text"
+                class="rule-search"
+                :class="{ 'rule-search--invalid': !isValidRegex(rule.search) }"
+                placeholder="Search query (regex)"
+                spellcheck="false"
+                :aria-label="`Naming rule ${index + 1} search query`"
+              />
+              <span aria-hidden="true">→</span>
+              <select v-model="rule.type" :aria-label="`Naming rule ${index + 1} replacement type`">
+                <option value="text">Text</option>
+                <option value="image">Local Image</option>
+                <option value="remote-image">Remote Image</option>
+              </select>
+              <input
+                v-model="rule.value"
+                type="text"
+                class="rule-value"
+                :placeholder="valuePlaceholders[rule.type]"
+                spellcheck="false"
+                :aria-label="`Naming rule ${index + 1} replacement`"
+              />
+              <template v-if="rule.type !== 'text'">
+                <button v-if="rule.type === 'image'" type="button" @click="browse(rule)">
+                  Browse…
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  class="rule-image-reload"
+                  title="Download the image again"
+                  :disabled="!isRemoteImageUrl(rule.value) || reloading.has(rule.value)"
+                  @click="reload(rule.value)"
+                >
+                  {{ reloading.has(rule.value) ? 'Reloading…' : 'Reload' }}
+                </button>
+                <img
+                  v-if="previews[rule.value]"
+                  :src="previews[rule.value]!"
+                  class="rule-image-preview"
+                  alt="Replacement image"
+                />
+                <span v-else-if="rule.value" class="rule-image-missing" title="Image not readable"
+                  >?</span
+                >
+                <span
+                  v-if="rule.type === 'remote-image' && reloadFailures.has(rule.value)"
+                  class="rule-image-missing"
+                  role="alert"
+                  >The download failed.</span
+                >
+              </template>
+              <span class="rule-moves">
+                <button
+                  type="button"
+                  :disabled="index === 0"
+                  aria-label="Move up"
+                  @click="move(namingRules, index, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  :disabled="index === namingRules.length - 1"
+                  aria-label="Move down"
+                  @click="move(namingRules, index, 1)"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  aria-label="Delete rule"
+                  @click="namingRules.splice(index, 1)"
+                >
+                  Delete
+                </button>
+              </span>
+            </li>
+          </ul>
+          <button type="button" class="settings-button" @click="addNamingRule">
+            Add a naming rule
+          </button>
+          <label class="settings-field">
+            <span>Try a repository name</span>
             <input
-              v-model="testValue"
+              v-model="sampleName"
               type="text"
-              class="rule-value"
-              placeholder="Value to test, for example example/shop-web"
               spellcheck="false"
-              aria-label="Value to test"
+              placeholder="shop-checkout-payment-pay-landingpage"
+              aria-label="Repository name to try"
             />
-          </div>
-          <p class="settings-hint" aria-label="Tester result">
-            Tags:
-            <template v-if="testTags.length === 0"><strong>none</strong></template>
-            <span
-              v-for="tag in testTags"
-              v-else
-              :key="tag"
-              class="tag-color-chip"
-              :style="tagCss(tag, tagStyleDrafts)"
-              >{{ tag }}</span
+            <small class="settings-hint"
+              >Displayed name: <strong class="rule-sample">{{ sampleResult }}</strong></small
             >
+          </label>
+        </section>
+
+        <section class="rules-section" aria-label="Branch rules">
+          <h4>Branch rules</h4>
+          <p class="settings-hint">
+            Define the branch name displayed on the cards (when the Branch attribute is shown),
+            built from the repository's current branch. Search queries are regular expressions,
+            applied in order, each on the result of the previous one; the replacement is a text or
+            an image. The branch is otherwise shown as it is.
           </p>
-        </div>
-      </section>
+          <p v-if="branchRules.length === 0" class="settings-hint">No branch rules.</p>
+          <ul class="rule-list">
+            <li v-for="(rule, index) in branchRules" :key="index" class="rule branch-rule">
+              <input
+                v-model="rule.search"
+                type="text"
+                class="rule-search"
+                :class="{ 'rule-search--invalid': !isValidRegex(rule.search) }"
+                placeholder="Search query (regex)"
+                spellcheck="false"
+                :aria-label="`Branch rule ${index + 1} search query`"
+              />
+              <span aria-hidden="true">→</span>
+              <select v-model="rule.type" :aria-label="`Branch rule ${index + 1} replacement type`">
+                <option value="text">Text</option>
+                <option value="image">Local Image</option>
+                <option value="remote-image">Remote Image</option>
+              </select>
+              <input
+                v-model="rule.value"
+                type="text"
+                class="rule-value"
+                :placeholder="valuePlaceholders[rule.type]"
+                spellcheck="false"
+                :aria-label="`Branch rule ${index + 1} replacement`"
+              />
+              <template v-if="rule.type !== 'text'">
+                <button v-if="rule.type === 'image'" type="button" @click="browse(rule)">
+                  Browse…
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  class="rule-image-reload"
+                  title="Download the image again"
+                  :disabled="!isRemoteImageUrl(rule.value) || reloading.has(rule.value)"
+                  @click="reload(rule.value)"
+                >
+                  {{ reloading.has(rule.value) ? 'Reloading…' : 'Reload' }}
+                </button>
+                <img
+                  v-if="previews[rule.value]"
+                  :src="previews[rule.value]!"
+                  class="rule-image-preview"
+                  alt="Replacement image"
+                />
+                <span v-else-if="rule.value" class="rule-image-missing" title="Image not readable"
+                  >?</span
+                >
+                <span
+                  v-if="rule.type === 'remote-image' && reloadFailures.has(rule.value)"
+                  class="rule-image-missing"
+                  role="alert"
+                  >The download failed.</span
+                >
+              </template>
+              <span class="rule-moves">
+                <button
+                  type="button"
+                  :disabled="index === 0"
+                  aria-label="Move up"
+                  @click="move(branchRules, index, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  :disabled="index === branchRules.length - 1"
+                  aria-label="Move down"
+                  @click="move(branchRules, index, 1)"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  aria-label="Delete rule"
+                  @click="branchRules.splice(index, 1)"
+                >
+                  Delete
+                </button>
+              </span>
+            </li>
+          </ul>
+          <button type="button" class="settings-button" @click="addBranchRule">
+            Add a branch rule
+          </button>
+          <label class="settings-field">
+            <span>Try a branch name</span>
+            <input
+              v-model="sampleBranch"
+              type="text"
+              spellcheck="false"
+              placeholder="feature/login-form"
+              aria-label="Branch name to try"
+            />
+            <small class="settings-hint"
+              >Displayed branch:
+              <strong class="rule-sample">{{ sampleBranchResult }}</strong></small
+            >
+          </label>
+        </section>
+      </div>
+
+      <div v-show="shows('tags')" class="settings-tab">
+        <RegexHelp />
+
+        <section class="rules-section" aria-label="Tags rules">
+          <h4>Tags rules</h4>
+          <p class="settings-hint">
+            Give tags to the repositories whose name, org or path matches a search query (a regular
+            expression), tested on the target you choose. A rule gives all its tags, separated by
+            commas; every matching rule applies.
+          </p>
+          <p v-if="tagRules.length === 0" class="settings-hint">No tag rules.</p>
+          <ul class="rule-list">
+            <li v-for="(rule, index) in tagRules" :key="index" class="rule tag-rule">
+              <select
+                v-model="rule.target"
+                class="rule-target"
+                :aria-label="`Tag rule ${index + 1} target`"
+                title="What the query is tested on"
+              >
+                <option v-for="target in tagRuleTargets" :key="target" :value="target">
+                  {{ tagRuleTargetLabels[target] }}
+                </option>
+              </select>
+              <input
+                v-model="rule.search"
+                type="text"
+                class="rule-search"
+                :class="{ 'rule-search--invalid': !isValidRegex(rule.search) }"
+                placeholder="Search query (regex)"
+                spellcheck="false"
+                :aria-label="`Tag rule ${index + 1} search query`"
+              />
+              <span aria-hidden="true">→</span>
+              <input
+                v-model="rule.tags"
+                type="text"
+                class="rule-value"
+                placeholder="Tags, separated by commas"
+                spellcheck="false"
+                :aria-label="`Tag rule ${index + 1} tags`"
+              />
+              <span v-for="tag in splitTags(rule.tags)" :key="tag" class="tag-color">
+                <span class="tag-color-chip" :style="tagCss(tag, tagStyleDrafts)">{{ tag }}</span>
+                <button
+                  type="button"
+                  class="tag-style-button"
+                  :aria-label="`Style of the tag ${tag}`"
+                  :title="`Style of the tag ${tag}`"
+                  @click="styledTag = tag"
+                >
+                  <BrushIcon />
+                </button>
+              </span>
+              <span class="rule-moves">
+                <button
+                  type="button"
+                  :disabled="index === 0"
+                  aria-label="Move up"
+                  @click="move(tagRules, index, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  :disabled="index === tagRules.length - 1"
+                  aria-label="Move down"
+                  @click="move(tagRules, index, 1)"
+                >
+                  ↓
+                </button>
+                <button type="button" aria-label="Delete rule" @click="tagRules.splice(index, 1)">
+                  Delete
+                </button>
+              </span>
+            </li>
+          </ul>
+          <button
+            type="button"
+            class="settings-button"
+            @click="tagRules.push({ search: '', tags: '', target: 'name' })"
+          >
+            Add a tag rule
+          </button>
+
+          <div class="tag-tester" aria-label="Tag rules tester">
+            <h5>Try the tag rules</h5>
+            <p class="settings-hint">
+              Choose a target and type a value: the tags the rules with that target give it are
+              shown.
+            </p>
+            <div class="rule">
+              <select v-model="testTarget" aria-label="Tester target">
+                <option v-for="target in tagRuleTargets" :key="target" :value="target">
+                  {{ tagRuleTargetLabels[target] }}
+                </option>
+              </select>
+              <input
+                v-model="testValue"
+                type="text"
+                class="rule-value"
+                placeholder="Value to test, for example example/shop-web"
+                spellcheck="false"
+                aria-label="Value to test"
+              />
+            </div>
+            <p class="settings-hint" aria-label="Tester result">
+              Tags:
+              <template v-if="testTags.length === 0"><strong>none</strong></template>
+              <span
+                v-for="tag in testTags"
+                v-else
+                :key="tag"
+                class="tag-color-chip"
+                :style="tagCss(tag, tagStyleDrafts)"
+                >{{ tag }}</span
+              >
+            </p>
+          </div>
+        </section>
+      </div>
 
       <TagStyleDialog
         v-if="styledTag !== null"
@@ -391,6 +390,7 @@ import { useAutoSave } from '../../settings/use-auto-save'
 import { tagCss, type TagStyle } from '../../../../shared/tag-styles'
 import BrushIcon from '../icons/BrushIcon.vue'
 import AutoSaveStatus from './AutoSaveStatus.vue'
+import RegexHelp from './RegexHelp.vue'
 import TagStyleDialog from './TagStyleDialog.vue'
 import type { IpcApi } from '../../../../shared/ipc-contract'
 import {
@@ -621,6 +621,20 @@ const autoSave = useAutoSave({
   save: async (rules) => api?.saveRepoRules(rules) ?? { success: true }
 })
 
+const props = defineProps<{
+  /** The part shown: the other stays mounted, hidden. Absent: both. */
+  section?: 'rename-rules' | 'tags'
+}>()
+
+/**
+ * Tells whether a part is shown.
+ *
+ * @param part - the part.
+ */
+function shows(part: 'rename-rules' | 'tags'): boolean {
+  return props.section === undefined || props.section === part
+}
+
 onMounted(async () => {
   if (!api) return
   try {
@@ -681,13 +695,6 @@ onMounted(async () => {
   color: var(--color-text);
 }
 
-.regex-examples {
-  margin: 0;
-  padding-left: 20px;
-  font-size: 0.9em;
-}
-
-.regex-examples code,
 .rules-section .settings-hint code {
   font-family: ui-monospace, monospace;
 }

@@ -130,7 +130,7 @@
           <FilterGroup label="Tags" :active="hasTagFilter">
             <p v-if="availableTags.length === 0" class="repos-popover-empty">
               No tags yet. Define tag rules in
-              <RouterLink to="/settings/rules">Settings → Rules</RouterLink>.
+              <RouterLink to="/settings/tags">Settings → Tags</RouterLink>.
             </p>
             <TriStateCheckbox
               v-for="tag in availableTags"
