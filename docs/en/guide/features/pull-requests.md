@@ -22,7 +22,7 @@ These pages **open on the saved result of the background fetch** (see [Pull Requ
 - the pull request's **title**, a link to it, with a _draft_ mark when it is one;
 - its **status**, the state of the last commit's checks (Success, Failure, Pending, Error, or No checks);
 - its **number** (`#123`), right after the title, then its **author**;
-- its **repository**, a link to the repository's home page, named by the naming rules of Settings → Rules (as on the Repos page), followed by the tags the tag rules give it (for a repository that isn't in the local library the rules see its name and org, but no path or branch);
+- its **repository**, a link to the repository's home page, named by the naming rules of Settings → Rename rules (as on the Repos page), followed by the tags the tag rules give it (for a repository that isn't in the local library the rules see its name and org, but no path or branch);
 - when the repository is in the local repositories library, a **Circleci** icon button (if it has a `.circleci/` folder) and one button per enabled [tool](./settings/tools.md) (VS Code, the custom ones), which do what the Repos page's buttons do.
 
 A search of this page is not saved: the pull requests the Repos page uses come from the background fetch of the Github settings. A failed search shows GitHub's reason (for example a token without the `repo` scope). The query isn't saved: the page starts on the default one each time.
