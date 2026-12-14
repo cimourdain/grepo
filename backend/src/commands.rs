@@ -1025,6 +1025,12 @@ pub fn get_available_update(state: State<'_, AppState>) -> Value {
     to_json(&state.updates.available())
 }
 
+/// The notes of the releases from this version to the newer one, to read before updating.
+#[tauri::command]
+pub async fn get_update_changelog(state: State<'_, AppState>) -> Result<Value, String> {
+    state.updates.changelog().await.map(|notes| to_json(&notes))
+}
+
 /// Downloads the newer release, installs it and restarts the app; it only answers when it could
 /// not (see `updates.rs`), and tells the download's progress with `update:progress`.
 #[tauri::command]

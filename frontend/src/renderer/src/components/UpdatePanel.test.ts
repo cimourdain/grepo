@@ -75,6 +75,39 @@ describe('UpdatePanel', () => {
   })
 })
 
+describe('UpdatePanel changelog', () => {
+  it('fetches the notes of the releases up to the latest, most recent first', async () => {
+    const getUpdateChangelog = vi.fn(async () => [
+      { version: '0.3.0', releaseUrl: 'https://example.test/0.3.0', notes: 'Three' },
+      { version: '0.2.5', releaseUrl: 'https://example.test/0.2.5', notes: '' }
+    ])
+    const wrapper = await checked(available, { getUpdateChangelog })
+    expect(wrapper.find('.update-changelog').exists()).toBe(false)
+    await wrapper.find('.update-changelog-button').trigger('click')
+    await flushPromises()
+    const releases = wrapper.findAll('.update-release')
+    expect(releases.map((r) => r.find('h4').text())).toEqual(['Version 0.3.0', 'Version 0.2.5'])
+    expect(releases[0]!.find('.update-notes').text()).toBe('Three')
+    expect(releases[1]!.find('.update-notes').text()).toBe('No notes.')
+  })
+
+  it('shows why the changelog could not be fetched', async () => {
+    const wrapper = await checked(available, {
+      getUpdateChangelog: async () => {
+        throw 'GitHub answered 500.'
+      }
+    })
+    await wrapper.find('.update-changelog-button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toBe('GitHub answered 500.')
+  })
+
+  it('has no changelog button without a newer release', async () => {
+    const wrapper = await checked({ status: 'up-to-date', latestVersion: '0.2.0' })
+    expect(wrapper.find('.update-changelog-button').exists()).toBe(false)
+  })
+})
+
 describe('UpdatePanel with a release already found', () => {
   it('shows it without checking', async () => {
     const checkForUpdate = vi.fn()

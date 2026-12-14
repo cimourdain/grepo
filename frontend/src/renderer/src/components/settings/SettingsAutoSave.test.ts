@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import GeneralSettings from './GeneralSettings.vue'
 import RulesSettings from './RulesSettings.vue'
+import UpdatesSettings from './UpdatesSettings.vue'
 import ViewsSettings from './ViewsSettings.vue'
 
 const api = {
@@ -51,15 +52,48 @@ async function settle(): Promise<void> {
   await flushPromises()
 }
 
+describe('UpdatesSettings', () => {
+  it('has the automatic check frequency, then the new release panel', async () => {
+    const wrapper = mount(UpdatesSettings)
+    await settle()
+    expect(wrapper.findAll('section[aria-label] h3').map((h) => h.text())).toEqual([
+      'Automatic check',
+      'New release'
+    ])
+  })
+
+  it('saves the update check frequency, empty meaning never', async () => {
+    const wrapper = mount(UpdatesSettings)
+    await settle()
+    const input = wrapper.find('input[aria-label="Update check frequency"]')
+    expect((input.element as HTMLInputElement).value).toBe('12')
+
+    await input.setValue('24')
+    await settle()
+    expect(api.saveGeneralSettings).toHaveBeenLastCalledWith({ updateCheckHours: 24 })
+    await input.setValue('')
+    await settle()
+    expect(api.saveGeneralSettings).toHaveBeenLastCalledWith({ updateCheckHours: null })
+  })
+
+  it('does not save a frequency out of range', async () => {
+    const wrapper = mount(UpdatesSettings)
+    await settle()
+    await wrapper.find('input[aria-label="Update check frequency"]').setValue('0')
+    await settle()
+    expect(api.saveGeneralSettings).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('from 1 to 168')
+  })
+})
+
 describe('GeneralSettings', () => {
-  it('has a Local repositories section (explanation, paths, Refresh) then Configuration and Updates sections', async () => {
+  it('has a Local repositories section (explanation, paths, Refresh) then a Configuration section', async () => {
     const wrapper = mount(GeneralSettings)
     await settle()
     const sections = wrapper.findAll('section[aria-label]')
     expect(sections.map((section) => section.find('h3').text())).toEqual([
       'Local repositories',
-      'Configuration',
-      'Updates'
+      'Configuration'
     ])
     const repos = sections[0]!
     expect(repos.find('p.settings-hint').text()).toMatch(
@@ -87,29 +121,6 @@ describe('GeneralSettings', () => {
       localReposPaths: ['/home/me/code', '${HOME}/work']
     })
     expect(wrapper.text()).toContain('Saved.')
-  })
-
-  it('saves the update check frequency, empty meaning never', async () => {
-    const wrapper = mount(GeneralSettings)
-    await settle()
-    const input = wrapper.find('input[aria-label="Update check frequency"]')
-    expect((input.element as HTMLInputElement).value).toBe('12')
-
-    await input.setValue('24')
-    await settle()
-    expect(api.saveGeneralSettings).toHaveBeenLastCalledWith({ updateCheckHours: 24 })
-    await input.setValue('')
-    await settle()
-    expect(api.saveGeneralSettings).toHaveBeenLastCalledWith({ updateCheckHours: null })
-  })
-
-  it('does not save a frequency out of range', async () => {
-    const wrapper = mount(GeneralSettings)
-    await settle()
-    await wrapper.find('input[aria-label="Update check frequency"]').setValue('0')
-    await settle()
-    expect(api.saveGeneralSettings).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('from 1 to 168')
   })
 
   it('does not save a relative path, and says so', async () => {

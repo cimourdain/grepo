@@ -55,6 +55,8 @@ describe('SettingsPage', () => {
     expect(wrapper.find('h2').text()).toBe('Git')
     await router.push('/settings/theme')
     expect(wrapper.find('h2').text()).toBe('Theme')
+    await router.push('/settings/updates')
+    expect(wrapper.find('h2').text()).toBe('Updates')
     await router.push('/settings/import-export')
     expect(wrapper.find('h2').text()).toBe('Import/Export')
     await router.push('/settings/unknown')

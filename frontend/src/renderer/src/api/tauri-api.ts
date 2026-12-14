@@ -95,6 +95,7 @@ export function createTauriApi(): IpcApi {
     logoutFromGit: (profile) => invoke(IpcChannel.LogoutFromGit, { profile }),
     checkForUpdate: () => invoke(IpcChannel.CheckForUpdate),
     getAvailableUpdate: () => invoke(IpcChannel.GetAvailableUpdate),
+    getUpdateChangelog: () => invoke(IpcChannel.GetUpdateChangelog),
     onAvailableUpdateChanged: (listener) =>
       follow<Parameters<typeof listener>[0]>(IpcEvent.AvailableUpdateChanged, listener),
     installUpdate: () => invoke(IpcChannel.InstallUpdate),

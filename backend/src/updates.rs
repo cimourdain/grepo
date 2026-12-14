@@ -19,6 +19,8 @@ use std::time::Duration;
 /// The repository publishing the releases.
 pub const REPOSITORY: &str = "cimourdain/grepo";
 const API_URL: &str = "https://api.github.com";
+/// How many releases the changelog reads: the ones between the app's version and the latest.
+const CHANGELOG_RELEASES: u32 = 30;
 const TIMEOUT: Duration = Duration::from_secs(15);
 
 /// A release newer than the app.
@@ -32,6 +34,18 @@ pub struct AvailableUpdate {
     pub release_url: String,
     /// Whether the app can replace itself with that release.
     pub can_install: bool,
+}
+
+/// The notes of one release, for the changelog from the current version to the latest release.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReleaseNotes {
+    /// The release's version (`1.2.3`).
+    pub version: String,
+    /// The release's page.
+    pub release_url: String,
+    /// The release's notes (Markdown), empty when it has none.
+    pub notes: String,
 }
 
 /// The answer of a check for a new release.
@@ -241,12 +255,12 @@ impl AppUpdates {
         }
     }
 
-    /// The newest published release with every file of this system attached, compared with the app.
-    async fn latest(&self) -> Result<UpdateCheck, String> {
+    /// Lists the newest releases GitHub has, most recent first.
+    async fn releases(&self, count: u32) -> Result<serde_json::Value, String> {
         let response = self
             .client
             .get(format!(
-                "{}/repos/{REPOSITORY}/releases?per_page=10",
+                "{}/repos/{REPOSITORY}/releases?per_page={count}",
                 self.api_url
             ))
             .header("Accept", "application/vnd.github+json")
@@ -256,7 +270,42 @@ impl AppUpdates {
         if !response.status().is_success() {
             return Err(format!("GitHub answered {}.", response.status().as_u16()));
         }
-        let releases: serde_json::Value = response.json().await.map_err(|e| e.to_string())?;
+        response.json().await.map_err(|e| e.to_string())
+    }
+
+    /// The notes of the releases after this app's version, up to the newer release a check found,
+    /// the most recent first: what changed by updating.
+    ///
+    /// # Errors
+    ///
+    /// GitHub could not be reached or answered with an error.
+    pub async fn changelog(&self) -> Result<Vec<ReleaseNotes>, String> {
+        let Some(latest) = self.available().map(|found| found.latest_version) else {
+            return Ok(vec![]);
+        };
+        let releases = self.releases(CHANGELOG_RELEASES).await?;
+        Ok(releases
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|release| release["draft"].as_bool() != Some(true))
+            .filter_map(|release| {
+                let tag = release["tag_name"].as_str()?;
+                let version = version_of_tag(tag)?;
+                (is_newer_version(&version, &self.current_version)
+                    && !is_newer_version(&version, &latest))
+                .then(|| ReleaseNotes {
+                    release_url: release_url(tag),
+                    notes: release["body"].as_str().unwrap_or("").trim().to_string(),
+                    version,
+                })
+            })
+            .collect())
+    }
+
+    /// The newest published release with every file of this system attached, compared with the app.
+    async fn latest(&self) -> Result<UpdateCheck, String> {
+        let releases = self.releases(10).await?;
         let found = releases
             .as_array()
             .into_iter()
@@ -289,13 +338,18 @@ impl AppUpdates {
         if !is_newer_version(&latest_version, &self.current_version) {
             return Ok(UpdateCheck::UpToDate { latest_version });
         }
-        let encoded: String = url::form_urlencoded::byte_serialize(tag.as_bytes()).collect();
         Ok(UpdateCheck::Available {
             latest_version,
-            release_url: format!("https://github.com/{REPOSITORY}/releases/tag/{encoded}"),
+            release_url: release_url(&tag),
             can_install: self.can_install,
         })
     }
+}
+
+/// The page of the release a tag names.
+fn release_url(tag: &str) -> String {
+    let encoded: String = url::form_urlencoded::byte_serialize(tag.as_bytes()).collect();
+    format!("https://github.com/{REPOSITORY}/releases/tag/{encoded}")
 }
 
 /// Tells whether a build can replace itself: only a release build (the others aren't signed), and,
@@ -465,6 +519,64 @@ mod tests {
             }
         );
         assert!(changes.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_changelog_lists_the_releases_after_this_version_up_to_the_latest() {
+        fn notes(tag: &str, body: &str) -> serde_json::Value {
+            let mut found = release(tag, true);
+            found["body"] = json!(body);
+            found
+        }
+        let (updates, _) = setup("0.4.0", |_| {
+            (
+                200,
+                vec![],
+                json!([
+                    notes("grepo-v0.7.0", "too new"),
+                    notes("grepo-v0.6.0", "  Six.\n"),
+                    {"tag_name": "grepo-v0.5.5", "draft": true, "body": "draft"},
+                    notes("grepo-v0.5.0", "Five."),
+                    notes("grepo-v0.4.0", "current")
+                ])
+                .to_string(),
+            )
+        });
+        // Nothing is known as newer yet: nothing to tell.
+        assert_eq!(block_on(updates.changelog()), Ok(vec![]));
+        *updates.found.lock().unwrap() = Some(AvailableUpdate {
+            status: "available",
+            latest_version: "0.6.0".into(),
+            release_url: String::new(),
+            can_install: true,
+        });
+        let versions: Vec<(String, String)> = block_on(updates.changelog())
+            .unwrap()
+            .into_iter()
+            .map(|r| (r.version, r.notes))
+            .collect();
+        assert_eq!(
+            versions,
+            [
+                ("0.6.0".into(), "Six.".into()),
+                ("0.5.0".into(), "Five.".into())
+            ]
+        );
+    }
+
+    #[test]
+    fn the_changelog_reports_a_failure() {
+        let (updates, _) = setup("0.4.0", |_| (500, vec![], "{}".into()));
+        *updates.found.lock().unwrap() = Some(AvailableUpdate {
+            status: "available",
+            latest_version: "0.5.0".into(),
+            release_url: String::new(),
+            can_install: true,
+        });
+        assert_eq!(
+            block_on(updates.changelog()),
+            Err("GitHub answered 500.".to_string())
+        );
     }
 
     type Changes = Arc<Mutex<Vec<Option<String>>>>;

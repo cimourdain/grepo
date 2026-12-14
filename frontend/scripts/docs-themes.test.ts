@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Tests that the Settings features page documents the themes the app has: a collapsible block with its
+ * Tests that the Settings → Theme features page documents the themes the app has: a collapsible block with its
  * illustration per included theme, and every variable a custom theme can set.
  */
 import { existsSync, readFileSync } from 'node:fs'
@@ -11,12 +11,12 @@ import { describe, expect, it } from 'vitest'
 import { includedThemeChoices } from '../src/shared/themes/included-themes'
 import { themeTokenGroups } from '../src/shared/themes/theme-tokens'
 
-const page = readFileSync(resolve(__dirname, '../../docs/en/guide/features/settings.md'), 'utf8')
+const page = readFileSync(resolve(__dirname, '../../docs/en/guide/features/settings/theme.md'), 'utf8')
 
 describe('the themes documentation', () => {
   it.each(includedThemeChoices)('shows $name in a block of its own', ({ key, name }) => {
     const block = page.split(`::: details ${name}\n`)[1]?.split('\n:::')[0]
-    expect(block).toContain(`(../images/theme-${key}.png)`)
+    expect(block).toContain(`(../../images/theme-${key}.png)`)
     expect(existsSync(resolve(__dirname, '../../docs/en/guide/images', `theme-${key}.png`))).toBe(
       true
     )

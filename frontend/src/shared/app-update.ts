@@ -1,5 +1,5 @@
 /**
- * What the About page and the app say about new releases, and how versions compare.
+ * What the Settings → Updates page and the app say about new releases, and how versions compare.
  *
  * @example
  * versionOfTag('grepo-v0.3.0') // '0.3.0'
@@ -20,6 +20,15 @@ export interface AvailableUpdate {
   releaseUrl: string
   /** Whether the app can replace itself with that release. */
   canInstall: boolean
+}
+
+/** The notes of one release, for the changelog of an update. */
+export interface ReleaseNotes {
+  version: string
+  /** The release's page. */
+  releaseUrl: string
+  /** The release's notes (Markdown), empty when it has none. */
+  notes: string
 }
 
 /**

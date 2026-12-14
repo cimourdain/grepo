@@ -5,7 +5,7 @@
  * in `backend/src/lib.rs`.
  */
 import type { AppSettingsView, ThemeSelection } from './app-settings'
-import type { AvailableUpdate, UpdateCheck } from './app-update'
+import type { AvailableUpdate, ReleaseNotes, UpdateCheck } from './app-update'
 import type {
   CloneResult,
   GithubOrgsResult,
@@ -80,6 +80,7 @@ export const IpcChannel = {
   LogoutFromGit: 'logout_from_git',
   CheckForUpdate: 'check_for_update',
   GetAvailableUpdate: 'get_available_update',
+  GetUpdateChangelog: 'get_update_changelog',
   InstallUpdate: 'install_update',
   /** Opens an `https:` link in the user's browser. */
   OpenExternal: 'open_external'
@@ -246,6 +247,8 @@ export interface IpcApi {
   checkForUpdate: () => Promise<UpdateCheck>
   /** The newer release the last check found, `null` when none; no network. */
   getAvailableUpdate: () => Promise<AvailableUpdate | null>
+  /** The notes of the releases from this version to the newer one, most recent first. */
+  getUpdateChangelog: () => Promise<ReleaseNotes[]>
   /** Follows the known newer release changing; returns what stops following. */
   onAvailableUpdateChanged: (listener: (update: AvailableUpdate | null) => void) => () => void
   /** Downloads the latest release and restarts into it; only answers when it could not. */

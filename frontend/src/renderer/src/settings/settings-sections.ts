@@ -6,6 +6,7 @@ export const settingsSections = [
   { key: 'rules', label: 'Rules' },
   { key: 'view', label: 'View' },
   { key: 'theme', label: 'Theme' },
+  { key: 'updates', label: 'Updates' },
   { key: 'import-export', label: 'Import/Export' }
 ] as const
 
