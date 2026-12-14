@@ -48,6 +48,13 @@ tasks:
     cmds:
       - task --list
 
+  lint-commits:
+    desc: 'Check the commit messages of the branch (after BASE, origin/main by default) with the CI rules.'
+    vars:
+      BASE: '{{.BASE | default "origin/main"}}'
+    cmds:
+      - node frontend/scripts/lint-commits.mjs {{.BASE}}
+
   doctor:
     desc: 'Show the tools the other tasks need, and their versions.'
     cmds:

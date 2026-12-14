@@ -13,7 +13,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `ty
 | `chore`, `style`                       | hidden from the changelog      |                   |
 | any type with `!` or `BREAKING CHANGE` | major bump (minor while `0.x`) | Features / Fixes  |
 
-The rules are those of `@commitlint/config-conventional` (`.github/commitlint.config.cjs`). The **Conventional Commits** workflow checks the commits of every pull request.
+The rules are those of `@commitlint/config-conventional` (`.github/commitlint.config.cjs`). The **Conventional Commits** workflow checks the commits of every pull request. The header is at most 100 characters; the type is one of `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` or `test`; the subject isn't capitalized and has no final period. `task lint-commits` runs the same check on your branch (the commits after `origin/main`, or after `BASE=<branch>`) before you push: it installs commitlint in a temporary folder, so it needs network access.
 
 ## Continuous integration
 

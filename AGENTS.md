@@ -18,6 +18,11 @@ Read [docs/en/contributing/local-usage.md](./docs/en/contributing/local-usage.md
 
 Read [docs/en/contributing/dev-workflow.md](./docs/en/contributing/dev-workflow.md) before committing: it holds the Conventional Commits convention release-please reads, the CI, the release process and the documentation site. Never edit the version or `CHANGELOG.md` by hand.
 
+The CI rejects a pull request with one message that breaks the rules of `@commitlint/config-conventional` (`.github/commitlint.config.cjs`). So:
+
+- **Before writing a commit message**, check it against these rules: a header `type(scope): subject` of at most 100 characters, a `type` among `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`, a subject that is not empty, not capitalized and without a final period, a blank line before the body and before the footer, and no body or footer line over 100 characters. Keep the header short (about 72 characters): the details go in the body.
+- **Before every push**, run `task lint-commits` (it checks the commits after `origin/main`, with the CI's rules) and fix any message it reports, by rewording the commit (a rebase, which keeps the signing rule below), before pushing. The same check runs again when the pull request is edited.
+
 Sign every commit (GPG or SSH signature): keep `commit.gpgsign` enabled (`git config commit.gpgsign true`), and never bypass it with `--no-gpg-sign` or `-c commit.gpgsign=false`. This includes commits made by rebase, amend or squash. If signing fails (no key, no passphrase prompt available), stop and tell the user instead of committing unsigned.
 
 ## Per-Change Checklist
