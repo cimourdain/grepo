@@ -36,6 +36,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
+#[cfg(not(target_os = "linux"))]
 use tauri_plugin_opener::OpenerExt;
 
 /// An import file is a few KB; this only refuses a wrong file.
@@ -156,7 +157,46 @@ pub fn apply_window_control(window: WebviewWindow, control: Value) {
 #[tauri::command]
 pub fn open_external(app: AppHandle, url: Value) {
     if let Some(link) = url.as_str().filter(|link| is_external_link_allowed(link)) {
-        let _ = app.opener().open_url(link, None::<&str>);
+        let _ = open_link(&app, link);
+    }
+}
+
+/// Opens an address in the user's browser. On Linux it runs `xdg-open` with the environment the
+/// app was started from: from an AppImage, the child would otherwise load the AppImage's bundled
+/// libraries and modules and fail (see `child_env.rs`).
+fn open_link(app: &AppHandle, url: &str) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    {
+        let _ = app;
+        let mut command = std::process::Command::new("xdg-open");
+        command.arg(url);
+        crate::child_env::clean(&mut command);
+        let status = command
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .map_err(|error| {
+                if error.kind() == std::io::ErrorKind::NotFound {
+                    "The `xdg-open` command was not found: install xdg-utils.".to_string()
+                } else {
+                    error.to_string()
+                }
+            })?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!(
+                "xdg-open could not open {url} (exit status {}).",
+                status.code().map_or("none".to_string(), |c| c.to_string())
+            ))
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        app.opener()
+            .open_url(url, None::<&str>)
+            .map_err(|e| e.to_string())
     }
 }
 
@@ -294,10 +334,7 @@ struct DesktopActions {
 
 impl ActionEnvironment for DesktopActions {
     fn open_url(&self, url: &str) -> Result<(), String> {
-        self.app
-            .opener()
-            .open_url(url, None::<&str>)
-            .map_err(|e| e.to_string())
+        open_link(&self.app, url)
     }
 
     fn open_workspace(&self, file: &Path) -> Result<(), String> {
@@ -320,6 +357,7 @@ impl ActionEnvironment for DesktopActions {
 /// Starts a command without waiting for it: detached from the app's input and output, and reaped
 /// in the background so that it doesn't stay a zombie.
 fn spawn_detached(mut command: std::process::Command) -> std::io::Result<()> {
+    crate::child_env::clean(&mut command);
     command
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
