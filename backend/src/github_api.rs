@@ -245,6 +245,23 @@ impl GithubApi {
             .collect())
     }
 
+    /// The repositories the user owns, outside any organization (the personal ones).
+    pub async fn list_own_repositories(&self) -> Result<Vec<ApiRepository>, GithubApiError> {
+        Ok(self
+            .list("/user/repos?affiliation=owner")
+            .await?
+            .iter()
+            .filter_map(|repository| {
+                Some(ApiRepository {
+                    org: repository["owner"]["login"].as_str()?.to_string(),
+                    name: repository["name"].as_str()?.to_string(),
+                    html_url: repository["html_url"].as_str().unwrap_or("").to_string(),
+                    archived: repository["archived"] == true,
+                })
+            })
+            .collect())
+    }
+
     /// The repositories a team has access to.
     pub async fn list_team_repositories(
         &self,

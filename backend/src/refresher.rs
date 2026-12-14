@@ -35,6 +35,9 @@ pub struct RefresherDependencies {
     pub store: PullRequestsStore,
     pub search: Search,
     pub is_logged_in: Arc<dyn Fn() -> bool + Send + Sync>,
+    /// The owner whose repositories are left out of the result (the account's login when the
+    /// personal repositories are not in scope), `None` to keep everything.
+    pub excluded_owner: Arc<dyn Fn() -> Option<String> + Send + Sync>,
     /// Told of the pull requests the previous fetch didn't have.
     pub on_new_pull_requests: Arc<dyn Fn(Vec<FoundPullRequest>) + Send + Sync>,
 }
@@ -93,7 +96,15 @@ impl PullRequestsRefresher {
         }
         let query = self.deps.settings.read().query;
         match (self.deps.search)(query.clone()).await {
-            Ok((pull_requests, total)) => {
+            Ok((found, total)) => {
+                // The pull requests of the account's own repositories may be out of scope.
+                let excluded = (self.deps.excluded_owner)().map(|owner| owner.to_lowercase());
+                let pull_requests: Vec<FoundPullRequest> = found
+                    .iter()
+                    .filter(|pr| excluded.as_deref() != Some(pr.org.to_lowercase().as_str()))
+                    .cloned()
+                    .collect();
+                let total = total.saturating_sub((found.len() - pull_requests.len()) as u64);
                 let previous = self.deps.store.read();
                 let saved = SavedPullRequests {
                     query,
@@ -180,6 +191,7 @@ mod tests {
         notified: Arc<Mutex<Vec<Vec<FoundPullRequest>>>>,
         logged_in: Arc<AtomicBool>,
         searches: Arc<AtomicUsize>,
+        excluded: Arc<Mutex<Option<String>>>,
     }
 
     fn setup() -> Setup {
@@ -192,6 +204,8 @@ mod tests {
         let notified: Arc<Mutex<Vec<Vec<FoundPullRequest>>>> = Arc::default();
         let logged_in = Arc::new(AtomicBool::new(true));
         let searches = Arc::new(AtomicUsize::new(0));
+        let excluded: Arc<Mutex<Option<String>>> = Arc::default();
+        let e = excluded.clone();
         let (r, n, l, s) = (
             results.clone(),
             notified.clone(),
@@ -207,6 +221,7 @@ mod tests {
                 Box::pin(async move { next })
             }),
             is_logged_in: Arc::new(move || l.load(Ordering::SeqCst)),
+            excluded_owner: Arc::new(move || e.lock().unwrap().clone()),
             on_new_pull_requests: Arc::new(move |fresh| n.lock().unwrap().push(fresh)),
         });
         Setup {
@@ -217,6 +232,7 @@ mod tests {
             notified,
             logged_in,
             searches,
+            excluded,
         }
     }
 
@@ -232,6 +248,34 @@ mod tests {
         assert!(!status.last_refreshed_at.is_empty());
         assert_eq!(s.store.read().pull_requests.len(), 1);
         assert_eq!(s.store.read().query, "is:pr");
+    }
+
+    #[test]
+    fn leaves_out_the_pull_requests_of_an_excluded_owner() {
+        let s = setup();
+        let of = |url: &str, org: &str| FoundPullRequest {
+            org: org.into(),
+            ..found(url)
+        };
+        *s.excluded.lock().unwrap() = Some("Alice".into());
+        s.results
+            .lock()
+            .unwrap()
+            .push(Ok((vec![of("u1", "alice"), of("u2", "acme")], 2)));
+        let status = block_on(s.refresher.refresh());
+        let saved = s.store.read();
+        assert_eq!(saved.pull_requests.len(), 1);
+        assert_eq!(saved.pull_requests[0].url, "u2");
+        assert_eq!(status.total, 1);
+
+        // Nothing excluded: everything is kept.
+        *s.excluded.lock().unwrap() = None;
+        s.results
+            .lock()
+            .unwrap()
+            .push(Ok((vec![of("u1", "alice"), of("u2", "acme")], 2)));
+        block_on(s.refresher.refresh());
+        assert_eq!(s.store.read().pull_requests.len(), 2);
     }
 
     #[test]

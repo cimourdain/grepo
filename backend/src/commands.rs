@@ -936,15 +936,18 @@ pub async fn inspect_git_repositories(
         return Ok(fail("Inspect the organizations and teams first."));
     };
     let teams = enabled_teams(inspection, &view.selection);
-    if teams.is_empty() {
-        return Ok(fail("No team is enabled."));
+    let include_personal = view.selection.include_personal;
+    if teams.is_empty() && !include_personal {
+        return Ok(fail(
+            "No team is enabled, and the personal repositories are not included.",
+        ));
     }
     // The local repositories are read again, so a repository cloned meanwhile shows as cloned.
     // On failure, the last inspection's repositories are used.
     let _ = state.rescan();
     let local = state.repositories.read().repositories;
     Ok(
-        match inspect_repositories(&services.github_api(), &teams, &local).await {
+        match inspect_repositories(&services.github_api(), &teams, include_personal, &local).await {
             Err(error) => failure(&error),
             Ok(found) => {
                 let saved = SavedRepositories {

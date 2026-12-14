@@ -75,7 +75,9 @@ fn build_state(app: &tauri::AppHandle) -> AppState {
         );
         let pull_requests = PullRequestsStore::new(location.clone());
         let pull_request_settings = PullRequestSettingsStore::new(location.clone());
-        let (search_auth, login_auth) = (auth.clone(), auth.clone());
+        let orgs = GithubOrgsStore::new(location.clone());
+        let (search_auth, login_auth, owner_auth) = (auth.clone(), auth.clone(), auth.clone());
+        let selection_orgs = orgs.clone();
         let notifier = notifier.clone();
         let github = profile.service == git_profiles::GitService::Github;
         let service = profile.service;
@@ -98,6 +100,11 @@ fn build_state(app: &tauri::AppHandle) -> AppState {
                 })
             }),
             is_logged_in: Arc::new(move || login_auth.state().logged_in),
+            excluded_owner: Arc::new(move || {
+                let login = owner_auth.state().login;
+                (!selection_orgs.read().selection.include_personal && !login.is_empty())
+                    .then_some(login)
+            }),
             on_new_pull_requests: Arc::new(move |fresh| {
                 commands::notify_new_pull_requests(&notifier, &fresh)
             }),
@@ -105,7 +112,7 @@ fn build_state(app: &tauri::AppHandle) -> AppState {
         Arc::new(ProfileServices {
             profile: profile.clone(),
             auth,
-            orgs: GithubOrgsStore::new(location.clone()),
+            orgs,
             repositories: GithubRepositoriesStore::new(location),
             pull_requests,
             pull_request_settings,

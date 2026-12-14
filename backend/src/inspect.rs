@@ -1,10 +1,11 @@
 //! The two inspections of the GitHub tab:
 //!
 //! - `inspect_account`: the user's organizations and the user's teams in each;
-//! - `inspect_repositories`: the repositories of which an enabled team is a code owner, each
-//!   marked cloned (a local repository has its GitHub remote) or missing. A team that owns code
-//!   in a repository must have access to it, so the repositories of the enabled teams are the
-//!   candidates, and each one's CODEOWNERS file tells whether a team is named in it.
+//! - `inspect_repositories`: the repositories of which an enabled team is a code owner, and
+//!   when the personal repositories are included, those the account owns (they have no team),
+//!   each marked cloned (a local repository has its GitHub remote) or missing. A team that owns
+//!   code in a repository must have access to it, so the repositories of the enabled teams are
+//!   the candidates, and each one's CODEOWNERS file tells whether a team is named in it.
 
 use crate::github_api::{GithubApi, GithubApiError};
 use crate::github_data::{
@@ -114,9 +115,19 @@ struct Candidate {
 
 /// Finds the repositories an enabled team is a code owner of, sorted by name. `teams` are the
 /// enabled teams, as `org/slug` in lower case.
+/// Lists the repositories in scope.
+///
+/// * `teams` - the enabled teams (`org/slug`): the repositories they own code in.
+/// * `include_personal` - whether the repositories the account owns are listed too.
+/// * `local` - the repositories found on this computer.
+///
+/// # Errors
+///
+/// A GitHub request failed.
 pub async fn inspect_repositories(
     api: &GithubApi,
     teams: &[String],
+    include_personal: bool,
     local: &[Repository],
 ) -> Result<Vec<RemoteRepository>, GithubApiError> {
     // The candidates: the repositories each team has access to.
@@ -180,6 +191,31 @@ pub async fn inspect_repositories(
     let mut found: Vec<RemoteRepository> = Vec::new();
     for result in checked {
         found.extend(result?);
+    }
+    if include_personal {
+        for repository in api
+            .list_own_repositories()
+            .await?
+            .into_iter()
+            .filter(|r| !r.archived)
+        {
+            let full_name = format!("{}/{}", repository.org, repository.name);
+            if found
+                .iter()
+                .any(|known| known.full_name.eq_ignore_ascii_case(&full_name))
+            {
+                continue;
+            }
+            found.push(RemoteRepository {
+                full_name,
+                org: repository.org,
+                name: repository.name,
+                html_url: repository.html_url,
+                teams: vec![],
+                status: "missing".into(),
+                local_path: String::new(),
+            });
+        }
     }
     found.sort_by(|a, b| locale_compare(&a.full_name, &b.full_name));
     Ok(mark_local(&found, local, &has_git_entry))
@@ -319,6 +355,7 @@ mod tests {
         let found = block_on(inspect_repositories(
             &api(&base),
             &["acme/web".into()],
+            false,
             &[local("acme", "shop", "/code/shop")],
         ))
         .unwrap();
@@ -329,5 +366,38 @@ mod tests {
             (found[0].status.as_str(), found[0].local_path.as_str()),
             ("cloned", "/code/shop")
         );
+    }
+
+    #[test]
+    fn adds_the_personal_repositories_when_included() {
+        let (base, _) = serve(|r| {
+            let line = &r.line;
+            if line.contains("/user/repos") {
+                (200, vec![], json!([
+                    {"name": "dotfiles", "html_url": "p1", "archived": false, "owner": {"login": "alice"}},
+                    {"name": "old-toy", "html_url": "p2", "archived": true, "owner": {"login": "alice"}},
+                    {"name": "notes", "html_url": "p3", "archived": false, "owner": {"login": "alice"}}
+                ]).to_string())
+            } else {
+                (404, vec![], "{}".into())
+            }
+        });
+        let local = [local("alice", "dotfiles", "/code/dotfiles")];
+        // No team is enabled: only the personal repositories remain.
+        let found = block_on(inspect_repositories(&api(&base), &[], true, &local)).unwrap();
+        let names: Vec<(&str, &str, usize)> = found
+            .iter()
+            .map(|r| (r.full_name.as_str(), r.status.as_str(), r.teams.len()))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                ("alice/dotfiles", "cloned", 0),
+                ("alice/notes", "missing", 0)
+            ]
+        );
+        // Excluded, nothing is asked: the answer is empty.
+        let found = block_on(inspect_repositories(&api(&base), &[], false, &local)).unwrap();
+        assert!(found.is_empty());
     }
 }

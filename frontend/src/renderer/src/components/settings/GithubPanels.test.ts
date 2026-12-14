@@ -43,18 +43,23 @@ describe('GithubOrgsPanel', () => {
   it('shows orgs and teams as checkboxes, and saves what is disabled', async () => {
     api.getGitOrgs.mockResolvedValue({
       success: true,
-      view: { inspection, selection: { disabledOrgs: [], disabledTeams: [] } }
+      view: {
+        inspection,
+        selection: { disabledOrgs: [], disabledTeams: [], includePersonal: true }
+      }
     })
     const wrapper = mount(GithubOrgsPanel, { props: { profile: 'p1' } })
     await flushPromises()
     const boxes = wrapper.findAll('input[type="checkbox"]')
-    expect(boxes).toHaveLength(3)
+    // The personal repositories, then the organizations and their teams.
+    expect(boxes).toHaveLength(4)
     expect(boxes.every((box) => (box.element as HTMLInputElement).checked)).toBe(true)
 
     await wrapper.find('input[aria-label="Enable the team example/api"]').setValue(false)
     expect(api.setGitSelection).toHaveBeenLastCalledWith('p1', {
       disabledOrgs: [],
-      disabledTeams: ['example/api']
+      disabledTeams: ['example/api'],
+      includePersonal: true
     })
     expect(wrapper.emitted('change')).toHaveLength(1)
     // What crosses the IPC boundary must be structured-cloneable (no reactive proxy).
@@ -63,7 +68,8 @@ describe('GithubOrgsPanel', () => {
     await wrapper.find('input[aria-label="Enable the organization example"]').setValue(false)
     expect(api.setGitSelection).toHaveBeenLastCalledWith('p1', {
       disabledOrgs: ['example'],
-      disabledTeams: ['example/api']
+      disabledTeams: ['example/api'],
+      includePersonal: true
     })
     // The teams of a disabled organization can't be toggled.
     expect(
@@ -71,10 +77,40 @@ describe('GithubOrgsPanel', () => {
     ).toBeDefined()
   })
 
+  it('includes the personal repositories by default, and saves leaving them out', async () => {
+    api.getGitOrgs.mockResolvedValue({
+      success: true,
+      view: {
+        inspection,
+        selection: { disabledOrgs: [], disabledTeams: [], includePersonal: true }
+      }
+    })
+    const wrapper = mount(GithubOrgsPanel, { props: { profile: 'p1' } })
+    await flushPromises()
+    const box = wrapper.find('input[aria-label="Include my personal repositories"]')
+    expect((box.element as HTMLInputElement).checked).toBe(true)
+
+    await box.setValue(false)
+    expect(api.setGitSelection).toHaveBeenLastCalledWith('p1', {
+      disabledOrgs: [],
+      disabledTeams: [],
+      includePersonal: false
+    })
+    await box.setValue(true)
+    expect(api.setGitSelection).toHaveBeenLastCalledWith('p1', {
+      disabledOrgs: [],
+      disabledTeams: [],
+      includePersonal: true
+    })
+  })
+
   it('inspects the account by itself the first time, and says why it failed', async () => {
     api.getGitOrgs.mockResolvedValue({
       success: true,
-      view: { inspection: null, selection: { disabledOrgs: [], disabledTeams: [] } }
+      view: {
+        inspection: null,
+        selection: { disabledOrgs: [], disabledTeams: [], includePersonal: true }
+      }
     })
     api.inspectGitOrgs.mockResolvedValue({
       success: false,
@@ -125,6 +161,19 @@ describe('GithubReposPanel', () => {
     expect(rows[0]!.text()).toContain('/home/me/code/api')
     expect(rows[1]!.find('.remote-clone').exists()).toBe(true)
     expect(wrapper.text()).toContain('2 found · 1 missing')
+  })
+
+  it('labels a personal repository, which no team owns, as personal', async () => {
+    api.inspectGitRepositories.mockResolvedValue({
+      success: true,
+      repositories: [{ ...repositories[1]!, org: 'alice', fullName: 'alice/notes', teams: [] }],
+      inspectedAt: ''
+    })
+    const wrapper = mount(GithubReposPanel, { props: { profile: 'p1' } })
+    await flushPromises()
+    await wrapper.find('.github-repos-actions button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.remote-teams').text()).toBe('personal')
   })
 
   it('has a clone folder for each missing repository, and clones into the chosen one', async () => {
@@ -212,7 +261,7 @@ describe('GithubOrgsPanel SSO', () => {
           inspectedAt: '',
           ssoRequired: ['example']
         },
-        selection: { disabledOrgs: [], disabledTeams: [] }
+        selection: { disabledOrgs: [], disabledTeams: [], includePersonal: true }
       }
     })
     const wrapper = mount(GithubOrgsPanel, { props: { profile: 'p1' } })

@@ -48,9 +48,19 @@ describe('selection', () => {
     ])
   })
 
+  it('includes the personal repositories unless the selection says otherwise', () => {
+    expect(parseSelection({}).includePersonal).toBe(true)
+    expect(parseSelection({ includePersonal: 'no' }).includePersonal).toBe(true)
+    expect(parseSelection({ includePersonal: false }).includePersonal).toBe(false)
+  })
+
   it('leaves out disabled teams and the teams of disabled orgs', () => {
     const selection = parseSelection({ disabledOrgs: ['OTHER'], disabledTeams: ['Example/API', 3] })
-    expect(selection).toEqual({ disabledOrgs: ['other'], disabledTeams: ['example/api'] })
+    expect(selection).toEqual({
+      disabledOrgs: ['other'],
+      disabledTeams: ['example/api'],
+      includePersonal: true
+    })
     expect(enabledTeams(inspection, selection)).toEqual(['example/web'])
     expect(teamKey('Example', 'Web')).toBe('example/web')
   })
