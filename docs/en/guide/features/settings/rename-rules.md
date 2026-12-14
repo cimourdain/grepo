@@ -23,6 +23,10 @@ For the repository `shop-checkout-payment-pay-landingpage`:
 | `^shop-` → image `shop_icon_100x100.png` | _(image)_ Checkout Payment Pay Landingpage |
 | both of the above, in that order         | _(image)_ Pay Pay Landingpage              |
 
+On the Repos page, the **displayed name** is the title of the card, and the folder name stays below it. With the two naming rules of the screenshot above (`shop-` → `Shop:` and `checkout-payment-pay-landingpage` → `checkout-pay`), `shop-checkout-payment-pay-landingpage` shows as **Shop: Checkout Pay**, while `shop-catalog-web` only gets its `shop-` replaced (**Shop: Catalog Web**). A repository no rule matches, like `platform-auth-service`, or `pricing_engine_api`, shows its folder name split into capitalized words.
+
+![The Repos page: the cards' titles are the displayed names, with the folder names below](../../images/settings-rename-rules-repos.png)
+
 A remote image is downloaded once and kept on the computer: showing it again, even after a restart, asks nothing to the network. A PNG or JPEG is resized to 88 pixels high before it is kept, the most a card title shows on a high density screen (smaller ones aren't enlarged; GIF, WebP and SVG images are kept as downloaded). A changed image behind the same address is only downloaded again with the rule's **Reload** button; if that fails, the image downloaded before is kept. The download waits at most 5 seconds, and a failed one is tried again after 5 minutes. Importing settings that hold remote images downloads them from their addresses.
 
 An image that can't be read or downloaded shows as a `?` in the title. The search matches the displayed name without its images.
