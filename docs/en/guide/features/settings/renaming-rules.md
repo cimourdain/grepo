@@ -1,8 +1,8 @@
-# Rename rules
+# Renaming rules
 
-**Settings → Rename rules** has two sections, the naming rules and the branch rules, saved by themselves once valid. Search queries are regular expressions, case-insensitive; an invalid one is outlined in red and refused on save. The [tags rules](./tags.md) have a page of their own.
+**Settings → Renaming rules** has two sections, the naming rules and the branch rules, saved by themselves once valid. Search queries are regular expressions, case-insensitive; an invalid one is outlined in red and refused on save. The [tags rules](./tags.md) have a page of their own.
 
-![Settings → Rename rules: the regular expressions help (collapsed), the naming rules and the naming test field](../../images/settings-rename-rules.png)
+![Settings → Renaming rules: the regular expressions help (collapsed), the naming rules and the naming test field](../../images/settings-renaming-rules.png)
 
 ## Regular expressions
 
@@ -25,7 +25,7 @@ For the repository `shop-checkout-payment-pay-landingpage`:
 
 On the Repos page, the **displayed name** is the title of the card, and the folder name stays below it. With the two naming rules of the screenshot above (`shop-` → `Shop:` and `checkout-payment-pay-landingpage` → `checkout-pay`), `shop-checkout-payment-pay-landingpage` shows as **Shop: Checkout Pay**, while `shop-catalog-web` only gets its `shop-` replaced (**Shop: Catalog Web**). A repository no rule matches, like `platform-auth-service`, or `pricing_engine_api`, shows its folder name split into capitalized words.
 
-![The Repos page: the cards' titles are the displayed names, with the folder names below](../../images/settings-rename-rules-repos.png)
+![The Repos page: the cards' titles are the displayed names, with the folder names below](../../images/settings-renaming-rules-repos.png)
 
 A remote image is downloaded once and kept on the computer: showing it again, even after a restart, asks nothing to the network. A PNG or JPEG is resized to 88 pixels high before it is kept, the most a card title shows on a high density screen (smaller ones aren't enlarged; GIF, WebP and SVG images are kept as downloaded). A changed image behind the same address is only downloaded again with the rule's **Reload** button; if that fails, the image downloaded before is kept. The download waits at most 5 seconds, and a failed one is tried again after 5 minutes. Importing settings that hold remote images downloads them from their addresses.
 

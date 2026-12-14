@@ -2,7 +2,7 @@
 
 The **Repos** page lists the repositories of your computer. Grepo runs on Linux, Windows and macOS: to install it, see the [install guide](../install.md); to set it up, see [Usage](../usage.md).
 
-Each card shows the **displayed name** as its title (dashes and underscores become spaces: `shop-checkout_payment` → _Shop Checkout Payment_, and the [naming rules](./settings/rename-rules.md) can replace parts of it), its **tags**, optionally two lines, the **org** and the **name** (both from the GitHub remote; without one, the org shows `—` and the name is the folder name; hidden by default, see the View menu), and the **local path**, shown without the local repositories path of the settings (`/home/me/code/team/api` under `/home/me/code` shows as `team/api`; with several paths, the one containing the repository is stripped; hover for the full path).
+Each card shows the **displayed name** as its title (dashes and underscores become spaces: `shop-checkout_payment` → _Shop Checkout Payment_, and the [naming rules](./settings/renaming-rules.md) can replace parts of it), its **tags**, optionally two lines, the **org** and the **name** (both from the GitHub remote; without one, the org shows `—` and the name is the folder name; hidden by default, see the View menu), and the **local path**, shown without the local repositories path of the settings (`/home/me/code/team/api` under `/home/me/code` shows as `team/api`; with several paths, the one containing the repository is stripped; hover for the full path).
 
 ![The Repos page: one card per repository, with its tags](../images/repos-grid.png)
 

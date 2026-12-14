@@ -1,6 +1,6 @@
 # Tags
 
-**Settings → Tags** gives tags to repositories, saved by themselves once valid. Tags show on the cards of the Repos page and feed its Tags filter. Search queries are regular expressions, case-insensitive; an invalid one is outlined in red and refused on save. The naming and branch rules have a page of their own: [Rename rules](./rename-rules.md).
+**Settings → Tags** gives tags to repositories, saved by themselves once valid. Tags show on the cards of the Repos page and feed its Tags filter. Search queries are regular expressions, case-insensitive; an invalid one is outlined in red and refused on save. The naming and branch rules have a page of their own: [Renaming rules](./renaming-rules.md).
 
 ![Settings → Tags: the regular expressions help (collapsed) and the tags rules, with a tag style button on each tag](../../images/settings-tags.png)
 

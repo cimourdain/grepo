@@ -101,7 +101,7 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
                   { text: 'General', link: 'general' },
                   { text: 'Git', link: 'git' },
                   { text: 'Tools', link: 'tools' },
-                  { text: 'Rename rules', link: 'rename-rules' },
+                  { text: 'Renaming rules', link: 'renaming-rules' },
                   { text: 'Tags', link: 'tags' },
                   { text: 'View', link: 'view' },
                   { text: 'Theme', link: 'theme' },
