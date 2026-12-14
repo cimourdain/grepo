@@ -1,7 +1,7 @@
 <!--
-  The Rename rules and Tags tabs of Settings, three parts saved together, by themselves (no Save
+  The Renaming rules and Tags tabs of Settings, three parts saved together, by themselves (no Save
   button). One component holds them all, so that a save never overwrites the other tab's rules; the
-  `section` prop tells which tab is shown (Rename rules: the naming and branch rules; Tags: the
+  `section` prop tells which tab is shown (Renaming rules: the naming and branch rules; Tags: the
   tags rules), each with the collapsed regular expressions help (`RegexHelp`):
 
   - Naming rules: define the repository name displayed in the repositories page. Each rule has a search query (a regular
@@ -23,7 +23,7 @@
 <template>
   <section class="settings-tab">
     <div class="settings-tab">
-      <div v-show="shows('rename-rules')" class="settings-tab">
+      <div v-show="shows('renaming-rules')" class="settings-tab">
         <RegexHelp />
 
         <section class="rules-section" aria-label="Naming rules">
@@ -623,7 +623,7 @@ const autoSave = useAutoSave({
 
 const props = defineProps<{
   /** The part shown: the other stays mounted, hidden. Absent: both. */
-  section?: 'rename-rules' | 'tags'
+  section?: 'renaming-rules' | 'tags'
 }>()
 
 /**
@@ -631,7 +631,7 @@ const props = defineProps<{
  *
  * @param part - the part.
  */
-function shows(part: 'rename-rules' | 'tags'): boolean {
+function shows(part: 'renaming-rules' | 'tags'): boolean {
   return props.section === undefined || props.section === part
 }
 

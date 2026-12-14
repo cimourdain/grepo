@@ -47,7 +47,7 @@ describe('AppSidebar', () => {
       'General',
       'Git',
       'Tools',
-      'Rename rules',
+      'Renaming rules',
       'Tags',
       'View',
       'Theme',
@@ -103,7 +103,7 @@ describe('AppSidebar', () => {
       'General',
       'Git',
       'Tools',
-      'Rename rules',
+      'Renaming rules',
       'Tags',
       'View',
       'Theme',
@@ -136,7 +136,7 @@ describe('AppSidebar', () => {
       '/settings/general',
       '/settings/git',
       '/settings/tools',
-      '/settings/rename-rules',
+      '/settings/renaming-rules',
       '/settings/tags',
       '/settings/view',
       '/settings/theme',
@@ -154,9 +154,9 @@ describe('AppSidebar', () => {
     await wrapper.find('.sidebar-toggle').trigger('click')
     expect(shown(wrapper.find('#sidebar-settings-menu'))).toBe(false)
 
-    const opened = await sidebarAt('/settings/rename-rules')
+    const opened = await sidebarAt('/settings/renaming-rules')
     expect(shown(opened.find('#sidebar-settings-menu'))).toBe(true)
-    expect(opened.find('a[href="/settings/rename-rules"]').classes()).toContain(
+    expect(opened.find('a[href="/settings/renaming-rules"]').classes()).toContain(
       'sidebar-link--active'
     )
     expect(opened.find('a[href="/settings/general"]').classes()).not.toContain(

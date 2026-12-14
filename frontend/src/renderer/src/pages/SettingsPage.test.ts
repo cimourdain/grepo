@@ -53,13 +53,13 @@ describe('SettingsPage', () => {
     expect(wrapper.find('h2').text()).toBe('Tools')
     await router.push('/settings/github')
     expect(wrapper.find('h2').text()).toBe('Git')
-    await router.push('/settings/rename-rules')
-    expect(wrapper.find('h2').text()).toBe('Rename rules')
+    await router.push('/settings/renaming-rules')
+    expect(wrapper.find('h2').text()).toBe('Renaming rules')
     await router.push('/settings/tags')
     expect(wrapper.find('h2').text()).toBe('Tags')
     // The address of the former Rules section opens the first of the two.
     await router.push('/settings/rules')
-    expect(wrapper.find('h2').text()).toBe('Rename rules')
+    expect(wrapper.find('h2').text()).toBe('Renaming rules')
     await router.push('/settings/theme')
     expect(wrapper.find('h2').text()).toBe('Theme')
     await router.push('/settings/updates')
@@ -89,7 +89,7 @@ describe('SettingsPage', () => {
       history: createMemoryHistory(),
       routes: [{ path: '/settings/:tab?', component: SettingsPage }]
     })
-    await router.push('/settings/rename-rules')
+    await router.push('/settings/renaming-rules')
     const wrapper = mount(SettingsPage, { global: { plugins: [router] } })
     await flushPromises()
     const section = wrapper.find('section[aria-label="Naming rules"]')
@@ -107,7 +107,7 @@ describe('SettingsPage', () => {
       const section = wrapper.find(`section[aria-label="${label}"]`)
       return section.exists() && section.element.closest('[style*="display: none"]') === null
     }
-    await router.push('/settings/rename-rules')
+    await router.push('/settings/renaming-rules')
     const wrapper = mount(SettingsPage, { global: { plugins: [router] } })
     await flushPromises()
     expect(shown(wrapper, 'Naming rules')).toBe(true)
